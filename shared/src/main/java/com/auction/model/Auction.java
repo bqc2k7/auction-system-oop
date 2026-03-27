@@ -24,7 +24,7 @@ public class Auction {
         return id;
     }
     public Item getItem(){
-        return new Item(item);
+        return item;
     }
     public LocalDateTime getStartTime(){
         return startTime;
