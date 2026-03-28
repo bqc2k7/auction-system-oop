@@ -23,7 +23,7 @@ public class Bid {
         }
     }
 
-    // Constructor đầy đủ tham số
+    // Constructor đủ tham số
     public Bid(String id, Auction auction, User bidder, double bidAmount, LocalDateTime bidTime) {
         this.id = id;
         this.auction = auction;
