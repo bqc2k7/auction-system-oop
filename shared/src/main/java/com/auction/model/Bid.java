@@ -13,12 +13,14 @@ public class Bid {
     public Bid() {}
 
     // Copy Constructor
-    public Bid(Bid other){
-        this.id = other.id;
-        this.auction = other.auction;
-        this.bidder = other.bidder;
-        this.bidAmount = other.bidAmount;
-        this.bidTime = other.bidTime;
+    public Bid(Bid other) {
+        if (other != null) {
+            this.id = other.id;
+            this.auction = other.auction;
+            this.bidder = other.bidder;
+            this.bidAmount = other.bidAmount;
+            this.bidTime = other.bidTime;
+        }
     }
 
     // Constructor đầy đủ tham số
@@ -30,39 +32,41 @@ public class Bid {
         this.bidTime = bidTime;
     }
 
-    //Getter, Setter
+    //Getter
     public String getId() {return id;}
-
-    public void setId(String id) {
-        this.id = id;
-    }
 
     public Auction getAuction() {
         return new Auction(this.auction);
-    }
-
-    public void setAuction(Auction auction) {
-        this.auction = auction;
     }
 
     public User getBidder() {
         return new User(this.bidder);
     }
 
-    public void setBidder(User bidder) {
-        this.bidder = bidder;
-    }
-
     public double getBidAmount() {
         return bidAmount;
     }
 
-    public void setBidAmount(double bidAmount) {
-        this.bidAmount = bidAmount;
-    }
-
     public LocalDateTime getBidTime() {
         return bidTime;
+    }
+
+    //Setter
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public void setAuction(Auction auction) {
+        this.auction = auction;
+    }
+
+    public void setBidder(User bidder) {
+        this.bidder = bidder;
+    }
+
+    public void setBidAmount(double bidAmount) {
+        this.bidAmount = bidAmount;
     }
 
     public void setBidTime(LocalDateTime bidTime) {
