@@ -12,6 +12,15 @@ public class Bid {
     // Constructor không tham số
     public Bid() {}
 
+    // Copy Constructor
+    public Bid(Bid other){
+        this.id = other.id;
+        this.auction = other.auction;
+        this.bidder = other.bidder;
+        this.bidAmount = other.bidAmount;
+        this.bidTime = other.bidTime;
+    }
+
     // Constructor đầy đủ tham số
     public Bid(String id, Auction auction, User bidder, double bidAmount, LocalDateTime bidTime) {
         this.id = id;
@@ -22,16 +31,14 @@ public class Bid {
     }
 
     //Getter, Setter
-    public String getId() {
-        return id;
-    }
+    public String getId() {return id;}
 
     public void setId(String id) {
         this.id = id;
     }
 
     public Auction getAuction() {
-        return auction;
+        return new Auction(this.auction);
     }
 
     public void setAuction(Auction auction) {
@@ -39,7 +46,7 @@ public class Bid {
     }
 
     public User getBidder() {
-        return bidder;
+        return new User(this.bidder);
     }
 
     public void setBidder(User bidder) {
