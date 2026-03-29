@@ -16,6 +16,15 @@ public class User {
         this.password = password;
         this.username = username;
     }
+    public User(User other){
+        if(other != null){
+            this.id = other.id;
+            this.address =other.address;
+            this.email = other.email;
+            this.password = other.password;
+            this.username = other.username;
+        }
+    }
 
     public User() {
     }
