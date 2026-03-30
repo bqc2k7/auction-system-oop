@@ -19,12 +19,23 @@ public class Auction {
         this.status = status;
     }
 
+    //Copy Constructor
+    public Auction(Auction other){
+        if (other != null) {
+            this.id = other.id;
+            this.item = other.getItem();
+            this.startTime = other.startTime;
+            this.endTime = other.endTime;
+            this.status = other.status;
+        }
+    }
+
     //Getter
     public Long getId(){
         return id;
     }
     public Item getItem(){
-        return item;
+        return new Item(item);
     }
     public LocalDateTime getStartTime(){
         return startTime;
