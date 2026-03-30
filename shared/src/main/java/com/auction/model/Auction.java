@@ -35,7 +35,8 @@ public class Auction {
         return id;
     }
     public Item getItem(){
-        return new Item(item);
+        if (this.item == null) {return null;}
+        else {return new Item(this.item)}
     }
     public LocalDateTime getStartTime(){
         return startTime;
