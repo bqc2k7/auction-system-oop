@@ -11,6 +11,7 @@ public class Auction {
     private boolean status;
 
     //Constructor
+    public Auction(){}
     public Auction(Long id, Item item, LocalDateTime startTime, LocalDateTime endTime, boolean status){
         this.id = id;
         this.item = item;
@@ -35,7 +36,8 @@ public class Auction {
         return id;
     }
     public Item getItem(){
-        return new Item(item);
+        if (this.item == null) {return null;}
+        else {return new Item(this.item)}
     }
     public LocalDateTime getStartTime(){
         return startTime;
