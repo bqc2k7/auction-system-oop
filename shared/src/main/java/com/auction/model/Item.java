@@ -1,11 +1,11 @@
 package com.auction.model;
-
-public class Item {
-    //Attributes
-    private int id;
-    private String name;
-    private String description;
-    private double startingPrice;
+//Immutable
+public final class Item {
+    //Fields
+    private final int id;
+    private final String name;
+    private final String description;
+    private final double startingPrice;
 
     //Constructor
     public Item(int id, String name, String description, double startingPrice) {
@@ -22,6 +22,12 @@ public class Item {
         this.name = other.name;
         this.description = other.description;
         this.startingPrice = other.startingPrice;
+        }
+        else {
+            this.id = 0;
+            this.name = "";
+            this.description = "";
+            this.startingPrice = 0.0;
         }
     }
 
@@ -42,20 +48,4 @@ public class Item {
         return startingPrice;
     }
 
-    //Setter
-    public void setId(int id) {
-        this.id = id;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
-    public void setStartingPrice(double startingPrice) {
-        this.startingPrice = startingPrice;
-    }
 }
