@@ -14,7 +14,7 @@ public class Auction {
     public Auction(){}
     public Auction(Long id, Item item, LocalDateTime startTime, LocalDateTime endTime, boolean status){
         this.id = id;
-        this.item = item;
+        this.item = new Item(item);
         this.startTime = startTime;
         this.endTime = endTime;
         this.status = status;
