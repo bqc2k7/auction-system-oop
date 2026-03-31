@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 
 public class Auction {
     //Fields
+    private List<Bid> bidList;
     private Long id;
     private Item item;
     private LocalDateTime startTime;
@@ -11,13 +12,16 @@ public class Auction {
     private boolean status;
 
     //Constructor
-    public Auction(){}
+    public Auction(){
+        this.bidList = new ArrayList<>();
+    }
     public Auction(Long id, Item item, LocalDateTime startTime, LocalDateTime endTime, boolean status){
         this.id = id;
-        this.item = new Item(item);
+        this.item = item;
         this.startTime = startTime;
         this.endTime = endTime;
         this.status = status;
+        this.bidList = new ArrayList<>();
     }
 
     //Copy Constructor
@@ -28,6 +32,12 @@ public class Auction {
             this.startTime = other.startTime;
             this.endTime = other.endTime;
             this.status = other.status;
+            this.bidList = new ArrayList<>();
+            if (other.bidList != null) {
+                for (int i = 0; i < other.bidList.size(); i++){
+                    this.bidList.add(new Bid(other.bidList.get(i)));
+                }
+            }
         }
     }
 
@@ -36,8 +46,7 @@ public class Auction {
         return id;
     }
     public Item getItem(){
-        if (this.item == null) {return null;}
-        else {return new Item(this.item);}
+        return item;
     }
     public LocalDateTime getStartTime(){
         return startTime;
@@ -47,6 +56,16 @@ public class Auction {
     }
     public boolean getStatus(){
         return status;
+    }
+
+    public List<Bid> getBidList() {
+        List<Bid> newBidList = new ArrayList<>();
+        if (bidList != null){
+            for (Bid bid : this.bidList){
+                newBidList.add(new Bid(bid));
+            }
+        }
+        return newBidList;
     }
 
     //Setter
@@ -64,5 +83,10 @@ public class Auction {
     }
     public void setStatus(boolean status) {
         this.status = status;
+    }
+
+    //Methods
+    public void addBid(Bid bid){
+        this.bidList.add(bid);
     }
 }
