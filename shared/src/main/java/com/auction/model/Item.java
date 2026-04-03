@@ -2,13 +2,13 @@
     //Immutable
     public final class Item {
         //Fields
-        private final int id;
+        private final long id;
         private final String name;
         private final String description;
         private final double startingPrice;
 
         //Constructor
-        public Item(int id, String name, String description, double startingPrice) {
+        public Item(long id, String name, String description, double startingPrice) {
             this.id = id;
             this.name = name;
             this.description = description;
@@ -32,7 +32,7 @@
         }
 
         //Getter
-        public int getId() {
+        public long getId() {
             return id;
         }
 
