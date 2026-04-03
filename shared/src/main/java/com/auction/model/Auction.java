@@ -1,4 +1,6 @@
 package com.auction.model;
+import com.auction.exception.InvalidBidException;
+
 import java.util.*;
 import java.time.LocalDateTime;
 
@@ -87,6 +89,10 @@ public class Auction {
 
     //Methods
     public void addBid(Bid bid){
-        this.bidList.add(bid);
+        if (bid == null) {
+            throw new InvalidBidException("Bid cannot be null!");
+        }
+        Bid copyBid = new Bid(bid);
+        this.bidList.add(copyBid);
     }
 }
