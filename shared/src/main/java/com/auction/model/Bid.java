@@ -16,8 +16,8 @@ public class Bid {
     public Bid(Bid other) {
         if (other != null) {
             this.id = other.id;
-            this.auction = other.auction;
-            this.bidder = other.bidder;
+            this.auction = new Auction(other.auction);
+            this.bidder = new User(other.bidder);
             this.bidAmount = other.bidAmount;
             this.bidTime = other.bidTime;
         }
@@ -36,11 +36,17 @@ public class Bid {
     public String getId() {return id;}
 
     public Auction getAuction() {
-        return new Auction(this.auction);
+        if (this.auction!=null) {
+            return new Auction(this.auction);
+        }
+        return null;
     }
 
     public User getBidder() {
-        return new User(this.bidder);
+        if (this.bidder!=null) {
+            return new User(this.bidder);
+        }
+        return null;
     }
 
     public double getBidAmount() {
