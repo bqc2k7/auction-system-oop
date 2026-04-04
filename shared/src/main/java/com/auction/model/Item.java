@@ -17,18 +17,14 @@
 
         //Copy constructor
         public Item(Item other) {
-            if (other != null) {
+            if (other == null) {
+                throw new IllegalArgumentException("Item cannot be null");
+            }
+
             this.id = other.id;
             this.name = other.name;
             this.description = other.description;
             this.startingPrice = other.startingPrice;
-            }
-            else {
-                this.id = 0;
-                this.name = "";
-                this.description = "";
-                this.startingPrice = 0.0;
-            }
         }
 
         //Getter

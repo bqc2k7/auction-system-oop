@@ -33,6 +33,7 @@ public class UserRepository {
         }
     }
 
+
     public Map<Long, User> load() {
         Map<Long, User> users = new HashMap<>();
         File file = new File(FILE_PATH);

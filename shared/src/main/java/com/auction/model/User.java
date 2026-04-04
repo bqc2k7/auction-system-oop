@@ -9,6 +9,7 @@ public class User {
         this.email = email;
         this.address = address;
     }
+
     public User(Long id, String address, String email, String password, String username) {
         this.id = id;
         this.address = address;
@@ -16,6 +17,7 @@ public class User {
         this.password = password;
         this.username = username;
     }
+
     public User(User other){
         if(other != null){
             this.id = other.id;
