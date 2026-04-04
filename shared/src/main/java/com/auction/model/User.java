@@ -2,14 +2,17 @@ package com.auction.model;
 
 public class User {
     private Long id;
-    private String username,password,email,address;
+    private String username;
+    private String password;
+    private String email;
+    private String address;
     public User(String username, String password, String email, String address) {
         this.username = username;
         this.password = password;
         this.email = email;
         this.address = address;
     }
-    public User(Long id, String address, String email, String password, String username) {
+    public User(Long id, String username, String password, String email, String address) {
         this.id = id;
         this.address = address;
         this.email = email;
@@ -44,7 +47,7 @@ public class User {
         this.username = username;
     }
 
-    public void setId(Long id) {
+    private void setId(Long id) {
         this.id = id;
     }
 
@@ -54,6 +57,7 @@ public class User {
     public String getEmail() {
         return email;
     }
+//    project nhỏ nên tạm cho cái này cho dễ dùng nếu dự án lớn thì khê
     public String getPassword() {
         return password;
     }
