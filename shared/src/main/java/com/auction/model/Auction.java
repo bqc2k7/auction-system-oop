@@ -1,98 +1,74 @@
 package com.auction.model;
-import com.auction.exception.InvalidBidException;
 
-import java.util.*;
+import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
-public class Auction {
-    //Fields
-    private List<Bid> bidList;
+public class Auction implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
     private Long id;
-    private Item item;
+    private Long itemId; // FIX DESIGN
     private LocalDateTime startTime;
     private LocalDateTime endTime;
-    private boolean status;
+    private AuctionStatus status;
 
-    //Constructor
-    public Auction(){
-        this.bidList = new ArrayList<>();
-    }
-    public Auction(Long id, Item item, LocalDateTime startTime, LocalDateTime endTime, boolean status){
+    private final List<Bid> bids = new ArrayList<>();
+
+    public Auction() {}
+
+    public Auction(Long id, Long itemId, LocalDateTime startTime,
+                   LocalDateTime endTime, AuctionStatus status) {
         this.id = id;
-        this.item = item;
+        this.itemId = itemId;
         this.startTime = startTime;
         this.endTime = endTime;
         this.status = status;
-        this.bidList = new ArrayList<>();
     }
 
-    //Copy Constructor
-    public Auction(Auction other){
-        if (other != null) {
-            this.id = other.id;
-            this.item = other.getItem();
-            this.startTime = other.startTime;
-            this.endTime = other.endTime;
-            this.status = other.status;
-            this.bidList = new ArrayList<>();
-            if (other.bidList != null) {
-                for (int i = 0; i < other.bidList.size(); i++){
-                    this.bidList.add(new Bid(other.bidList.get(i)));
-                }
-            }
+    public Auction(Auction other) {
+        if (other == null) throw new IllegalArgumentException("Auction null");
+        this.id = other.id;
+        this.itemId = other.itemId;
+        this.startTime = other.startTime;
+        this.endTime = other.endTime;
+        this.status = other.status;
+
+        for (Bid b : other.bids) {
+            this.bids.add(new Bid(b));
         }
     }
 
-    //Getter
-    public Long getId(){
-        return id;
-    }
-    public Item getItem(){
-        return item;
-    }
-    public LocalDateTime getStartTime(){
-        return startTime;
-    }
-    public LocalDateTime getEndTime(){
-        return endTime;
-    }
-    public boolean getStatus(){
-        return status;
+    public void addBid(Bid bid) {
+        if (bid == null) return;
+        bids.add(new Bid(bid));
     }
 
-    public List<Bid> getBidList() {
-        List<Bid> newBidList = new ArrayList<>();
-        if (bidList != null){
-            for (Bid bid : this.bidList){
-                newBidList.add(new Bid(bid));
-            }
-        }
-        return newBidList;
+    public List<Bid> getBids() {
+        return new ArrayList<>(bids);
     }
 
-    //Setter
-    public void setId(Long id){
-        this.id = id;
-    }
-    public void setItem(Item item){
-        this.item = item;
-    }
-    public void setStartTime(LocalDateTime startTime){
-        this.startTime = startTime;
-    }
-    public void setEndTime(LocalDateTime endTime){
-        this.endTime = endTime;
-    }
-    public void setStatus(boolean status) {
+    public Long getId() { return id; }
+    public Long getItemId() { return itemId; }
+    public AuctionStatus getStatus() { return status; }
+
+    public void setStatus(AuctionStatus status) {
         this.status = status;
     }
 
-    //Methods
-    public void addBid(Bid bid){
-        if (bid == null) {
-            throw new InvalidBidException("Bid cannot be null!");
-        }
-        Bid copyBid = new Bid(bid);
-        this.bidList.add(copyBid);
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Auction)) return false;
+        Auction auction = (Auction) o;
+        return Objects.equals(id, auction.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
     }
 }

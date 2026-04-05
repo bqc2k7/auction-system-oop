@@ -1,51 +1,50 @@
-    package com.auction.model;
-    //Immutable
-    public final class Item {
-        //Fields
-        private final int id;
-        private final String name;
-        private final String description;
-        private final double startingPrice;
+package com.auction.model;
 
-        //Constructor
-        public Item(int id, String name, String description, double startingPrice) {
-            this.id = id;
-            this.name = name;
-            this.description = description;
-            this.startingPrice = startingPrice;
-        }
+import java.io.Serializable;
+import java.util.Objects;
 
-        //Copy constructor
-        public Item(Item other) {
-            if (other != null) {
-            this.id = other.id;
-            this.name = other.name;
-            this.description = other.description;
-            this.startingPrice = other.startingPrice;
-            }
-            else {
-                this.id = 0;
-                this.name = "";
-                this.description = "";
-                this.startingPrice = 0.0;
-            }
-        }
+public abstract class Item implements Serializable {
 
-        //Getter
-        public int getId() {
-            return id;
-        }
+    private static final long serialVersionUID = 1L;
 
-        public String getName() {
-            return name;
-        }
+    private final Long id;
+    private final String name;
+    private final String description;
+    private final double startingPrice;
 
-        public String getDescription() {
-            return description;
-        }
-
-        public double getStartingPrice() {
-            return startingPrice;
-        }
-
+    public Item(Long id, String name, String description, double startingPrice) {
+        this.id = id;
+        this.name = name;
+        this.description = description;
+        this.startingPrice = startingPrice;
     }
+
+    public Item(Item other) {
+        if (other == null) throw new IllegalArgumentException("Item null");
+        this.id = other.id;
+        this.name = other.name;
+        this.description = other.description;
+        this.startingPrice = other.startingPrice;
+    }
+
+    // ===== ABSTRACT =====
+    public abstract String getItemType();
+
+    public Long getId() { return id; }
+    public String getName() { return name; }
+    public String getDescription() { return description; }
+    public double getStartingPrice() { return startingPrice; }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Item)) return false;
+        Item item = (Item) o;
+        return Objects.equals(id, item.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
+}

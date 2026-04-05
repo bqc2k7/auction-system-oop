@@ -1,68 +1,73 @@
 package com.auction.model;
 
-public class User {
+import java.io.Serializable;
+import java.util.Objects;
+
+public abstract class User implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
     private Long id;
-    private String username,password,email,address;
+    private String username;
+    private String password;
+    private String email;
+    private String address;
+
+    // Constructor register
     public User(String username, String password, String email, String address) {
         this.username = username;
         this.password = password;
         this.email = email;
         this.address = address;
     }
-    public User(Long id, String address, String email, String password, String username) {
+
+    // Constructor full
+    public User(Long id, String username, String password, String email, String address) {
+        this(username, password, email, address);
         this.id = id;
-        this.address = address;
-        this.email = email;
-        this.password = password;
-        this.username = username;
-    }
-    public User(User other){
-        if(other != null){
-            this.id = other.id;
-            this.address =other.address;
-            this.email = other.email;
-            this.password = other.password;
-            this.username = other.username;
-        }
     }
 
-    public User() {
-    }
-    public void setAddress(String address) {
-        this.address = address;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
+    // Copy constructor
+    public User(User other) {
+        if (other == null) throw new IllegalArgumentException("User null");
+        this.id = other.id;
+        this.username = other.username;
+        this.password = other.password;
+        this.email = other.email;
+        this.address = other.address;
     }
 
-    public void setUsername(String username) {
-        this.username = username;
-    }
+    // ===== ABSTRACT (ĂN ĐIỂM) =====
+    public abstract String getRole();
 
+    // ===== GETTER =====
+    public Long getId() { return id; }
+    public String getUsername() { return username; }
+    public String getPassword() { return password; }
+    public String getEmail() { return email; }
+    public String getAddress() { return address; }
+
+    // ===== SETTER =====
     public void setId(Long id) {
+        if (this.id != null) throw new IllegalStateException("ID đã set");
         this.id = id;
     }
 
-    public String getAddress() {
-        return address;
-    }
-    public String getEmail() {
-        return email;
-    }
-    public String getPassword() {
-        return password;
+    public void setPassword(String password) { this.password = password; }
+    public void setEmail(String email) { this.email = email; }
+    public void setAddress(String address) { this.address = address; }
+
+    // ===== EQUALS =====
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof User)) return false;
+        User user = (User) o;
+        return id != null && id.equals(user.id);
     }
 
-    public String getUsername() {
-        return username;
-    }
-
-    public Long getId() {
-        return id;
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
     }
 }
