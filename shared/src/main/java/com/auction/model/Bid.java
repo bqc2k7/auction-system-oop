@@ -1,82 +1,56 @@
 package com.auction.model;
 
+import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
-public class Bid {
-    private String id;
-    private Auction auction;
-    private User bidder;
-    private double bidAmount;
-    private LocalDateTime bidTime;
+public class Bid implements Serializable {
 
-    // Constructor không tham số
+    private static final long serialVersionUID = 1L;
+
+    private Long id;
+    private Long auctionId;
+    private Long bidderId;
+    private double amount;
+    private LocalDateTime time;
+
     public Bid() {}
 
-    // Copy Constructor
+    public Bid(Long id, Long auctionId, Long bidderId, double amount, LocalDateTime time) {
+        this.id = id;
+        this.auctionId = auctionId;
+        this.bidderId = bidderId;
+        this.amount = amount;
+        this.time = time;
+    }
+
     public Bid(Bid other) {
-        if (other != null) {
-            this.id = other.id;
-            this.auction = new Auction(other.auction);
-            this.bidder = new User(other.bidder);
-            this.bidAmount = other.bidAmount;
-            this.bidTime = other.bidTime;
-        }
+        if (other == null) throw new IllegalArgumentException("Bid null");
+        this.id = other.id;
+        this.auctionId = other.auctionId;
+        this.bidderId = other.bidderId;
+        this.amount = other.amount;
+        this.time = other.time;
     }
 
-    // Constructor đủ tham số
-    public Bid(String id, Auction auction, User bidder, double bidAmount, LocalDateTime bidTime) {
-        this.id = id;
-        this.auction = auction;
-        this.bidder = bidder;
-        this.bidAmount = bidAmount;
-        this.bidTime = bidTime;
+    public Long getId() { return id; }
+    public Long getAuctionId() { return auctionId; }
+    public Long getBidderId() { return bidderId; }
+    public double getAmount() { return amount; }
+    public LocalDateTime getTime() { return time; }
+
+    public void setId(Long id) { this.id = id; }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Bid)) return false;
+        Bid bid = (Bid) o;
+        return Objects.equals(id, bid.id);
     }
 
-    //Getter
-    public String getId() {return id;}
-
-    public Auction getAuction() {
-        if (this.auction!=null) {
-            return new Auction(this.auction);
-        }
-        return null;
-    }
-
-    public User getBidder() {
-        if (this.bidder!=null) {
-            return new User(this.bidder);
-        }
-        return null;
-    }
-
-    public double getBidAmount() {
-        return bidAmount;
-    }
-
-    public LocalDateTime getBidTime() {
-        return bidTime;
-    }
-
-    //Setter
-
-    public void setId(String id) {
-        this.id = id;
-    }
-
-    public void setAuction(Auction auction) {
-        this.auction = auction;
-    }
-
-    public void setBidder(User bidder) {
-        this.bidder = bidder;
-    }
-
-    public void setBidAmount(double bidAmount) {
-        this.bidAmount = bidAmount;
-    }
-
-    public void setBidTime(LocalDateTime bidTime) {
-        this.bidTime = bidTime;
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
     }
 }
-

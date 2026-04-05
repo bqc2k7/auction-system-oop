@@ -25,24 +25,48 @@ public class UserServiceImpl implements UserService {
         }
     }
 
-    public synchronized void register(User user) {
-        validateUser(user);
+    // Trong file UserServiceImpl.java
 
-        if (users.containsKey(user.getId())) {
-            throw new RuntimeException("ID đã tồn tại");
+    public synchronized void register(User user) {
+        // 1. Kiểm tra Dữ liệu cơ bản (trước khi xin ID)
+        if (user == null) {
+            throw new RuntimeException(AppConstant.ERR_USER_NULL);
+        }
+        if (user.getUsername() == null || user.getUsername().isBlank()) {
+            throw new RuntimeException(AppConstant.ERR_USERNAME_EMPTY);
+        }
+        if (user.getUsername().length() < AppConstant.USERNAME_MIN_LENGTH) {
+            throw new RuntimeException("Username phải có ít nhất " + AppConstant.USERNAME_MIN_LENGTH + " ký tự");
+        }
+        if (user.getPassword() == null || user.getPassword().length() < AppConstant.PASSWORD_MIN_LENGTH) {
+            throw new RuntimeException(AppConstant.ERR_PASSWORD_INVALID + " (Ít nhất " + AppConstant.PASSWORD_MIN_LENGTH + " ký tự)");
+        }
+        if (user.getEmail() == null || !user.getEmail().contains("@")) {
+            throw new RuntimeException(AppConstant.ERR_EMAIL_INVALID);
         }
 
+        // 2. Chặn trùng Username
         if (usernameIndex.containsKey(user.getUsername().toLowerCase())) {
             throw new RuntimeException("Username đã tồn tại");
         }
 
-        user.setPassword(hashPassword(user.getPassword()));
+        // 3. XIN THỦ KHO CẤP SỐ ID MỚI (CHỐT HẠ LÀ Ở ĐÂY)
+        long newId = repo.getNextId();
+        user.setId(newId);
 
+        // 4. Kiểm tra an toàn lần cuối xem có đụng hàng ID không
+        if (users.containsKey(user.getId())) {
+            throw new RuntimeException("Hệ thống lỗi cấp phát ID trùng lặp!");
+        }
+
+        // 5. Mã hóa và Lưu kho
+        user.setPassword(hashPassword(user.getPassword()));
         users.put(user.getId(), user);
         usernameIndex.put(user.getUsername().toLowerCase(), user);
-
         repo.save(users.values());
     }
+
+// XÓA BỎ HÀM `validateUser` đi vì mình đã gộp mẹ nó vào trong register rồi cho nó chạy mượt mà.
 
     public User login(String username, String password) {
         if (username == null || password == null) return null;
@@ -54,29 +78,7 @@ public class UserServiceImpl implements UserService {
         return user.getPassword().equals(hashed) ? user : null;
     }
 
-    private void validateUser(User user) {
-        // Có thể dùng AppConstant.ERR_USER_NULL ở đây luôn cho ngầu
-        if (user == null || user.getId() == null) {
-            throw new RuntimeException(AppConstant.ERR_USER_NULL);
-        }
-
-        if (user.getUsername() == null || user.getUsername().isBlank()) {
-            throw new RuntimeException(AppConstant.ERR_USERNAME_EMPTY);
-        }
-
-        // ✅ ỐP ĐIỀU KIỆN APP CONSTANT VÀO KIỂM TRA ĐỘ DÀI
-        if (user.getUsername().length() < AppConstant.USERNAME_MIN_LENGTH) {
-            throw new RuntimeException("Username phải có ít nhất " + AppConstant.USERNAME_MIN_LENGTH + " ký tự");
-        }
-
-        if (user.getPassword() == null || user.getPassword().length() < AppConstant.PASSWORD_MIN_LENGTH) {
-            throw new RuntimeException(AppConstant.ERR_PASSWORD_INVALID + " (Ít nhất " + AppConstant.PASSWORD_MIN_LENGTH + " ký tự)");
-        }
-
-        if (user.getEmail() == null || !user.getEmail().contains("@")) {
-            throw new RuntimeException(AppConstant.ERR_EMAIL_INVALID);
-        }
-    }
+    
 
     private String hashPassword(String password) {
         return Integer.toHexString(password.hashCode());
