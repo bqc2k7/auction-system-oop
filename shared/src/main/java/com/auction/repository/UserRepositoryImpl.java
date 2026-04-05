@@ -1,7 +1,10 @@
 package com.auction.repository;
 
+import com.auction.model.Admin;
+import com.auction.model.Bidder;
+import com.auction.model.Seller;
 import com.auction.model.User;
-import com.auction.util.AppConstant; // ✅ BƯỚC 1: Import AppConstant
+import com.auction.util.AppConstant;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -9,7 +12,6 @@ import java.util.*;
 
 public class UserRepositoryImpl implements UserRepository {
 
-    // ✅ BƯỚC 2: Gọi hằng số ra dùng, không gõ chữ "shared/data/users.csv" nữa
     private static final String FILE_PATH = AppConstant.USER_FILE;
 
     // =========================
@@ -36,7 +38,9 @@ public class UserRepositoryImpl implements UserRepository {
                         escape(u.getUsername()),
                         escape(u.getPassword()),
                         escape(u.getEmail()),
-                        escape(u.getAddress())
+                        escape(u.getAddress()),
+                        // ✅ FIX SỐ 1: Phải lưu thêm cái Role (Vai trò) xuống file CSV
+                        escape(u.getRole())
                 ));
                 writer.newLine();
             }
@@ -64,18 +68,34 @@ public class UserRepositoryImpl implements UserRepository {
             while ((line = reader.readLine()) != null) {
                 if (line.isBlank()) continue;
 
+                // ✅ FIX SỐ 2: Tăng mảng lên thành 6 phần tử vì có thêm cột Role
                 String[] d = line.split(",", -1);
-                if (d.length < 5) continue;
+                if (d.length < 6) continue;
 
                 try {
                     Long id = Long.parseLong(d[0]);
-                    User user = new User(
-                            id,
-                            unescape(d[1]),
-                            d[2],
-                            unescape(d[3]),
-                            unescape(d[4])
-                    );
+                    String username = unescape(d[1]);
+                    String password = d[2];
+                    String email = unescape(d[3]);
+                    String address = unescape(d[4]);
+                    String role = unescape(d[5]); // Lấy Role ra
+
+                    User user;
+
+                    // ✅ FIX SỐ 3: Dùng Switch-Case để đẻ đúng class con (Đa hình)
+                    switch (role.toUpperCase()) {
+                        case "ADMIN":
+                            user = new Admin(id, username, password, email, address);
+                            break;
+                        case "SELLER":
+                            user = new Seller(id, username, password, email, address);
+                            break;
+                        case "BIDDER":
+                        default:
+                            user = new Bidder(id, username, password, email, address);
+                            break;
+                    }
+
                     users.put(id, user);
 
                 } catch (Exception e) {
