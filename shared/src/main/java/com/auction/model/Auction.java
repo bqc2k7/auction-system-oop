@@ -54,6 +54,8 @@ public class Auction implements Serializable {
     public Long getId() { return id; }
     public Long getItemId() { return itemId; }
     public AuctionStatus getStatus() { return status; }
+    public LocalDateTime getStartTime() { return startTime;}
+    public LocalDateTime getEndTime() {return endTime;}
 
     public void setStatus(AuctionStatus status) {
         this.status = status;
