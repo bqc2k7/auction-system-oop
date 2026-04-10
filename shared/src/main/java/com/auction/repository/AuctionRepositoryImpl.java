@@ -18,6 +18,7 @@ public class AuctionRepositoryImpl implements AuctionRepository{
     // =========================
     // SAVE
     // =========================
+    private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     @Override
     public void save(Collection<Auction> auctions) {
         File file = new File(FILE_PATH);
@@ -60,6 +61,7 @@ public class AuctionRepositoryImpl implements AuctionRepository{
 
                     //Save bid
                     List<Bid> bids = auction.getBids();
+                    if (bids == null) continue;
                     for (Bid bid : bids) {
                         String line = String.join(",",
                                 safe(bid.getId()),
@@ -79,14 +81,13 @@ public class AuctionRepositoryImpl implements AuctionRepository{
             }
         }
         catch (IOException e) {
-            System.err.println("❌ Lỗi ghi file User: " + e.getMessage());
+            System.err.println("❌ Lỗi ghi file Auction: " + e.getMessage());
         }
     }
     @Override
     public Map<Long, Auction> load(){
         Map<Long, Auction> auctions = new HashMap<>();
         File file = new File(FILE_PATH);
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
         if (!file.exists()) return auctions;
 
@@ -118,14 +119,15 @@ public class AuctionRepositoryImpl implements AuctionRepository{
             }
         }
         catch (IOException e) {
-            System.err.println("❌ Lỗi đọc file User: " + e.getMessage());
+            System.err.println("❌ Lỗi đọc file Auction: " + e.getMessage());
         }
 
         // Load bids.txt
         File bidFile = new File(BID_FILE_PATH);
         if (!bidFile.exists()) return auctions;
 
-        try (BufferedReader bid_reader = new BufferedReader(new FileReader(BID_FILE_PATH))) {
+        try (BufferedReader bid_reader = new BufferedReader(
+                new InputStreamReader(new FileInputStream(bidFile), StandardCharsets.UTF_8))) {
             String bid_line;
             while ((bid_line = bid_reader.readLine()) != null) {
                 String[] b = bid_line.split(",", -1);
@@ -163,18 +165,9 @@ public class AuctionRepositoryImpl implements AuctionRepository{
     // UTIL
     // =========================
     private String time(LocalDateTime t) {
-        return t.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        return t.format(formatter);
     }
     private String safe(Object o) {
         return o == null ? "" : o.toString();
-    }
-    private String escape(String s) {
-        if (s == null) return "";
-        return s.replace(",", "\\,");
-    }
-
-    private String unescape(String s) {
-        if (s == null) return "";
-        return s.replace("\\,", ",");
     }
 }
