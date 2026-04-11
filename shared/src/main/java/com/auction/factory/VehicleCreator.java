@@ -4,17 +4,25 @@ import com.auction.model.Item;
 import com.auction.model.Vehicle;
 
 /**
- * Creator cụ thể cho loại Item: Vehicle.
+ * Concrete Creator cho Vehicle.
  */
-public class VehicleCreator implements ItemCreator {
+public class VehicleCreator extends ItemCreator {
 
-    @Override
-    public Item create(Long id, String name, String description, double startingPrice) {
-        return new Vehicle(id, name, description, startingPrice);
+    private final Long id;
+    private final String name;
+    private final String description;
+    private final double startingPrice;
+
+    public VehicleCreator(Long id, String name, String description,
+                          double startingPrice, int mileage, String licensePlate) {
+        this.id = id;
+        this.name = name;
+        this.description = description;
+        this.startingPrice = startingPrice;
     }
 
     @Override
-    public String getSupportedType() {
-        return "VEHICLE";
+    public Item createItem() {
+        return new Vehicle(id, name, description, startingPrice);
     }
 }

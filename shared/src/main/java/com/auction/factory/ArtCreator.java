@@ -4,18 +4,26 @@ import com.auction.model.Art;
 import com.auction.model.Item;
 
 /**
- * Creator cụ thể cho loại Item: Art.
- * Muốn thêm loại mới → tạo class mới như thế này, KHÔNG sửa ItemFactory.
+ * Concrete Creator cho Art.
  */
-public class ArtCreator implements ItemCreator {
+public class ArtCreator extends ItemCreator {
 
-    @Override
-    public Item create(Long id, String name, String description, double startingPrice) {
-        return new Art(id, name, description, startingPrice);
+    private final Long id;
+    private final String name;
+    private final String description;
+    private final double startingPrice;
+
+
+    public ArtCreator(Long id, String name, String description,
+                      double startingPrice, String artist, int yearOfCreation) {
+        this.id = id;
+        this.name = name;
+        this.description = description;
+        this.startingPrice = startingPrice;
     }
 
     @Override
-    public String getSupportedType() {
-        return "ART";
+    public Item createItem() {
+        return new Art(id, name, description, startingPrice);
     }
 }
