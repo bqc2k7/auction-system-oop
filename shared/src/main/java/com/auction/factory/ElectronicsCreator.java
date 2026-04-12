@@ -12,6 +12,7 @@ public class ElectronicsCreator extends ItemCreator {
     private final String name;
     private final String description;
     private final double startingPrice;
+
     public ElectronicsCreator(Long id, String name, String description,
                               double startingPrice) {
         this.id = id;

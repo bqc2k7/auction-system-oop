@@ -51,7 +51,8 @@ public class UserServiceImpl implements UserService {
         }
 
         // 3. XIN THỦ KHO CẤP SỐ ID MỚI (CHỐT HẠ LÀ Ở ĐÂY)
-        long newId = repo.getNextId();
+        // Tự sinh ID dựa trên số ID tĩnh đang có trên RAM
+        long newId = users.isEmpty() ? 1L : java.util.Collections.max(users.keySet()) + 1L;
         user.setId(newId);
 
         // 4. Kiểm tra an toàn lần cuối xem có đụng hàng ID không

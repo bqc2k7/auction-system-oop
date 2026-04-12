@@ -111,17 +111,6 @@ public class UserRepositoryImpl implements UserRepository {
     }
 
     // =========================
-    // AUTO ID
-    // =========================
-    @Override
-    public long getNextId() {
-        Map<Long, User> users = load();
-        return users.keySet().stream()
-                .max(Long::compareTo)
-                .orElse(0L) + 1;
-    }
-
-    // =========================
     // UTIL
     // =========================
     private String safe(Object o) {
