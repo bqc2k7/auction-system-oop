@@ -32,7 +32,7 @@ public class ItemServiceImpl implements ItemService {
     @Override
     public synchronized Item addItem(String type, String name, String description, double startingPrice) {
         // --- BƯỚC 1: KIỂM TRA ĐẦU VÀO (VALIDATION) ---
-        if (name == null || name.trim().isEmpty()) {
+        if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Tên sản phẩm không được để trống!"); // Thích thì ông thay bằng AppConstant
         }
         if (startingPrice <= 0) {
