@@ -9,6 +9,4 @@ public interface UserRepository {
     Map<Long, User> load();
 
     void save(Collection<User> users);
-
-    long getNextId();
 }
