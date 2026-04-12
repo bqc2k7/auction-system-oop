@@ -9,6 +9,4 @@ public interface AuctionRepository {
     Map<Long, Auction> load();
 
     void save(Collection<Auction> auctions);
-
-    Auction findById(Long id);
 }

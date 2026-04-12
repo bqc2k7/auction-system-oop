@@ -1,6 +1,6 @@
 package com.auction.service;
 
-import com.auction.model.Auction;
+import com.auction.manager.AuctionManager;
 import com.auction.model.Bid;
 import com.auction.repository.AuctionRepository;
 
@@ -39,45 +39,23 @@ public class AuctionServiceImpl implements AuctionService {
 
     @Override
     public boolean placeBid(Long auctionId, Long userId, double bidPrice) {
-        Auction currentAuction = auctionRepository.findById(auctionId);
+        // Gọi Singleton Manager
+        AuctionManager manager = AuctionManager.getInstance();
 
-        if (currentAuction == null) {
-            throw new IllegalArgumentException("Phiên đấu giá không tồn tại!");
-        }
+        // Tạo Bid mới
+        Bid newBid = new Bid(null, auctionId, userId, bidPrice, LocalDateTime.now());
 
-        // KHÓA ĐA LUỒNG TẠI ĐÂY (Giải quyết Race Condition - Lost Update)
-        synchronized (currentAuction) {
+        // Nhờ Manager xử lý Đa luồng và Kiểm tra giá hộ
+        boolean isSuccess = manager.placeBid(auctionId, newBid);
 
-            // 1. Tìm giá cao nhất từ lịch sử Bid
-            double currentMaxPrice = 0.0;
-            List<Bid> historyBids = currentAuction.getBids();
+        if (isSuccess) {
+            System.out.println("[Thành công] User " + userId + " đặt giá " + bidPrice + " cho Auction " + auctionId);
 
-            for (Bid b : historyBids) {
-                if (b.getAmount() > currentMaxPrice) {
-                    currentMaxPrice = b.getAmount();
-                }
-            }
-
-            // 2. Kiểm tra logic giá
-            if (bidPrice > currentMaxPrice) {
-
-                // Khởi tạo Bid mới đúng chuẩn theo constructor của nhóm
-                // ID để null (hoặc xử lý tự tăng sau), truyền đủ auctionId, userId, giá, thời gian
-                Bid newBid = new Bid(null, auctionId, userId, bidPrice, LocalDateTime.now());
-                currentAuction.addBid(newBid);
-
-                // auctionRepository.save(currentAuction); // Bật lên nếu repo có hàm save
-
-                System.out.println("[Thành công] User " + userId + " đặt giá " + bidPrice + " cho Auction " + auctionId);
-
-                // 3. PHÁT THÔNG BÁO CHO TẤT CẢ UI (OBSERVER PATTERN)
-                notifyObservers(auctionId, userId, bidPrice);
-
-                return true;
-            } else {
-                System.out.println("[Thất bại] Giá " + bidPrice + " quá thấp. Hiện tại: " + currentMaxPrice);
-                return false;
-            }
+            notifyObservers(auctionId, userId, bidPrice);
+            return true;
+        } else {
+            System.out.println("[Thất bại] Đặt giá không hợp lệ cho Auction " + auctionId);
+            return false;
         }
     }
 }
