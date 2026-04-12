@@ -38,7 +38,7 @@ public class ItemServiceImpl implements ItemService {
         if (startingPrice <= 0) {
             throw new IllegalArgumentException("Giá khởi điểm phải lớn hơn 0!");
         }
-        if (type == null || type.trim().isEmpty()) {
+        if (type == null || type.isBlank()) {
             throw new IllegalArgumentException("Phải phân loại sản phẩm (Art, Electronics, Vehicle)!");
         }
 
