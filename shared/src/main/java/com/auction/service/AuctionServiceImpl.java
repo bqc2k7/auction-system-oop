@@ -5,8 +5,8 @@ import com.auction.model.Bid;
 import com.auction.repository.AuctionRepository;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArraySet;
 
 public class AuctionServiceImpl implements AuctionService {
 //    manager.addBid(auctionId, newBid);
@@ -15,19 +15,21 @@ public class AuctionServiceImpl implements AuctionService {
     private final AuctionRepository auctionRepository;
 
     // DANH SÁCH OBSERVER (Dùng CopyOnWriteArrayList để an toàn trong Đa luồng)
-    private final List<AuctionObserver> observers = new CopyOnWriteArrayList<>();
+    private final Set<AuctionObserver> observers = new CopyOnWriteArraySet<>();
 
     public AuctionServiceImpl(AuctionRepository auctionRepository) {
         this.auctionRepository = auctionRepository;
     }
 
     // --- CÁC HÀM QUẢN LÝ OBSERVER ---
+    @Override
     public void addObserver(AuctionObserver observer) {
-        if (observer != null && !observers.contains(observer)) {
+        if (observer != null) {
             observers.add(observer);
         }
     }
 
+    @Override
     public void removeObserver(AuctionObserver observer) {
         observers.remove(observer);
     }
