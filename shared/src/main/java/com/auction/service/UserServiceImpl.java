@@ -1,5 +1,6 @@
 package com.auction.service;
 
+import com.auction.exception.AuthenticationException;
 import com.auction.model.User;
 import com.auction.repository.UserRepository; // ✅ Đổi import sang Interface
 import com.auction.repository.UserRepositoryImpl;
@@ -69,14 +70,23 @@ public class UserServiceImpl implements UserService {
 
 // XÓA BỎ HÀM `validateUser` đi vì mình đã gộp mẹ nó vào trong register rồi cho nó chạy mượt mà.
 
+    @Override
     public User login(String username, String password) {
-        if (username == null || password == null) return null;
+        if (username == null || password == null || username.isBlank() || password.isBlank()) {
+            throw new AuthenticationException("Tên đăng nhập và mật khẩu không được để trống!");
+        }
 
         User user = usernameIndex.get(username.toLowerCase());
-        if (user == null) return null;
+        if (user == null) {
+            throw new AuthenticationException("Tài khoản không tồn tại trong hệ thống!");
+        }
 
         String hashed = hashPassword(password);
-        return user.getPassword().equals(hashed) ? user : null;
+        if (!user.getPassword().equals(hashed)) {
+            throw new AuthenticationException("Sai mật khẩu!");
+        }
+
+        return user; // Nếu vượt qua hết các chốt chặn thì trả về user
     }
 
     

@@ -46,24 +46,18 @@ public class AuctionServiceImpl implements AuctionService {
     // --------------------------------
 
     @Override
-    public boolean placeBid(Long auctionId, Long userId, double bidPrice) {
+    public void placeBid(Long auctionId, Long userId, double bidPrice) {
         // Gọi Singleton Manager
         AuctionManager manager = AuctionManager.getInstance();
 
         // Tạo Bid mới
         Bid newBid = new Bid(null, auctionId, userId, bidPrice, LocalDateTime.now());
 
-        // Nhờ Manager xử lý Đa luồng và Kiểm tra giá hộ
-        boolean isSuccess = manager.placeBid(auctionId, newBid);
+        // Nhờ Manager xử lý Đa luồng và Kiểm tra giá hộ (Sẽ văng Exception nếu sai)
+        manager.placeBid(auctionId, newBid);
 
-        if (isSuccess) {
-            System.out.println("[Thành công] User " + userId + " đặt giá " + bidPrice + " cho Auction " + auctionId);
-
-            notifyObservers(auctionId, userId, bidPrice);
-            return true;
-        } else {
-            System.out.println("[Thất bại] Đặt giá không hợp lệ cho Auction " + auctionId);
-            return false;
-        }
+        // Nếu lệnh trên chạy thành công không văng Exception
+        System.out.println("[Thành công] User " + userId + " đặt giá " + bidPrice + " cho Auction " + auctionId);
+        notifyObservers(auctionId, userId, bidPrice);
     }
 }

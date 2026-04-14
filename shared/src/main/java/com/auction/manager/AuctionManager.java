@@ -55,35 +55,21 @@ public class AuctionManager {
             activeAuctions.remove(id);
         }
     }
-    public boolean placeBid(Long auctionId, Bid bid) {
-        if (auctionId == null || bid == null || bid.getAuctionId() == null || !auctionId.equals(bid.getAuctionId())) return false;
+    public void placeBid(Long auctionId, Bid bid) {
+        if (auctionId == null || bid == null || bid.getAuctionId() == null || !auctionId.equals(bid.getAuctionId())) {
+            throw new IllegalArgumentException("Dữ liệu Bid không hợp lệ");
+        }
 
         Auction auction = activeAuctions.get(auctionId);
 
         if (auction != null) {
             // Khóa đối tượng thật lại
             synchronized (auction) {
-
-                // 1. Tìm giá lớn nhất hiện tại
-                double currentMaxPrice = 0.0;
-                List<Bid> currentBids = auction.getBids();
-
-                if(!currentBids.isEmpty()) {
-                    // Lấy giá của phần tử cuối cùng trong danh sách
-                    for (Bid existingBid : currentBids) {
-                        if (existingBid.getAmount() > currentMaxPrice) {
-                            currentMaxPrice = existingBid.getAmount();
-                        }
-                    }
-                }
-
-                // 2. Kiểm tra giá và thêm Bid NẾU hợp lệ
-                if (bid.getAmount() > currentMaxPrice) {
-                    auction.addBid(bid);
-                    return true; // Đặt thành công
-                }
+                // Do class Auction đã xử lý throw lỗi bên trong addBid, ta chỉ việc gọi hàm đó
+                auction.addBid(bid);
             }
+        } else {
+            throw new IllegalArgumentException("Auction không tồn tại");
         }
-        return false; // Thất bại (giá thấp hoặc auction không tồn tại)
     }
 }

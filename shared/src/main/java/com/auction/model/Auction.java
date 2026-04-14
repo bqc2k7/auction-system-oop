@@ -1,5 +1,7 @@
 package com.auction.model;
 
+import com.auction.exception.AuctionClosedException;
+import com.auction.exception.InvalidBidException;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -45,7 +47,21 @@ public class Auction implements Serializable {
     }
 
     public synchronized void addBid(Bid bid) {
-        if (bid == null) return;
+        if (bid == null) throw new IllegalArgumentException("Bid cannot be null");
+
+        if (this.status == AuctionStatus.FINISHED) {
+            throw new AuctionClosedException("Phiên đấu giá đã kết thúc! Không thể đặt giá.");
+        }
+
+        double currentMax = bids.stream()
+                .mapToDouble(Bid::getAmount)
+                .max()
+                .orElse(0.0);
+
+        if (bid.getAmount() <= currentMax) {
+            throw new InvalidBidException("Giá đặt phải lớn hơn giá cao nhất hiện tại (" + currentMax + ")");
+        }
+
         bids.add(new Bid(bid));
     }
 
