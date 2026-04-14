@@ -66,8 +66,11 @@ public class AuctionManager {
 
                 // 1. Tìm giá lớn nhất hiện tại
                 double currentMaxPrice = 0.0;
-                for (Bid b : auction.getBids()) {
-                    if (b.getAmount() > currentMaxPrice) currentMaxPrice = b.getAmount();
+                List<Bid> currentBids = auction.getBids();
+
+                if(!currentBids.isEmpty()) {
+                    // Lấy giá của phần tử cuối cùng trong danh sách
+                    currentMaxPrice = currentBids.get(currentBids.size() - 1).getAmount();
                 }
 
                 // 2. Kiểm tra giá và thêm Bid NẾU hợp lệ
