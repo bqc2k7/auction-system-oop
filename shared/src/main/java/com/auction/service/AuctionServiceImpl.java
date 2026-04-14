@@ -14,7 +14,7 @@ public class AuctionServiceImpl implements AuctionService {
 
     private final AuctionRepository auctionRepository;
 
-    // DANH SÁCH OBSERVER (Dùng CopyOnWriteArrayList để an toàn trong Đa luồng)
+    // DANH SÁCH OBSERVER (Dùng CopyOnWriteArraySet để an toàn trong Đa luồng)
     private final Set<AuctionObserver> observers = new CopyOnWriteArraySet<>();
 
     public AuctionServiceImpl(AuctionRepository auctionRepository) {
