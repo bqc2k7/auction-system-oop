@@ -55,15 +55,35 @@ public class AuctionManager {
             activeAuctions.remove(id);
         }
     }
-    public void addBid(Long auctionId, Bid bid) {
-        if (auctionId == null || bid == null) return;
+    public boolean placeBid(Long auctionId, Bid bid) {
+        if (auctionId == null || bid == null || bid.getAuctionId() == null || !auctionId.equals(bid.getAuctionId())) return false;
 
         Auction auction = activeAuctions.get(auctionId);
 
         if (auction != null) {
-            synchronized (auction) { // chuẩn cho tuần 7
-                auction.addBid(bid);
+            // Khóa đối tượng thật lại
+            synchronized (auction) {
+
+                // 1. Tìm giá lớn nhất hiện tại
+                double currentMaxPrice = 0.0;
+                List<Bid> currentBids = auction.getBids();
+
+                if(!currentBids.isEmpty()) {
+                    // Lấy giá của phần tử cuối cùng trong danh sách
+                    for (Bid existingBid : currentBids) {
+                        if (existingBid.getAmount() > currentMaxPrice) {
+                            currentMaxPrice = existingBid.getAmount();
+                        }
+                    }
+                }
+
+                // 2. Kiểm tra giá và thêm Bid NẾU hợp lệ
+                if (bid.getAmount() > currentMaxPrice) {
+                    auction.addBid(bid);
+                    return true; // Đặt thành công
+                }
             }
         }
+        return false; // Thất bại (giá thấp hoặc auction không tồn tại)
     }
 }

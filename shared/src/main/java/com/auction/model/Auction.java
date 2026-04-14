@@ -31,23 +31,25 @@ public class Auction implements Serializable {
 
     public Auction(Auction other) {
         if (other == null) throw new IllegalArgumentException("Auction null");
-        this.id = other.id;
-        this.itemId = other.itemId;
-        this.startTime = other.startTime;
-        this.endTime = other.endTime;
-        this.status = other.status;
+        synchronized (other) {
+            this.id = other.id;
+            this.itemId = other.itemId;
+            this.startTime = other.startTime;
+            this.endTime = other.endTime;
+            this.status = other.status;
 
-        for (Bid b : other.bids) {
-            this.bids.add(new Bid(b));
+            for (Bid b : other.bids) {
+                this.bids.add(new Bid(b));
+            }
         }
     }
 
-    public void addBid(Bid bid) {
+    public synchronized void addBid(Bid bid) {
         if (bid == null) return;
         bids.add(new Bid(bid));
     }
 
-    public List<Bid> getBids() {
+    public synchronized List<Bid> getBids() {
         return new ArrayList<>(bids);
     }
 
