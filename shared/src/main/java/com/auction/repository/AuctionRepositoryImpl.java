@@ -105,8 +105,14 @@ public class AuctionRepositoryImpl implements AuctionRepository{
                 try {
                     Long id = Long.parseLong(d[0]);
                     Long itemId = Long.parseLong(d[1]);
-                    LocalDateTime startTime = LocalDateTime.parse(d[2], formatter);
-                    LocalDateTime endTime = LocalDateTime.parse(d[3], formatter);
+                    LocalDateTime startTime =
+                            (d[2] == null || d[2].isEmpty())
+                                    ? null
+                                    : LocalDateTime.parse(d[2], formatter);
+                    LocalDateTime endTime =
+                            (d[3] == null || d[3].isEmpty())
+                                    ? null
+                                    : LocalDateTime.parse(d[3], formatter);
                     AuctionStatus status = AuctionStatus.valueOf(d[4]);
 
                     Auction auction = new Auction(id, itemId, startTime, endTime, status);
@@ -165,7 +171,7 @@ public class AuctionRepositoryImpl implements AuctionRepository{
     // UTIL
     // =========================
     private String time(LocalDateTime t) {
-        return t.format(formatter);
+        return t == null ? "" : t.format(formatter);
     }
     private String safe(Object o) {
         return o == null ? "" : o.toString();
