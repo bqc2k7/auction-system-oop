@@ -23,7 +23,9 @@ public class AuctionServiceImpl implements AuctionService {
 
     // --- CÁC HÀM QUẢN LÝ OBSERVER ---
     public void addObserver(AuctionObserver observer) {
-        observers.add(observer);
+        if (observer != null && !observers.contains(observer)) {
+            observers.add(observer);
+        }
     }
 
     public void removeObserver(AuctionObserver observer) {
