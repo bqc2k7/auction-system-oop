@@ -56,7 +56,7 @@ public class AuctionManager {
         }
     }
     public boolean placeBid(Long auctionId, Bid bid) {
-        if (auctionId == null || bid == null) return false;
+        if (auctionId == null || bid == null || bid.getAuctionId() == null || !auctionId.equals(bid.getAuctionId())) return false;
 
         Auction auction = activeAuctions.get(auctionId);
 
