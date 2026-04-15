@@ -106,11 +106,11 @@ public class AuctionRepositoryImpl implements AuctionRepository{
                     Long id = Long.parseLong(d[0]);
                     Long itemId = Long.parseLong(d[1]);
                     LocalDateTime startTime =
-                            (d[2] == null || d[2].isEmpty())
+                            d[2].isEmpty()
                                     ? null
                                     : LocalDateTime.parse(d[2], formatter);
                     LocalDateTime endTime =
-                            (d[3] == null || d[3].isEmpty())
+                            d[3].isEmpty()
                                     ? null
                                     : LocalDateTime.parse(d[3], formatter);
                     AuctionStatus status = AuctionStatus.valueOf(d[4]);

@@ -5,9 +5,7 @@ import com.auction.util.AppConstant;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 
 public class ItemRepositoryImpl implements ItemRepository{
 
@@ -65,15 +63,15 @@ public class ItemRepositoryImpl implements ItemRepository{
             while ((line = reader.readLine()) != null) {
                 if (line.isBlank()) continue;
 
-                String[] d = line.split(",", -1);
-                if (d.length < 5) continue;
+                List<String> d = parseLine(line);
+                if (d.size() < 5) continue;
 
                 try{
-                    Long id = Long.parseLong(d[0]);
-                    String name = unescape(d[1]);
-                    String description = unescape(d[2]);
-                    double startingPrice = Double.parseDouble(d[3]);
-                    String type = unescape(d[4]);
+                    Long id = Long.parseLong(d.get(0));
+                    String name = unescape(d.get(1));
+                    String description = unescape(d.get(2));
+                    double startingPrice = Double.parseDouble(d.get(3));
+                    String type = unescape(d.get(4));
 
                     Item item;
 
@@ -112,11 +110,37 @@ public class ItemRepositoryImpl implements ItemRepository{
 
     private String escape(String s) {
         if (s == null) return "";
-        return s.replace(",", "\\,");
+        return s.replace("\\", "\\\\")   // escape backslash FIRST
+                .replace(",", "\\,");
     }
 
     private String unescape(String s) {
-        if (s == null) return "";
-        return s.replace("\\,", ",");
+        return s.replace("\\,", ",")
+                .replace("\\\\", "\\");
+    }
+
+    //Proper parser (NOT split)
+    private List<String> parseLine(String line) {
+        List<String> result = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+
+        boolean escaping = false;
+
+        for (char c : line.toCharArray()) {
+            if (escaping) {
+                current.append(c);
+                escaping = false;
+            } else if (c == '\\') {
+                escaping = true;
+            } else if (c == ',') {
+                result.add(current.toString());
+                current.setLength(0);
+            } else {
+                current.append(c);
+            }
+        }
+
+        result.add(current.toString());
+        return result;
     }
 }
