@@ -5,7 +5,7 @@ import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
 import com.auction.model.Bid;
 import com.auction.repository.AuctionRepository;
-import com.auction.util.AppConstant;
+
 
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -25,9 +25,11 @@ public class AuctionServiceImpl implements AuctionService {
 
     public AuctionServiceImpl(AuctionRepository auctionRepository) {
         this.auctionRepository = auctionRepository;
-        Map<Long, Auction> loaded = auctionRepository.load();
-        if (loaded != null) {
-            this.auctions.putAll(loaded);
+        if (auctionRepository != null) {
+            Map<Long, Auction> loaded = auctionRepository.load();
+            if (loaded != null) {
+                this.auctions.putAll(loaded);
+            }
         }
     }
 
@@ -58,6 +60,8 @@ public class AuctionServiceImpl implements AuctionService {
     @Override
     public void createAuction(Long id, Long itemId, LocalDateTime startTime,
                               LocalDateTime endTime){
+        if (endTime == null || startTime == null) throw new IllegalArgumentException("Start time and end time must exist");
+
         if (endTime.isBefore(LocalDateTime.now())) {
             throw new IllegalArgumentException("End time must be in the future");
         }
@@ -74,10 +78,13 @@ public class AuctionServiceImpl implements AuctionService {
             throw new IllegalArgumentException("Start time must be before end time");
         }
 
-        // force status
-        Auction auction = new Auction(id, itemId, startTime, endTime, AuctionStatus.RUNNING);
+        // Scheduled auctions should not be bid-able before startTime.
+        Auction auction = new Auction(id, itemId, startTime, endTime, AuctionStatus.OPEN);
 
-        auctions.put(id, auction);
+        Auction existing = auctions.putIfAbsent(id, auction);
+        if (existing != null) {
+            throw new IllegalStateException("Auction already exists");
+        }
         auctionRepository.save(auctions.values());
     }
 
@@ -85,7 +92,7 @@ public class AuctionServiceImpl implements AuctionService {
     public void closeAuction(Long auctionId){
         Auction auction = auctions.get(auctionId);
 
-        if (auction == null) throw new IllegalArgumentException("Not found");
+        if (auction == null) throw new IllegalArgumentException("Auction not found: " + auctionId);
 
         if (auction.getStatus() == AuctionStatus.FINISHED) return;
 
@@ -123,6 +130,11 @@ public class AuctionServiceImpl implements AuctionService {
 
         if (auction == null) {
             throw new IllegalArgumentException("Auction not found");
+        }
+
+        //Change state if necessary
+        if (LocalDateTime.now().isAfter(auction.getStartTime())){
+            auction.setStatus(AuctionStatus.RUNNING);
         }
 
         if (auction.getStatus() != AuctionStatus.RUNNING) {
