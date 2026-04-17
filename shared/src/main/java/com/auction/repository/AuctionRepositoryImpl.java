@@ -12,6 +12,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public class AuctionRepositoryImpl implements AuctionRepository{
+    public static final String LỖI_ĐỌC_FILE_BID = "❌ Lỗi đọc file Bid: ";
     private static final String FILE_PATH = AppConstant.AUCTION_FILE;
     private static final String BID_FILE_PATH = AppConstant.BID_FILE;
 
@@ -154,7 +155,7 @@ public class AuctionRepositoryImpl implements AuctionRepository{
             }
         }
         catch (IOException e) {
-            System.err.println("❌ Lỗi đọc file Bid: " + e.getMessage());
+            System.err.println(LỖI_ĐỌC_FILE_BID + e.getMessage());
         }
 
         return auctions;
