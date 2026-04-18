@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox alignment="CENTER" prefHeight="432.0" prefWidth="449.0" spacing="20.0" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.LoginController">
+   <children>
+      <Label prefHeight="110.0" prefWidth="182.0" text="HỆ THỐNG ĐẤU GIÁ" textFill="#1e00ff" underline="true">
+         <font>
+            <Font size="20.0" />
+         </font>
+      </Label>
+      <VBox alignment="CENTER" prefHeight="161.0" prefWidth="410.0" spacing="20.0">
+         <children>
+            <TextField fx:id="txtUsername" maxWidth="300.0" prefWidth="250.0" promptText="Username" />
+            <PasswordField fx:id="txtPassword" maxWidth="300.0" prefWidth="250.0" promptText="Password" />
+         </children>
+      </VBox>
+      <HBox alignment="CENTER" prefHeight="93.0" prefWidth="410.0" spacing="20.0">
+         <children>
+            <Button fx:id="btnLogin" defaultButton="true" mnemonicParsing="false" onAction="#onLoginButtonClick" prefHeight="35.0" prefWidth="100.0" text="Login" />
+            <Button fx:id="btnRegister" mnemonicParsing="false" prefHeight="35.0" prefWidth="100.0" text="Register" />
+         </children>
+      </HBox>
+      <Label fx:id="lblMessage" alignment="CENTER" contentDisplay="CENTER" prefHeight="18.0" prefWidth="258.0" textFill="RED" textOverrun="CENTER_ELLIPSIS" />
+   </children>
+   <padding>
+      <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+   </padding>
+</VBox>
