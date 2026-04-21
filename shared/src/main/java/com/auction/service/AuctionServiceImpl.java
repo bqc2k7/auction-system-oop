@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 public class AuctionServiceImpl implements AuctionService {
@@ -31,7 +30,7 @@ public class AuctionServiceImpl implements AuctionService {
             Map<Long, Auction> loaded = auctionRepository.load();
             if (loaded != null) {
                 for (Auction a : loaded.values()){
-                    manager.addAuction(a);
+                    manager.upsertAuction(a);
                 }
             }
         }
@@ -131,7 +130,7 @@ public class AuctionServiceImpl implements AuctionService {
                 if (auction.getStatus() == AuctionStatus.RUNNING &&
                         LocalDateTime.now().isAfter(auction.getEndTime())) {
 
-                    auction.setStatus(AuctionStatus.FINISHED);
+                    auction.close();
                     changed = true;
                 }
             }
@@ -158,26 +157,9 @@ public class AuctionServiceImpl implements AuctionService {
 
         LocalDateTime now = LocalDateTime.now();
 
-        synchronized (auction) {
+        Bid bid = new Bid(null, auctionId, userId, bidPrice, now);
 
-            if (auction.getStatus() == AuctionStatus.OPEN &&
-                    now.isAfter(auction.getStartTime())) {
-                auction.setStatus(AuctionStatus.RUNNING);
-            }
-
-            if (auction.getStatus() != AuctionStatus.RUNNING) {
-                throw new AuctionClosedException("Auction not running");
-            }
-
-            if (now.isAfter(auction.getEndTime())) {
-                auction.setStatus(AuctionStatus.FINISHED);
-                throw new AuctionClosedException("Auction expired");
-            }
-
-            Bid bid = new Bid(null, auctionId, userId, bidPrice, now);
-
-            manager.placeBid(auctionId, bid);
-        }
+        manager.placeBid(auctionId, bid);
 
         // persist change
         auctionRepository.save(manager.getAllAuctions());

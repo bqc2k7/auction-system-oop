@@ -74,4 +74,11 @@ public class AuctionManager {
 
         auction.addBid(bid); //NO synchronized because AuctionService already does that
     }
+
+    // =========================
+    // UPSERTAUCTION
+    // =========================
+    public void upsertAuction(Auction auction) {
+        activeAuctions.put(auction.getId(), auction);
+    }
 }

@@ -5,6 +5,7 @@ import com.auction.exception.InvalidBidException;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -50,12 +51,24 @@ public class Auction implements Serializable {
         }
     }
 
-    public void addBid(Bid bid) {
+    public synchronized void addBid(Bid bid) {
         if (bid == null) throw new IllegalArgumentException("Bid cannot be null");
+
+        LocalDateTime now = LocalDateTime.now();
+
+        if (status == AuctionStatus.OPEN &&
+                now.isAfter(startTime)) {
+            status = AuctionStatus.RUNNING;
+        }
 
         if (status != AuctionStatus.RUNNING) {
             throw new AuctionClosedException("Auction is not running");
         }
+
+        if (now.isAfter(endTime)) {
+            throw new AuctionClosedException("Auction expired");
+        }
+
         double currentMax = (highestBid == null) ? 0.0 : highestBid.getAmount();
 
         if (bid.getAmount() <= currentMax) {
@@ -102,6 +115,13 @@ public class Auction implements Serializable {
 
         if (status == AuctionStatus.CANCELED) {
             throw new AuctionClosedException("AUCTION HAS BEEN CANCELED");
+        }
+
+        //Safe for hydration
+        if (highestBid == null && !bids.isEmpty()) {
+            highestBid = bids.stream()
+                    .max(Comparator.comparingDouble(Bid::getAmount))
+                    .orElse(null);
         }
 
         // No bids → cancel auction
