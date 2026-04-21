@@ -17,8 +17,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 public class AuctionServiceImpl implements AuctionService {
-//    manager.addBid(auctionId, newBid);
-//    repository.save(...);
     private final AuctionManager manager = AuctionManager.getInstance();
     private final AuctionRepository auctionRepository;
 
@@ -101,19 +99,20 @@ public class AuctionServiceImpl implements AuctionService {
 
         if (auction == null) throw new IllegalArgumentException("Auction not found: " + auctionId);
 
-        if (auction.getStatus() == AuctionStatus.PAID) {
-            throw new AuctionClosedException("AUCTION HAS BEEN PAID");
-        }
+        auction.close(); //Auction handles everything safely
+        auctionRepository.save(manager.getAllAuctions());
+    }
 
-        if (auction.getStatus() == AuctionStatus.CANCELED) {
-            throw new AuctionClosedException("AUCTION HAS BEEN CANCELED");
-        }
+    // =========================
+    // PAY
+    // =========================
+    public void payAuction(Long auctionId, Long BidderId) {
+        Auction auction = manager.getAuction(auctionId);
 
-        synchronized (auction) {
-            if (auction.getStatus() != AuctionStatus.FINISHED) {
-                auction.setStatus(AuctionStatus.FINISHED);
-            }
-        }
+        if (auction == null) throw new IllegalArgumentException("Auction not found: " + auctionId);
+
+        auction.markAsPaid(BidderId);
+
         auctionRepository.save(manager.getAllAuctions());
     }
 
@@ -127,7 +126,7 @@ public class AuctionServiceImpl implements AuctionService {
         boolean changed = false;
 
         //auto update expired auctions
-        for (Auction auction : manager.getAllAuctions()) {
+        for (Auction auction : new ArrayList<>(manager.getAllAuctions())) {
             synchronized (auction) {
                 if (auction.getStatus() == AuctionStatus.RUNNING &&
                         LocalDateTime.now().isAfter(auction.getEndTime())) {
@@ -167,12 +166,12 @@ public class AuctionServiceImpl implements AuctionService {
             }
 
             if (auction.getStatus() != AuctionStatus.RUNNING) {
-                throw new IllegalStateException("Auction not running");
+                throw new AuctionClosedException("Auction not running");
             }
 
             if (now.isAfter(auction.getEndTime())) {
                 auction.setStatus(AuctionStatus.FINISHED);
-                throw new IllegalStateException("Auction expired");
+                throw new AuctionClosedException("Auction expired");
             }
 
             Bid bid = new Bid(null, auctionId, userId, bidPrice, now);
