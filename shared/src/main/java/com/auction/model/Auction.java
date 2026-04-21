@@ -16,7 +16,7 @@ public class Auction implements Serializable {
     private Long itemId; // FIX DESIGN
     private LocalDateTime startTime;
     private LocalDateTime endTime;
-    private AuctionStatus status;
+    private volatile AuctionStatus status;
 
     private final List<Bid> bids = new ArrayList<>();
 
@@ -75,7 +75,7 @@ public class Auction implements Serializable {
     public LocalDateTime getStartTime() { return startTime;}
     public LocalDateTime getEndTime() {return endTime;}
 
-    public void setStatus(AuctionStatus status) {
+    public synchronized void setStatus(AuctionStatus status) {
         this.status = status;
     }
 
