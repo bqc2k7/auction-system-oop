@@ -32,22 +32,24 @@ public class AuctionManager {
 
     public void addAuction(Auction auction) {
         if (auction != null && auction.getId() != null) {
-            activeAuctions.put(auction.getId(), new Auction(auction)); // defensive
+            activeAuctions.put(auction.getId(), new Auction(auction));
         }
     }
 
     public List<Auction> getAllAuctions() {
         List<Auction> list = new ArrayList<>();
-        for (Auction a : activeAuctions.values()) {
-            list.add(new Auction(a)); // defensive copy
+        for (Auction auction : activeAuctions.values()) {
+            list.add(new Auction(auction));
         }
         return list;
     }
 
     public Optional<Auction> getAuctionById(Long id) {
-        if (id == null) return Optional.empty();
-        Auction a = activeAuctions.get(id);
-        return a == null ? Optional.empty() : Optional.of(new Auction(a));
+        if (id == null) {
+            return Optional.empty();
+        }
+        Auction auction = activeAuctions.get(id);
+        return auction == null ? Optional.empty() : Optional.of(new Auction(auction));
     }
 
     public void removeAuction(Long id) {
@@ -55,21 +57,17 @@ public class AuctionManager {
             activeAuctions.remove(id);
         }
     }
+
     public void placeBid(Long auctionId, Bid bid) {
         if (auctionId == null || bid == null || bid.getAuctionId() == null || !auctionId.equals(bid.getAuctionId())) {
-            throw new IllegalArgumentException("Dữ liệu Bid không hợp lệ");
+            throw new IllegalArgumentException("Dữ liệu bid không hợp lệ");
         }
 
         Auction auction = activeAuctions.get(auctionId);
-
-        if (auction != null) {
-            // Khóa đối tượng thật lại
-            synchronized (auction) {
-                // Do class Auction đã xử lý throw lỗi bên trong addBid, ta chỉ việc gọi hàm đó
-                auction.addBid(bid);
-            }
-        } else {
+        if (auction == null) {
             throw new IllegalArgumentException("Auction không tồn tại");
         }
+
+        auction.addBid(bid);
     }
 }

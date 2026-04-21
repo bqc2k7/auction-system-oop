@@ -5,175 +5,168 @@ import com.auction.model.AuctionStatus;
 import com.auction.model.Bid;
 import com.auction.util.AppConstant;
 
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
-public class AuctionRepositoryImpl implements AuctionRepository{
+public class AuctionRepositoryImpl implements AuctionRepository {
     private static final String FILE_PATH = AppConstant.AUCTION_FILE;
     private static final String BID_FILE_PATH = AppConstant.BID_FILE;
+    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    // =========================
-    // SAVE
-    // =========================
-    private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     @Override
     public void save(Collection<Auction> auctions) {
-        File file = new File(FILE_PATH);
+        File auctionFile = new File(FILE_PATH);
+        ensureParentDirectory(auctionFile);
 
-        File parent = file.getParentFile();
-        if (parent != null && !parent.exists()) {
-            boolean success = parent.mkdirs();
-            if (!success) {
-                System.err.println("Could not create directory: " + parent);
-            }
-        }
+        File bidFile = new File(BID_FILE_PATH);
+        ensureParentDirectory(bidFile);
 
-        File bid_file = new File(BID_FILE_PATH);
+        try (BufferedWriter auctionWriter = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(auctionFile, false), StandardCharsets.UTF_8));
+             BufferedWriter bidWriter = new BufferedWriter(
+                     new OutputStreamWriter(new FileOutputStream(bidFile, false), StandardCharsets.UTF_8))) {
 
-        // Ensure the directory exists
-        File bid_parent = bid_file.getParentFile();
-        if (bid_parent != null && !bid_parent.exists()) {
-            boolean success = bid_parent.mkdirs();
-            if (!success) {
-                System.err.println("Could not create directory: " + bid_parent);
-            }
-        }
-        try(BufferedWriter writer = new BufferedWriter(
-                new OutputStreamWriter(
-                        new FileOutputStream(file, false), StandardCharsets.UTF_8))) {
-            // Inside save()
-            try (BufferedWriter bid_writer = new BufferedWriter(
-                    new OutputStreamWriter(new FileOutputStream(bid_file, false), StandardCharsets.UTF_8))) {
-                for (Auction auction : auctions) {
-                    if (auction == null) continue;
+            for (Auction auction : auctions) {
+                if (auction == null) {
+                    continue;
+                }
 
-                    writer.write(String.join(",",
-                            safe(auction.getId()),
-                            safe(auction.getItemId()),
-                            time(auction.getStartTime()),
-                            time(auction.getEndTime()),
-                            safe(auction.getStatus())
+                auctionWriter.write(String.join(",",
+                        safe(auction.getId()),
+                        safe(auction.getItemId()),
+                        time(auction.getStartTime()),
+                        time(auction.getEndTime()),
+                        safe(auction.getStatus()),
+                        safe(auction.getWinnerId())
+                ));
+                auctionWriter.newLine();
+
+                List<Bid> bids = auction.getBids();
+                for (Bid bid : bids) {
+                    bidWriter.write(String.join(",",
+                            safe(bid.getId()),
+                            safe(bid.getAuctionId()),
+                            safe(bid.getBidderId()),
+                            safe(bid.getAmount()),
+                            time(bid.getTime())
                     ));
-                    writer.newLine();
-
-                    //Save bid
-                    List<Bid> bids = auction.getBids();
-                    if (bids == null) continue;
-                    for (Bid bid : bids) {
-                        String line = String.join(",",
-                                safe(bid.getId()),
-                                safe(bid.getAuctionId()),
-                                safe(bid.getBidderId()),
-                                safe(bid.getAmount()),
-                                time(bid.getTime())
-                        );
-
-                        bid_writer.write(line);
-                        bid_writer.newLine();
-                    }
+                    bidWriter.newLine();
                 }
             }
-            catch (IOException e) {
-                System.err.println("❌ Lỗi ghi file Bid: " + e.getMessage());
-            }
-        }
-        catch (IOException e) {
-            System.err.println("❌ Lỗi ghi file Auction: " + e.getMessage());
+        } catch (IOException e) {
+            System.err.println("Error saving auctions: " + e.getMessage());
         }
     }
-    @Override
-    public Map<Long, Auction> load(){
-        Map<Long, Auction> auctions = new HashMap<>();
-        File file = new File(FILE_PATH);
 
-        if (!file.exists()) return auctions;
+    @Override
+    public Map<Long, Auction> load() {
+        Map<Long, Auction> auctions = new HashMap<>();
+        loadAuctions(auctions);
+        loadBids(auctions);
+        return auctions;
+    }
+
+    private void loadAuctions(Map<Long, Auction> auctions) {
+        File file = new File(FILE_PATH);
+        if (!file.exists()) {
+            return;
+        }
 
         try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)
-        )) {
-
+                new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) {
-                if (line.isBlank()) continue;
+                if (line.isBlank()) {
+                    continue;
+                }
 
-                String[] d = line.split(",", -1);
-                if (d.length < 5) continue;
+                String[] data = line.split(",", -1);
+                if (data.length < 5) {
+                    continue;
+                }
 
                 try {
-                    Long id = Long.parseLong(d[0]);
-                    Long itemId = Long.parseLong(d[1]);
-                    LocalDateTime startTime =
-                            d[2].isEmpty()
-                                    ? null
-                                    : LocalDateTime.parse(d[2], formatter);
-                    LocalDateTime endTime =
-                            d[3].isEmpty()
-                                    ? null
-                                    : LocalDateTime.parse(d[3], formatter);
-                    AuctionStatus status = AuctionStatus.valueOf(d[4]);
+                    Long id = Long.parseLong(data[0]);
+                    Long itemId = Long.parseLong(data[1]);
+                    LocalDateTime startTime = data[2].isEmpty() ? null : LocalDateTime.parse(data[2], FORMATTER);
+                    LocalDateTime endTime = data[3].isEmpty() ? null : LocalDateTime.parse(data[3], FORMATTER);
+                    AuctionStatus status = AuctionStatus.valueOf(data[4]);
+                    Long winnerId = data.length >= 6 && !data[5].isEmpty() ? Long.parseLong(data[5]) : null;
 
-                    Auction auction = new Auction(id, itemId, startTime, endTime, status);
-
-                    auctions.put(id, auction);
-                }
-                catch (Exception e) {
-                    System.out.println("⚠️ Bỏ dòng lỗi: " + line);
+                    auctions.put(id, new Auction(id, itemId, startTime, endTime, status, winnerId));
+                } catch (Exception e) {
+                    System.out.println("Skipping invalid auction line: " + line);
                 }
             }
+        } catch (IOException e) {
+            System.err.println("Error loading auctions: " + e.getMessage());
         }
-        catch (IOException e) {
-            System.err.println("❌ Lỗi đọc file Auction: " + e.getMessage());
-        }
+    }
 
-        // Load bids.txt
+    private void loadBids(Map<Long, Auction> auctions) {
         File bidFile = new File(BID_FILE_PATH);
-        if (!bidFile.exists()) return auctions;
+        if (!bidFile.exists()) {
+            return;
+        }
 
-        try (BufferedReader bid_reader = new BufferedReader(
+        try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(new FileInputStream(bidFile), StandardCharsets.UTF_8))) {
-            String bid_line;
-            while ((bid_line = bid_reader.readLine()) != null) {
-                String[] b = bid_line.split(",", -1);
-                if (b.length < 5) continue;
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.isBlank()) {
+                    continue;
+                }
+
+                String[] data = line.split(",", -1);
+                if (data.length < 5) {
+                    continue;
+                }
 
                 try {
-                    Long bid_id = Long.parseLong(b[0]);
-                    Long auctionId = Long.parseLong(b[1]);
-                    Long bidderId = Long.parseLong(b[2]);
-                    double amount = Double.parseDouble(b[3]);
-                    LocalDateTime bid_time = LocalDateTime.parse(b[4], formatter);
-                    Auction target = auctions.get(auctionId);
+                    Long bidId = data[0].isEmpty() ? null : Long.parseLong(data[0]);
+                    Long auctionId = Long.parseLong(data[1]);
+                    Long bidderId = Long.parseLong(data[2]);
+                    double amount = Double.parseDouble(data[3]);
+                    LocalDateTime bidTime = LocalDateTime.parse(data[4], FORMATTER);
 
-                    Bid bid = new Bid(bid_id, auctionId, bidderId, amount, bid_time);
-                    if (target != null) {
-                        target.addBid(bid);
-                    } else {
-                        System.out.println("⚠️ Warning: Ignoring bid " + bid_id + " because Auction " + auctionId + " doesn't exist.");
+                    Auction auction = auctions.get(auctionId);
+                    if (auction != null) {
+                        auction.addBidDirect(new Bid(bidId, auctionId, bidderId, amount, bidTime));
                     }
-                }
-                catch (Exception e) {
-                    System.out.println("⚠️ Bỏ dòng lỗi: " + bid_line);
+                } catch (Exception e) {
+                    System.out.println("Skipping invalid bid line: " + line);
                 }
             }
+        } catch (IOException e) {
+            System.err.println("Error loading bids: " + e.getMessage());
         }
-        catch (IOException e) {
-            System.err.println("❌ Lỗi đọc file Bid: " + e.getMessage());
-        }
-
-        return auctions;
-
     }
 
-    // =========================
-    // UTIL
-    // =========================
-    private String time(LocalDateTime t) {
-        return t == null ? "" : t.format(formatter);
+    private void ensureParentDirectory(File file) {
+        File parent = file.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+            System.err.println("Could not create directory: " + parent);
+        }
     }
-    private String safe(Object o) {
-        return o == null ? "" : o.toString();
+
+    private String time(LocalDateTime time) {
+        return time == null ? "" : time.format(FORMATTER);
+    }
+
+    private String safe(Object value) {
+        return value == null ? "" : value.toString();
     }
 }

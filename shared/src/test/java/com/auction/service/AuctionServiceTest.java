@@ -17,6 +17,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -27,6 +28,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -43,7 +45,8 @@ public class AuctionServiceTest {
                 100L,
                 LocalDateTime.now().minusDays(2),
                 LocalDateTime.now().minusDays(1),
-                AuctionStatus.FINISHED
+                AuctionStatus.FINISHED,
+                99L
         );
         auctionRepo.put(closedAuction);
 
@@ -112,6 +115,77 @@ public class AuctionServiceTest {
         );
 
         assertNotNull(auctionRepo.get(5L));
+    }
+
+    @Test
+    void testCloseAuction_AssignsWinner() {
+        InMemoryItemRepository itemRepo = new InMemoryItemRepository();
+        itemRepo.put(new Art(201L, "Portrait", "desc", 200.0));
+
+        InMemoryAuctionRepository auctionRepo = new InMemoryAuctionRepository();
+        Auction auction = new Auction(
+                7L,
+                201L,
+                LocalDateTime.now().minusHours(1),
+                LocalDateTime.now().plusHours(1),
+                AuctionStatus.RUNNING
+        );
+        auction.addBid(new Bid(21L, 7L, 1L, 300.0, LocalDateTime.now().minusMinutes(10)));
+        auction.addBid(new Bid(22L, 7L, 2L, 500.0, LocalDateTime.now().minusMinutes(5)));
+        auctionRepo.put(auction);
+
+        AuctionServiceImpl auctionService = new AuctionServiceImpl(auctionRepo, itemRepo);
+        auctionService.closeAuction(7L);
+
+        Auction persisted = auctionRepo.get(7L);
+        assertEquals(AuctionStatus.FINISHED, persisted.getStatus());
+        assertEquals(2L, persisted.getWinnerId());
+    }
+
+    @Test
+    void testCloseAuction_WithoutBids_CancelsAuction() {
+        InMemoryItemRepository itemRepo = new InMemoryItemRepository();
+        itemRepo.put(new Art(202L, "Sketch", "desc", 50.0));
+
+        InMemoryAuctionRepository auctionRepo = new InMemoryAuctionRepository();
+        Auction auction = new Auction(
+                8L,
+                202L,
+                LocalDateTime.now().minusHours(1),
+                LocalDateTime.now().plusHours(1),
+                AuctionStatus.RUNNING
+        );
+        auctionRepo.put(auction);
+
+        AuctionServiceImpl auctionService = new AuctionServiceImpl(auctionRepo, itemRepo);
+        auctionService.closeAuction(8L);
+
+        Auction persisted = auctionRepo.get(8L);
+        assertEquals(AuctionStatus.CANCELED, persisted.getStatus());
+        assertNull(persisted.getWinnerId());
+    }
+
+    @Test
+    void testGetAuctionById_ReturnsDefensiveCopy() {
+        InMemoryItemRepository itemRepo = new InMemoryItemRepository();
+        itemRepo.put(new Art(203L, "Sketch", "desc", 50.0));
+
+        InMemoryAuctionRepository auctionRepo = new InMemoryAuctionRepository();
+        Auction auction = new Auction(
+                9L,
+                203L,
+                LocalDateTime.now().minusHours(1),
+                LocalDateTime.now().plusHours(1),
+                AuctionStatus.RUNNING
+        );
+        auctionRepo.put(auction);
+
+        AuctionServiceImpl auctionService = new AuctionServiceImpl(auctionRepo, itemRepo);
+        Optional<Auction> loaded = auctionService.getAuctionById(9L);
+
+        assertTrue(loaded.isPresent());
+        loaded.get().setStatus(AuctionStatus.CANCELED);
+        assertEquals(AuctionStatus.RUNNING, auctionRepo.get(9L).getStatus());
     }
 
     @Test

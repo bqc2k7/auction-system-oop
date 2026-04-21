@@ -16,7 +16,13 @@ public class AuctionTest {
 
     @BeforeEach
     public void setup() {
-        auction = new Auction(1L, 100L, LocalDateTime.now(), LocalDateTime.now().plusDays(2), AuctionStatus.OPEN);
+        auction = new Auction(
+                1L,
+                100L,
+                LocalDateTime.now().minusHours(1),
+                LocalDateTime.now().plusDays(2),
+                AuctionStatus.RUNNING
+        );
         Bid initialBid = new Bid(1L, 1L, 1L, 10.0, LocalDateTime.now());
         auction.addBid(initialBid);
     }
