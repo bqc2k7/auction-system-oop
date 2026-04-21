@@ -2,55 +2,223 @@ package com.auction.service;
 
 import com.auction.exception.AuctionClosedException;
 import com.auction.exception.InvalidBidException;
-import com.auction.manager.AuctionManager;
+import com.auction.model.Art;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
 import com.auction.model.Bid;
-import org.junit.jupiter.api.BeforeEach;
+import com.auction.model.Item;
+import com.auction.repository.AuctionRepository;
+import com.auction.repository.ItemRepository;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class AuctionServiceTest {
 
-    private AuctionServiceImpl auctionService;
-    private AuctionManager manager;
-
-    @BeforeEach
-    void setUp() {
-        auctionService = new AuctionServiceImpl(null);
-        manager = AuctionManager.getInstance();
-    }
-
     @Test
     void testPlaceBid_ThrowsAuctionClosedException() {
-        // Giả lập một phiên đấu giá đã kết thúc
-        Auction closedAuction = new Auction(1L, 100L, LocalDateTime.now().minusDays(2), LocalDateTime.now().minusDays(1), AuctionStatus.FINISHED);
-        manager.addAuction(closedAuction);
+        InMemoryItemRepository itemRepo = new InMemoryItemRepository();
+        itemRepo.put(new Art(100L, "Painting", "desc", 100.0));
 
-        Bid newBid = new Bid(1L, 1L, 99L, 500.0, LocalDateTime.now());
+        InMemoryAuctionRepository auctionRepo = new InMemoryAuctionRepository();
+        Auction closedAuction = new Auction(
+                1L,
+                100L,
+                LocalDateTime.now().minusDays(2),
+                LocalDateTime.now().minusDays(1),
+                AuctionStatus.FINISHED
+        );
+        auctionRepo.put(closedAuction);
 
-        // Kiểm tra xem hệ thống có bắn ra đúng lỗi AuctionClosedException không
-        assertThrows(AuctionClosedException.class, () -> {
-            auctionService.placeBid(1L, 99L, 500.0);
-        }, "Phải bắn lỗi khi phiên đấu giá không ở trạng thái RUNNING");
+        AuctionServiceImpl auctionService = new AuctionServiceImpl(auctionRepo, itemRepo);
+        assertThrows(AuctionClosedException.class, () -> auctionService.placeBid(1L, 99L, 500.0));
     }
 
     @Test
     void testPlaceBid_ThrowsInvalidBidException_WhenPriceTooLow() {
-        // Giả lập một phiên đang chạy, giá hiện tại đang là 1000
-        Auction runningAuction = new Auction(2L, 101L, LocalDateTime.now().minusHours(1), LocalDateTime.now().plusHours(1), AuctionStatus.RUNNING);
+        InMemoryItemRepository itemRepo = new InMemoryItemRepository();
+        itemRepo.put(new Art(101L, "Statue", "desc", 100.0));
+
+        InMemoryAuctionRepository auctionRepo = new InMemoryAuctionRepository();
+        Auction runningAuction = new Auction(
+                2L,
+                101L,
+                LocalDateTime.now().minusHours(1),
+                LocalDateTime.now().plusHours(1),
+                AuctionStatus.RUNNING
+        );
         runningAuction.addBid(new Bid(10L, 2L, 88L, 1000.0, LocalDateTime.now()));
-        manager.addAuction(runningAuction);
+        auctionRepo.put(runningAuction);
 
-        // Đặt giá mới chỉ có 500 (Thấp hơn giá hiện tại)
-        Bid lowBid = new Bid(2L, 2L, 99L, 500.0, LocalDateTime.now());
+        AuctionServiceImpl auctionService = new AuctionServiceImpl(auctionRepo, itemRepo);
+        assertThrows(InvalidBidException.class, () -> auctionService.placeBid(2L, 99L, 500.0));
+    }
 
-        // Kiểm tra xem hệ thống có chặn lại không
-        assertThrows(InvalidBidException.class, () -> {
-            auctionService.placeBid(2L, 99L, 500.0);
-        }, "Phải bắn lỗi khi giá đặt thấp hơn giá cao nhất hiện tại");
+    @Test
+    void testPlaceBid_Success() {
+        InMemoryItemRepository itemRepo = new InMemoryItemRepository();
+        itemRepo.put(new Art(102L, "Vase", "desc", 100.0));
+
+        InMemoryAuctionRepository auctionRepo = new InMemoryAuctionRepository();
+        Auction runningAuction = new Auction(
+                3L,
+                102L,
+                LocalDateTime.now().minusHours(1),
+                LocalDateTime.now().plusHours(1),
+                AuctionStatus.RUNNING
+        );
+        runningAuction.addBid(new Bid(11L, 3L, 77L, 500.0, LocalDateTime.now()));
+        auctionRepo.put(runningAuction);
+
+        AuctionServiceImpl auctionService = new AuctionServiceImpl(auctionRepo, itemRepo);
+        auctionService.placeBid(3L, 99L, 700.0);
+
+        Auction persisted = auctionRepo.get(3L);
+        assertNotNull(persisted);
+        assertEquals(2, persisted.getBids().size());
+        assertEquals(700.0, persisted.getBids().get(1).getAmount());
+    }
+
+    @Test
+    void testCreateAuction_Success() {
+        InMemoryItemRepository itemRepo = new InMemoryItemRepository();
+        itemRepo.put(new Art(200L, "Portrait", "desc", 200.0));
+
+        InMemoryAuctionRepository auctionRepo = new InMemoryAuctionRepository();
+        AuctionServiceImpl auctionService = new AuctionServiceImpl(auctionRepo, itemRepo);
+
+        auctionService.createAuction(
+                5L,
+                200L,
+                LocalDateTime.now().plusMinutes(10),
+                LocalDateTime.now().plusHours(2)
+        );
+
+        assertNotNull(auctionRepo.get(5L));
+    }
+
+    @Test
+    void testConcurrentBidding_HighestBidWins() throws Exception {
+        InMemoryItemRepository itemRepo = new InMemoryItemRepository();
+        itemRepo.put(new Art(300L, "Canvas", "desc", 100.0));
+
+        InMemoryAuctionRepository auctionRepo = new InMemoryAuctionRepository();
+        Auction runningAuction = new Auction(
+                6L,
+                300L,
+                LocalDateTime.now().minusMinutes(1),
+                LocalDateTime.now().plusMinutes(10),
+                AuctionStatus.RUNNING
+        );
+        runningAuction.addBid(new Bid(12L, 6L, 1L, 1000.0, LocalDateTime.now()));
+        auctionRepo.put(runningAuction);
+
+        AuctionServiceImpl auctionService = new AuctionServiceImpl(auctionRepo, itemRepo);
+
+        CountDownLatch startLatch = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+
+        Callable<Boolean> bidder1 = () -> {
+            startLatch.await();
+            try {
+                auctionService.placeBid(6L, 2L, 1100.0);
+                return true;
+            } catch (InvalidBidException e) {
+                return false;
+            }
+        };
+
+        Callable<Boolean> bidder2 = () -> {
+            startLatch.await();
+            try {
+                auctionService.placeBid(6L, 3L, 1300.0);
+                return true;
+            } catch (InvalidBidException e) {
+                return false;
+            }
+        };
+
+        Future<Boolean> f1 = executor.submit(bidder1);
+        Future<Boolean> f2 = executor.submit(bidder2);
+        startLatch.countDown();
+
+        f1.get(3, TimeUnit.SECONDS);
+        f2.get(3, TimeUnit.SECONDS);
+        executor.shutdownNow();
+
+        Auction persisted = auctionRepo.get(6L);
+        List<Bid> bids = persisted.getBids();
+        double highest = bids.stream().mapToDouble(Bid::getAmount).max().orElse(0.0);
+
+        assertEquals(1300.0, highest);
+        assertTrue(bids.size() >= 2);
+    }
+
+    private static class InMemoryAuctionRepository implements AuctionRepository {
+        private final Map<Long, Auction> store = new ConcurrentHashMap<>();
+
+        @Override
+        public Map<Long, Auction> load() {
+            Map<Long, Auction> copy = new HashMap<>();
+            for (Map.Entry<Long, Auction> entry : store.entrySet()) {
+                copy.put(entry.getKey(), new Auction(entry.getValue()));
+            }
+            return copy;
+        }
+
+        @Override
+        public void save(Collection<Auction> auctions) {
+            store.clear();
+            for (Auction auction : auctions) {
+                store.put(auction.getId(), new Auction(auction));
+            }
+        }
+
+        void put(Auction auction) {
+            store.put(auction.getId(), new Auction(auction));
+        }
+
+        Auction get(Long id) {
+            Auction auction = store.get(id);
+            return auction == null ? null : new Auction(auction);
+        }
+    }
+
+    private static class InMemoryItemRepository implements ItemRepository {
+        private final Map<Long, Item> store = new ConcurrentHashMap<>();
+
+        @Override
+        public Map<Long, Item> load() {
+            return new HashMap<>(store);
+        }
+
+        @Override
+        public void save(Collection<Item> items) {
+            store.clear();
+            for (Item item : items) {
+                store.put(item.getId(), item);
+            }
+        }
+
+        void put(Item item) {
+            store.put(item.getId(), item);
+        }
     }
 }
