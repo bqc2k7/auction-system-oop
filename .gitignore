@@ -40,3 +40,6 @@ buildNumber.properties
 
 # VS Code
 .vscode/
+
+# Local verification output
+tmp/
