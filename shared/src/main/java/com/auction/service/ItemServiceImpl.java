@@ -51,13 +51,13 @@ public class ItemServiceImpl implements ItemService {
         ItemCreator creator;
         switch (type.toUpperCase()) {
             case "ART":
-                creator = new ArtCreator(newId, name, description, startingPrice, "", 0);
+                creator = new ArtCreator(newId, name, description, startingPrice);
                 break;
             case "ELECTRONICS":
                 creator = new ElectronicsCreator(newId, name, description, startingPrice);
                 break;
             case "VEHICLE":
-                creator = new VehicleCreator(newId, name, description, startingPrice, 0, "");
+                creator = new VehicleCreator(newId, name, description, startingPrice);
                 break;
             default:
                 throw new IllegalArgumentException("Loại sản phẩm không hợp lệ: " + type);

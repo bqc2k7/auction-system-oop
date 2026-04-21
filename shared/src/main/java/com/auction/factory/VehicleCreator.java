@@ -13,8 +13,7 @@ public class VehicleCreator extends ItemCreator {
     private final String description;
     private final double startingPrice;
 
-    public VehicleCreator(Long id, String name, String description,
-                          double startingPrice, int mileage, String licensePlate) {
+    public VehicleCreator(Long id, String name, String description, double startingPrice) {
         this.id = id;
         this.name = name;
         this.description = description;

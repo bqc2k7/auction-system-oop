@@ -14,8 +14,7 @@ public class ArtCreator extends ItemCreator {
     private final double startingPrice;
 
 
-    public ArtCreator(Long id, String name, String description,
-                      double startingPrice, String artist, int yearOfCreation) {
+    public ArtCreator(Long id, String name, String description, double startingPrice) {
         this.id = id;
         this.name = name;
         this.description = description;
