@@ -48,7 +48,7 @@ public class AuctionManager {
     }
 
     public Collection<Auction> getAllAuctions() {
-        return activeAuctions.values(); // NO COPY
+        return new ArrayList<>(activeAuctions.values());
     }
 
     public void removeAuction(Long id) {

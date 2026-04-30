@@ -1,11 +1,15 @@
 package com.auction.service;
 
 import com.auction.exception.AuthenticationException;
+import com.auction.model.Admin;
+import com.auction.model.Bidder;
 import com.auction.model.User;
 import com.auction.repository.UserRepository; // ✅ Đổi import sang Interface
 import com.auction.repository.UserRepositoryImpl;
 import com.auction.util.AppConstant; // ✅ Import AppConstant
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -65,7 +69,7 @@ public class UserServiceImpl implements UserService {
         user.setPassword(hashPassword(user.getPassword()));
         users.put(user.getId(), user);
         usernameIndex.put(user.getUsername().toLowerCase(), user);
-        repo.save(users.values());
+        repo.save(new ArrayList<>(users.values()));
     }
 
 // XÓA BỎ HÀM `validateUser` đi vì mình đã gộp mẹ nó vào trong register rồi cho nó chạy mượt mà.
@@ -93,5 +97,64 @@ public class UserServiceImpl implements UserService {
 
     private String hashPassword(String password) {
         return Integer.toHexString(password.hashCode());
+    }
+
+    // =========================
+    // Delete
+    // =========================
+
+    @Override
+    public void deleteUser(Long id){
+        if (id == null){
+            throw new IllegalArgumentException("Id cannot be null");
+        }
+
+        User removed = users.remove(id);
+
+        if (removed == null) {
+            throw new IllegalArgumentException("User not found");
+        }
+        repo.save(new ArrayList<>(users.values()));
+    }
+
+    // =========================
+    // Delete
+    // =========================
+
+    @Override
+    public void updateUser(Long id, String name, String password,
+                           String email, String address) {
+        if (id == null) {
+            throw new IllegalArgumentException("Id cannot be null");
+        }
+
+        if (name == null || password == null || email == null || address == null) {
+            throw new IllegalArgumentException("Fields must not be null");
+        }
+
+        users.compute(id, (key, old) -> {
+            if (old == null) {
+                throw new IllegalArgumentException("User not found");
+            }
+
+            switch (old.getRole()) {
+                case "ADMIN":
+                    return new Admin(id, name, password, email, address);
+                case "BIDDER":
+                    return new Bidder(id, name, password, email, address);
+                default:
+                    throw new IllegalStateException("Unknown user role");
+            }
+        });
+        repo.save(new ArrayList<>(users.values()));
+    }
+
+    // =========================
+    // GET ALL USERS
+    // =========================
+
+    @Override
+    public Collection<User> getAllUsers(){
+        return new ArrayList<>(users.values());
     }
 }

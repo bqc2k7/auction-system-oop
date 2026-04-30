@@ -93,6 +93,12 @@ public class Auction implements Serializable {
     public void setStatus(AuctionStatus status) {
         this.status = status;
     }
+    public void setStartTime(LocalDateTime startTime) {
+        this.startTime = startTime;
+    }
+    public void setEndTime(LocalDateTime endTime) {
+        this.endTime = endTime;
+    }
 
     @Override
     public boolean equals(Object o) {

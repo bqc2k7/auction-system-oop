@@ -9,7 +9,6 @@ import com.auction.repository.AuctionRepository;
 
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
@@ -125,7 +124,7 @@ public class AuctionServiceImpl implements AuctionService {
         boolean changed = false;
 
         //auto update expired auctions
-        for (Auction auction : new ArrayList<>(manager.getAllAuctions())) {
+        for (Auction auction : manager.getAllAuctions()) {
             synchronized (auction) {
                 if (auction.getStatus() == AuctionStatus.RUNNING &&
                         LocalDateTime.now().isAfter(auction.getEndTime())) {
@@ -140,11 +139,11 @@ public class AuctionServiceImpl implements AuctionService {
             auctionRepository.save(manager.getAllAuctions());
         }
 
-        return new ArrayList<>(manager.getAllAuctions());
+        return manager.getAllAuctions();
     }
 
     // =========================
-    // BID
+    // PLACE BID
     // =========================
 
     @Override
@@ -167,5 +166,63 @@ public class AuctionServiceImpl implements AuctionService {
         // Nếu lệnh trên chạy thành công không văng Exception
         System.out.println("[Thành công] User " + userId + " đặt giá " + bidPrice + " cho Auction " + auctionId);
         notifyObservers(auctionId, userId, bidPrice);
+    }
+
+    // =========================
+    // GET AUCTION
+    // =========================
+
+    @Override
+    public Auction getAuctionById (Long id) {
+        if (id == null) {
+            throw new IllegalArgumentException("id cannot be null");
+        }
+
+        Auction auction = manager.getAuction(id);
+
+        if (auction == null) {
+            throw new IllegalArgumentException("Auction not found");
+        }
+
+        return new Auction(auction); // defensive copy
+    }
+
+    // =========================
+    // UPDATE AUCTION
+    // =========================
+
+    @Override
+    public void updateAuction(Long id, LocalDateTime start, LocalDateTime end) {
+        if (id == null) {
+            throw new IllegalArgumentException("id cannot be null");
+        }
+
+        Auction auction = manager.getAuction(id);
+
+        if (auction == null) {
+            throw new IllegalArgumentException("Auction not found");
+        }
+
+        synchronized (auction){
+            AuctionStatus status = auction.getStatus();
+
+            if (status != AuctionStatus.OPEN) {
+                throw new AuctionClosedException("Cannot update auction once started");
+            }
+
+            if (start == null || end == null) {
+                throw new IllegalArgumentException("Start/end cannot be null");
+            }
+
+            if (end.isBefore(start)) {
+                throw new IllegalArgumentException("End time must be after start time");
+            }
+
+            auction.setStartTime(start);
+            auction.setEndTime(end);
+
+            // persist change
+            auctionRepository.save(manager.getAllAuctions());
+        }
     }
 }
