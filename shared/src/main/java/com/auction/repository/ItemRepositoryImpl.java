@@ -4,7 +4,6 @@ import com.auction.model.*;
 import com.auction.util.AppConstant;
 
 import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 public class ItemRepositoryImpl implements ItemRepository{
@@ -26,23 +25,14 @@ public class ItemRepositoryImpl implements ItemRepository{
             }
         }
 
-        try (BufferedWriter writer = new BufferedWriter(
-                new OutputStreamWriter(new FileOutputStream(file, false), StandardCharsets.UTF_8)
-        )) {
+        try (ObjectOutputStream oos =
+                 new ObjectOutputStream(new FileOutputStream(file))) {
 
-            for (Item item : items) {
-                if (item == null) continue;
-                writer.write(String.join(",",
-                        safe(item.getId()),
-                        escape(item.getName()),
-                        escape(item.getDescription()),
-                        safe(item.getStartingPrice()),
-                        escape(item.getItemType())
-                ));
-                writer.newLine();
-            }
+            // Save whole collection directly
+            oos.writeObject(new ArrayList<>(items));
+
         } catch (IOException e) {
-            System.out.println("❌ Lỗi ghi file Item: " + e.getMessage());
+            System.out.println("❌ Error writing Item file: " + e.getMessage());
         }
     }
 
@@ -56,91 +46,21 @@ public class ItemRepositoryImpl implements ItemRepository{
 
         if (!file.exists()) return items;
 
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)
-        )) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (line.isBlank()) continue;
+        try (ObjectInputStream ois =
+                 new ObjectInputStream(new FileInputStream(file))) {
 
-                List<String> d = parseLine(line);
-                if (d.size() < 5) continue;
+            List<Item> list = (List<Item>) ois.readObject();
 
-                try{
-                    Long id = Long.parseLong(d.get(0));
-                    String name = unescape(d.get(1));
-                    String description = unescape(d.get(2));
-                    double startingPrice = Double.parseDouble(d.get(3));
-                    String type = unescape(d.get(4));
-
-                    Item item;
-
-                    // ✅ Dùng Switch-Case để đẻ đúng class con (Đa hình)
-                    switch (type.toUpperCase()){
-                        case "ART":
-                            item = new Art(id, name, description, startingPrice);
-                            break;
-                        case "ELECTRONICS":
-                            item = new Electronics(id, name, description, startingPrice);
-                            break;
-                        case "VEHICLE":
-                            item = new Vehicle(id, name, description, startingPrice);
-                            break;
-                        default:
-                            throw new IllegalArgumentException("Unknown type: " + type);
-                    }
-                    items.put(id, item);
-                } catch (Exception e) {
-                    System.out.println("⚠️ Bỏ dòng lỗi: " + line);
+            for (Item item : list) {
+                if (item != null && item.getId() != null) {
+                    items.put(item.getId(), item);
                 }
             }
-        } catch (IOException e) {
-            System.out.println("❌ Lỗi đọc file Item: " + e.getMessage());
+
+        } catch (IOException | ClassNotFoundException e) {
+            System.out.println("❌ Error reading Item file: " + e.getMessage());
         }
 
         return items;
-    }
-
-    // =========================
-    // UTIL
-    // =========================
-    private String safe(Object o) {
-        return o == null ? "" : o.toString();
-    }
-
-    private String escape(String s) {
-        if (s == null) return "";
-        return s.replace("\\", "\\\\")   // escape backslash FIRST
-                .replace(",", "\\,");
-    }
-
-    private String unescape(String s) {
-        return s.replace("\\,", ",")
-                .replace("\\\\", "\\");
-    }
-
-    //Proper parser (NOT split)
-    private List<String> parseLine(String line) {
-        List<String> result = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
-
-        boolean escaping = false;
-
-        for (char c : line.toCharArray()) {
-            if (escaping) {
-                current.append(c);
-                escaping = false;
-            } else if (c == '\\') {
-                escaping = true;
-            } else if (c == ',') {
-                result.add(current.toString());
-                current.setLength(0);
-            } else {
-                current.append(c);
-            }
-        }
-
-        result.add(current.toString());
-        return result;
     }
 }
