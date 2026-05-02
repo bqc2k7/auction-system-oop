@@ -55,7 +55,15 @@ jobs:
         run: mvn clean compile --no-transfer-progress
 
       # -------------------------------------------------------
-      # Bước 5: Chạy tất cả Unit Test (JUnit 5)
+      # Bước 5: Kiểm tra Checkstyle
+      #         Chạy riêng để report rõ ràng hơn
+      #         checkstyle:check sẽ FAIL build nếu có vi phạm
+      # -------------------------------------------------------
+      - name: 🔍 Run Checkstyle
+        run: mvn checkstyle:check -B --no-transfer-progress
+
+      # -------------------------------------------------------
+      # Bước 6: Chạy tất cả Unit Test (JUnit 5)
       #         --no-transfer-progress: ẩn log download thừa
       #         -B: batch mode (non-interactive, phù hợp cho CI)
       # -------------------------------------------------------
@@ -63,7 +71,7 @@ jobs:
         run: mvn test -B --no-transfer-progress
 
       # -------------------------------------------------------
-      # Bước 6: Upload báo cáo test nếu test FAIL
+      # Bước 7: Upload báo cáo test nếu test FAIL
       #         Giúp developer xem log lỗi trực tiếp trên GitHub
       # -------------------------------------------------------
       - name: 📋 Upload test reports on failure
@@ -73,11 +81,3 @@ jobs:
           name: surefire-test-reports
           path: '**/target/surefire-reports/'
           retention-days: 7
-
-      # -------------------------------------------------------
-      # Bước 7: Kiểm tra Checkstyle
-      #         Chạy riêng để report rõ ràng hơn
-      #         checkstyle:check sẽ FAIL build nếu có vi phạm
-      # -------------------------------------------------------
-      - name: 🔍 Run Checkstyle
-        run: mvn checkstyle:check -B --no-transfer-progress

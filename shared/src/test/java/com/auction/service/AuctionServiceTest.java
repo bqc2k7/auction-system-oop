@@ -2,10 +2,12 @@ package com.auction.service;
 
 import com.auction.exception.AuctionClosedException;
 import com.auction.exception.InvalidBidException;
+import com.auction.manager.AuctionManager;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
 import com.auction.model.Bid;
 import com.auction.repository.AuctionRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -82,6 +84,11 @@ public class AuctionServiceTest {
         auctionService = new AuctionServiceImpl(fakeRepo);
     }
 
+    @AfterEach
+    void tearDown() {
+        AuctionManager.getInstance().reset();
+    }
+
     // =========================================================
     // TEST 1: Phiên đã đóng → phải ném AuctionClosedException
     // =========================================================
@@ -128,5 +135,21 @@ public class AuctionServiceTest {
                         auctionService.placeBid(2L, 99L, 1500.0),
                 "Không được ném exception khi đặt giá hợp lệ"
         );
+
+        Auction auction = auctionService.getAuctionById(2L);
+
+        assertEquals(2, auction.getBids().size(),
+                "Sau placeBid thành công, số bid phải tăng thêm 1");
+
+        Bid latestBid = auction.getBids().get(auction.getBids().size() - 1);
+        assertEquals(1500.0, latestBid.getAmount(), 0.001,
+                "Amount của bid mới phải là 1500.0");
+
+        double highestBidAmount = auction.getBids().stream()
+                .mapToDouble(Bid::getAmount)
+                .max()
+                .orElse(0.0);
+        assertEquals(1500.0, highestBidAmount, 0.001,
+                "Highest bid/current price phải cập nhật về 1500.0 sau bid thành công");
     }
 }

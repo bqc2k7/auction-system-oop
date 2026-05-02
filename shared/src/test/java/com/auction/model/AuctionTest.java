@@ -16,7 +16,8 @@ public class AuctionTest {
     @BeforeEach
     public void setup() {
         // Khởi tạo một phiên đấu giá đang MỞ (OPEN) với 1 mức giá ban đầu là 10.0
-        auction = new Auction(1L, 100L, LocalDateTime.now(), LocalDateTime.now().plusDays(2), AuctionStatus.OPEN);
+        auction = new Auction(1L, 100L, LocalDateTime.now().minusMinutes(5),
+                LocalDateTime.now().plusDays(2), AuctionStatus.OPEN);
 
         // FIX: getBids() trả về defensive copy nên gọi .add() trên đó vô tác dụng.
         // Chỉ cần dùng auction.addBid() để thêm bid vào danh sách nội bộ thật sự.
