@@ -18,4 +18,8 @@ public interface AuctionService {
     void addObserver(AuctionObserver observer);
 
     void removeObserver(AuctionObserver observer);
+
+    Auction getAuctionById(Long id); // READ (single item)
+
+    void updateAuction (Long id, LocalDateTime start, LocalDateTime end);
 }

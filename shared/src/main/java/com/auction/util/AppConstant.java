@@ -3,10 +3,9 @@ package com.auction.util;
 public final class AppConstant {
 
     // ================= FILE PATH =================
-    public static final String USER_FILE = "shared/data/users.csv";
-    public static final String ITEM_FILE = "shared/data/items.csv";
-    public static final String AUCTION_FILE = "shared/data/auctions.csv";
-    public static final String BID_FILE = "shared/data/bids.csv";
+    public static final String USER_FILE = "shared/data/users.dat";
+    public static final String ITEM_FILE = "shared/data/items.dat";
+    public static final String AUCTION_FILE = "shared/data/auctions.dat";
 
     // ================= VALIDATION =================
     public static final int USERNAME_MIN_LENGTH = 3;

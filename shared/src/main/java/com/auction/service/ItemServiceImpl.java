@@ -82,4 +82,36 @@ public class ItemServiceImpl implements ItemService {
         // Trả về một bản copy để bảo vệ dữ liệu gốc trên RAM
         return new ArrayList<>(items.values());
     }
+
+    @Override
+    public void deleteItem(Long id){
+        if (id == null) {
+            throw new IllegalArgumentException("Id must not be null");
+        }
+
+        Item removed = items.remove(id);
+
+        if (removed == null) {
+            throw new IllegalArgumentException("Item not found");
+        }
+    }
+
+    @Override
+    public void updateItem(Long id, Item updatedItem) {
+        if (id == null || updatedItem == null) {
+            throw new IllegalArgumentException("Id and item must not be null");
+        }
+
+        if (!id.equals(updatedItem.getId())) {
+            throw new IllegalArgumentException("Item ID mismatch");
+        }
+
+        Item old = items.replace(id, updatedItem);
+
+        if (old == null) {
+            throw new IllegalArgumentException("Item not found");
+        }
+
+        repo.save(items.values());
+    }
 }

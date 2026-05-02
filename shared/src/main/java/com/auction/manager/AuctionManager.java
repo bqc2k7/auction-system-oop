@@ -3,10 +3,7 @@ package com.auction.manager;
 import com.auction.model.Auction;
 import com.auction.model.Bid;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class AuctionManager {
@@ -30,24 +27,28 @@ public class AuctionManager {
         return instance;
     }
 
+    // =========================
+    // AUCTION MANAGEMENT
+    // =========================
+
     public void addAuction(Auction auction) {
-        if (auction != null && auction.getId() != null) {
-            activeAuctions.put(auction.getId(), new Auction(auction)); // defensive
+        if (auction == null || auction.getId() == null) {
+            throw new IllegalArgumentException("Invalid auction");
+        }
+
+        Auction existing = activeAuctions.putIfAbsent(auction.getId(), auction);
+        if (existing != null) {
+            throw new IllegalArgumentException("Auction already exists");
         }
     }
 
-    public List<Auction> getAllAuctions() {
-        List<Auction> list = new ArrayList<>();
-        for (Auction a : activeAuctions.values()) {
-            list.add(new Auction(a)); // defensive copy
-        }
-        return list;
+    public Auction getAuction(Long id) {
+        if (id == null) return null;
+        return activeAuctions.get(id); // RETURN REAL OBJECT
     }
 
-    public Optional<Auction> getAuctionById(Long id) {
-        if (id == null) return Optional.empty();
-        Auction a = activeAuctions.get(id);
-        return a == null ? Optional.empty() : Optional.of(new Auction(a));
+    public Collection<Auction> getAllAuctions() {
+        return new ArrayList<>(activeAuctions.values());
     }
 
     public void removeAuction(Long id) {
@@ -55,6 +56,11 @@ public class AuctionManager {
             activeAuctions.remove(id);
         }
     }
+
+    // =========================
+    // BIDDING (THREAD-SAFE)
+    // =========================
+
     public void placeBid(Long auctionId, Bid bid) {
         if (auctionId == null || bid == null || bid.getAuctionId() == null || !auctionId.equals(bid.getAuctionId())) {
             throw new IllegalArgumentException("Dữ liệu Bid không hợp lệ");
@@ -62,14 +68,17 @@ public class AuctionManager {
 
         Auction auction = activeAuctions.get(auctionId);
 
-        if (auction != null) {
-            // Khóa đối tượng thật lại
-            synchronized (auction) {
-                // Do class Auction đã xử lý throw lỗi bên trong addBid, ta chỉ việc gọi hàm đó
-                auction.addBid(bid);
-            }
-        } else {
-            throw new IllegalArgumentException("Auction không tồn tại");
+        if (auction == null) {
+            throw new IllegalArgumentException("Auction not found");
         }
+
+        auction.addBid(bid); //NO synchronized because AuctionService already does that
+    }
+
+    // =========================
+    // UPSERTAUCTION
+    // =========================
+    public void upsertAuction(Auction auction) {
+        activeAuctions.put(auction.getId(), auction);
     }
 }
