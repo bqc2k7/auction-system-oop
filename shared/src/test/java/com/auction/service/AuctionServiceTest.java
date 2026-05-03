@@ -21,6 +21,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class AuctionServiceTest {
 
+    private static final long NEW_AUCTION_ID = 3L;
+    private static final long NEW_ITEM_ID = 202L;
+
     private AuctionServiceImpl auctionService;
 
     // =========================================================
@@ -151,5 +154,36 @@ public class AuctionServiceTest {
                 .orElse(0.0);
         assertEquals(1500.0, highestBidAmount, 0.001,
                 "Highest bid/current price phải cập nhật về 1500.0 sau bid thành công");
+    }
+
+    @Test
+    void testCreateAuction_Success() {
+        LocalDateTime startTime = LocalDateTime.now().plusHours(2);
+        LocalDateTime endTime = LocalDateTime.now().plusHours(4);
+
+        assertDoesNotThrow(() ->
+                        auctionService.createAuction(NEW_AUCTION_ID, NEW_ITEM_ID, startTime, endTime),
+                "Không được ném exception khi tạo auction hợp lệ"
+        );
+
+        Auction createdAuction = auctionService.getAuctionById(NEW_AUCTION_ID);
+
+        assertEquals(NEW_AUCTION_ID, createdAuction.getId(),
+                "Auction mới phải có id đúng");
+        assertEquals(NEW_ITEM_ID, createdAuction.getItemId(),
+                "Auction mới phải có itemId đúng");
+        assertEquals(AuctionStatus.OPEN, createdAuction.getStatus(),
+                "Auction mới tạo với startTime tương lai phải ở trạng thái OPEN");
+    }
+
+    @Test
+    void testCloseAuction_Success() {
+        assertDoesNotThrow(() -> auctionService.closeAuction(2L),
+                "Không được ném exception khi đóng auction đang RUNNING có bid");
+
+        Auction closedAuction = auctionService.getAuctionById(2L);
+
+        assertEquals(AuctionStatus.FINISHED, closedAuction.getStatus(),
+                "Auction RUNNING có bid phải chuyển sang FINISHED khi closeAuction");
     }
 }

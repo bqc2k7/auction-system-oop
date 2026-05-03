@@ -1,7 +1,7 @@
 # =============================================================
 # GitHub Actions CI/CD Workflow
 # Dự án: Hệ thống Đấu Giá Trực Tuyến (auction-system)
-# Trigger: Push hoặc Pull Request vào nhánh main, dev-backend
+# Trigger: Push hoặc Pull Request vào nhánh main, develop
 # =============================================================
 
 name: Java CI — Build, Test & Checkstyle
@@ -10,11 +10,11 @@ on:
   push:
     branches:
       - main
-      - dev-backend
+      - develop
   pull_request:
     branches:
       - main
-      - dev-backend
+      - develop
 
 jobs:
   build-and-test:

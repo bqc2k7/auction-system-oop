@@ -3,7 +3,9 @@ package com.auction.manager;
 import com.auction.model.Auction;
 import com.auction.model.Bid;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class AuctionManager {
@@ -80,5 +82,9 @@ public class AuctionManager {
     // =========================
     public void upsertAuction(Auction auction) {
         activeAuctions.put(auction.getId(), auction);
+    }
+
+    public void reset() {
+        activeAuctions.clear();
     }
 }

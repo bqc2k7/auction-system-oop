@@ -152,8 +152,7 @@
             <property name="exceptionVariableName" value="expected|ignore"/>
         </module>
 
-        <!-- Cảnh báo code không thể đạt tới (sau return/throw) -->
-        <module name="UnreachableCode"/>
+        <!-- Checkstyle 9.3 không có module UnreachableCode, nên không bật rule này. -->
 
         <!-- =====================================================
              MISCELLANEOUS

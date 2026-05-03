@@ -40,3 +40,6 @@ buildNumber.properties
 
 # VS Code
 .vscode/
+# Ignore specific report files
+checkstyle-result.xml
+fix_report.md
