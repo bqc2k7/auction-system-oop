@@ -32,7 +32,7 @@ public class AuctionManager {
 
     public void addAuction(Auction auction) {
         if (auction != null && auction.getId() != null) {
-            activeAuctions.put(auction.getId(), new Auction(auction)); // defensive
+            activeAuctions.put(auction.getId(), auction);
         }
     }
 

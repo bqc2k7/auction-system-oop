@@ -15,8 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 public class AuctionServiceImpl implements AuctionService {
-//    manager.addBid(auctionId, newBid);
-//    repository.save(...);
+
     private final Map<Long, Auction> auctions = new ConcurrentHashMap<>();
     private final AuctionRepository auctionRepository;
 
@@ -29,6 +28,10 @@ public class AuctionServiceImpl implements AuctionService {
             Map<Long, Auction> loaded = auctionRepository.load();
             if (loaded != null) {
                 this.auctions.putAll(loaded);
+
+                for (Auction auction : loaded.values()) {
+                    AuctionManager.getInstance().addAuction(auction);
+                }
             }
         }
     }
@@ -85,6 +88,9 @@ public class AuctionServiceImpl implements AuctionService {
         if (existing != null) {
             throw new IllegalStateException("Auction already exists");
         }
+
+        AuctionManager.getInstance().addAuction(auction);
+
         auctionRepository.save(auctions.values());
     }
 
