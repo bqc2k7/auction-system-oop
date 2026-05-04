@@ -1,10 +1,15 @@
 package com.auction.service;
 
+import com.auction.exception.AuthenticationException;
+import com.auction.model.Admin;
+import com.auction.model.Bidder;
 import com.auction.model.User;
 import com.auction.repository.UserRepository; // ✅ Đổi import sang Interface
 import com.auction.repository.UserRepositoryImpl;
 import com.auction.util.AppConstant; // ✅ Import AppConstant
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -51,7 +56,8 @@ public class UserServiceImpl implements UserService {
         }
 
         // 3. XIN THỦ KHO CẤP SỐ ID MỚI (CHỐT HẠ LÀ Ở ĐÂY)
-        long newId = repo.getNextId();
+        // Tự sinh ID dựa trên số ID tĩnh đang có trên RAM
+        long newId = users.isEmpty() ? 1L : java.util.Collections.max(users.keySet()) + 1L;
         user.setId(newId);
 
         // 4. Kiểm tra an toàn lần cuối xem có đụng hàng ID không
@@ -63,24 +69,92 @@ public class UserServiceImpl implements UserService {
         user.setPassword(hashPassword(user.getPassword()));
         users.put(user.getId(), user);
         usernameIndex.put(user.getUsername().toLowerCase(), user);
-        repo.save(users.values());
+        repo.save(new ArrayList<>(users.values()));
     }
 
 // XÓA BỎ HÀM `validateUser` đi vì mình đã gộp mẹ nó vào trong register rồi cho nó chạy mượt mà.
 
+    @Override
     public User login(String username, String password) {
-        if (username == null || password == null) return null;
+        if (username == null || password == null || username.isBlank() || password.isBlank()) {
+            throw new AuthenticationException("Tên đăng nhập và mật khẩu không được để trống!");
+        }
 
         User user = usernameIndex.get(username.toLowerCase());
-        if (user == null) return null;
+        if (user == null) {
+            throw new AuthenticationException("Tài khoản không tồn tại trong hệ thống!");
+        }
 
         String hashed = hashPassword(password);
-        return user.getPassword().equals(hashed) ? user : null;
+        if (!user.getPassword().equals(hashed)) {
+            throw new AuthenticationException("Sai mật khẩu!");
+        }
+
+        return user; // Nếu vượt qua hết các chốt chặn thì trả về user
     }
 
     
 
     private String hashPassword(String password) {
         return Integer.toHexString(password.hashCode());
+    }
+
+    // =========================
+    // Delete
+    // =========================
+
+    @Override
+    public void deleteUser(Long id){
+        if (id == null){
+            throw new IllegalArgumentException("Id cannot be null");
+        }
+
+        User removed = users.remove(id);
+
+        if (removed == null) {
+            throw new IllegalArgumentException("User not found");
+        }
+        repo.save(new ArrayList<>(users.values()));
+    }
+
+    // =========================
+    // Delete
+    // =========================
+
+    @Override
+    public void updateUser(Long id, String name, String password,
+                           String email, String address) {
+        if (id == null) {
+            throw new IllegalArgumentException("Id cannot be null");
+        }
+
+        if (name == null || password == null || email == null || address == null) {
+            throw new IllegalArgumentException("Fields must not be null");
+        }
+
+        users.compute(id, (key, old) -> {
+            if (old == null) {
+                throw new IllegalArgumentException("User not found");
+            }
+
+            switch (old.getRole()) {
+                case "ADMIN":
+                    return new Admin(id, name, password, email, address);
+                case "BIDDER":
+                    return new Bidder(id, name, password, email, address);
+                default:
+                    throw new IllegalStateException("Unknown user role");
+            }
+        });
+        repo.save(new ArrayList<>(users.values()));
+    }
+
+    // =========================
+    // GET ALL USERS
+    // =========================
+
+    @Override
+    public Collection<User> getAllUsers(){
+        return new ArrayList<>(users.values());
     }
 }

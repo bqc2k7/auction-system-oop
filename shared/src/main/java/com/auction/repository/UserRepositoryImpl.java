@@ -2,12 +2,10 @@ package com.auction.repository;
 
 import com.auction.model.Admin;
 import com.auction.model.Bidder;
-import com.auction.model.Seller;
 import com.auction.model.User;
 import com.auction.util.AppConstant;
 
 import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 public class UserRepositoryImpl implements UserRepository {
@@ -23,30 +21,20 @@ public class UserRepositoryImpl implements UserRepository {
 
         File parent = file.getParentFile();
         if (parent != null && !parent.exists()) {
-            parent.mkdirs();
+            boolean success = parent.mkdirs();
+            if (!success) {
+                System.err.println("Could not create directory: " + parent);
+            }
         }
 
-        try (BufferedWriter writer = new BufferedWriter(
-                new OutputStreamWriter(new FileOutputStream(file, false), StandardCharsets.UTF_8)
-        )) {
+        try (ObjectOutputStream oos =
+                 new ObjectOutputStream(new FileOutputStream(file))) {
 
-            for (User u : users) {
-                if (u == null) continue;
-
-                writer.write(String.join(",",
-                        safe(u.getId()),
-                        escape(u.getUsername()),
-                        escape(u.getPassword()),
-                        escape(u.getEmail()),
-                        escape(u.getAddress()),
-                        // ✅ FIX SỐ 1: Phải lưu thêm cái Role (Vai trò) xuống file CSV
-                        escape(u.getRole())
-                ));
-                writer.newLine();
-            }
+            // Save the whole collection directly
+            oos.writeObject(new ArrayList<>(users));
 
         } catch (IOException e) {
-            System.out.println("❌ Lỗi ghi file User: " + e.getMessage());
+            System.out.println("❌ Error writing User file: " + e.getMessage());
         }
     }
 
@@ -58,83 +46,39 @@ public class UserRepositoryImpl implements UserRepository {
         Map<Long, User> users = new HashMap<>();
         File file = new File(FILE_PATH);
 
-        if (!file.exists()) return users;
+        if (!file.exists()) {
+            Map<Long, User> defaultUsers = defaultUsers();
+            save(defaultUsers.values());
+            return defaultUsers;
+        }
 
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)
-        )) {
+        try (ObjectInputStream ois =
+                 new ObjectInputStream(new FileInputStream(file))) {
 
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (line.isBlank()) continue;
+            List<User> list = (List<User>) ois.readObject();
 
-                // ✅ FIX SỐ 2: Tăng mảng lên thành 6 phần tử vì có thêm cột Role
-                String[] d = line.split(",", -1);
-                if (d.length < 6) continue;
-
-                try {
-                    Long id = Long.parseLong(d[0]);
-                    String username = unescape(d[1]);
-                    String password = d[2];
-                    String email = unescape(d[3]);
-                    String address = unescape(d[4]);
-                    String role = unescape(d[5]); // Lấy Role ra
-
-                    User user;
-
-                    // ✅ FIX SỐ 3: Dùng Switch-Case để đẻ đúng class con (Đa hình)
-                    switch (role.toUpperCase()) {
-                        case "ADMIN":
-                            user = new Admin(id, username, password, email, address);
-                            break;
-                        case "SELLER":
-                            user = new Seller(id, username, password, email, address);
-                            break;
-                        case "BIDDER":
-                        default:
-                            user = new Bidder(id, username, password, email, address);
-                            break;
-                    }
-
-                    users.put(id, user);
-
-                } catch (Exception e) {
-                    System.out.println("⚠️ Bỏ dòng lỗi: " + line);
+            for (User u : list) {
+                if (u != null && u.getId() != null) {
+                    users.put(u.getId(), u);
                 }
             }
 
-        } catch (IOException e) {
-            System.out.println("❌ Lỗi đọc file User: " + e.getMessage());
+        } catch (IOException | ClassNotFoundException e) {
+            System.out.println("❌ Error reading User file: " + e.getMessage());
         }
 
         return users;
     }
 
     // =========================
-    // AUTO ID
+    // Default
     // =========================
-    @Override
-    public long getNextId() {
-        Map<Long, User> users = load();
-        return users.keySet().stream()
-                .max(Long::compareTo)
-                .orElse(0L) + 1;
-    }
+    private Map<Long, User> defaultUsers() {
+        Map<Long, User> users = new HashMap<>();
 
-    // =========================
-    // UTIL
-    // =========================
-    private String safe(Object o) {
-        return o == null ? "" : o.toString();
-    }
+        users.put(1L, new Admin(1L, "ChungBui", "123456", "chung@vnu.edu.vn", "Ha Noi"));
+        users.put(2L, new Bidder(2L, "heheboi", "7129ab8d", "bqc2k70@gmail.com", "ha noi"));
 
-    private String escape(String s) {
-        if (s == null) return "";
-        return s.replace(",", "\\,");
-    }
-
-    private String unescape(String s) {
-        if (s == null) return "";
-        return s.replace("\\,", ",");
+        return users;
     }
 }
