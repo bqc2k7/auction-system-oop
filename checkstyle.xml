@@ -1,0 +1,174 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+        "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/configuration_1_3.dtd">
+
+<!--
+    Checkstyle configuration cho dự án auction-system
+    Dựa trên Google Java Style Guide (đơn giản hóa cho môi trường học thuật)
+    Tài liệu tham khảo: https://checkstyle.sourceforge.io/checks.html
+-->
+<module name="Checker">
+
+    <!-- Mã hoá file mã nguồn -->
+    <property name="charset" value="UTF-8"/>
+
+    <!-- Mức độ lỗi mặc định -->
+    <property name="severity" value="warning"/>
+
+    <!-- Chỉ kiểm tra file Java -->
+    <property name="fileExtensions" value="java"/>
+
+    <!-- =====================================================
+         FILE-LEVEL CHECKS
+         ===================================================== -->
+
+    <!-- Cấm dùng Tab, chỉ dùng Space -->
+    <module name="FileTabCharacter">
+        <property name="eachLine" value="true"/>
+    </module>
+
+    <!-- Độ dài tối đa của 1 dòng code: 120 ký tự -->
+    <module name="LineLength">
+        <property name="max" value="120"/>
+        <property name="ignorePattern" value="^package.*|^import.*|a href|href|http://|https://|ftp://"/>
+    </module>
+
+    <module name="TreeWalker">
+
+        <!-- =====================================================
+             NAMING CONVENTIONS (Quy ước đặt tên)
+             ===================================================== -->
+
+        <!-- Tên class phải bắt đầu chữ hoa, PascalCase: AuctionService ✅ -->
+        <module name="TypeName"/>
+
+        <!-- Tên method phải camelCase: placeBid ✅ -->
+        <module name="MethodName"/>
+
+        <!-- Tên biến phải camelCase: auctionId ✅ -->
+        <module name="LocalVariableName"/>
+
+        <!-- Tên tham số method phải camelCase -->
+        <module name="ParameterName"/>
+
+        <!-- Tên hằng số phải UPPER_SNAKE_CASE: MAX_BID_COUNT ✅ -->
+        <module name="ConstantName"/>
+
+        <!-- Tên package phải viết thường: com.auction.model ✅ -->
+        <module name="PackageName">
+            <property name="format" value="^[a-z]+(\.[a-z][a-z0-9]*)*$"/>
+        </module>
+
+
+        <!-- =====================================================
+             IMPORTS
+             ===================================================== -->
+
+        <!-- Cấm dùng wildcard import: import java.util.* ❌ -->
+        <module name="AvoidStarImport"/>
+
+        <!-- Cấm import không dùng tới -->
+        <module name="UnusedImports"/>
+
+        <!-- Cấm import trùng nhau -->
+        <module name="RedundantImport"/>
+
+
+        <!-- =====================================================
+             JAVADOC (kiểm tra cơ bản, không bắt buộc tất cả)
+             ===================================================== -->
+
+        <!-- Javadoc của method public phải có, nhưng ở mức WARNING -->
+        <!-- Tắt để không quá strict với dự án sinh viên -->
+        <!-- <module name="MissingJavadocMethod"/> -->
+
+
+        <!-- =====================================================
+             CODE STRUCTURE (Cấu trúc code)
+             ===================================================== -->
+
+        <!-- Độ dài method tối đa 60 dòng (nới lỏng cho project này) -->
+        <module name="MethodLength">
+            <property name="max" value="80"/>
+        </module>
+
+        <!-- Tối đa 7 tham số trong 1 method -->
+        <module name="ParameterNumber">
+            <property name="max" value="7"/>
+        </module>
+
+
+        <!-- =====================================================
+             WHITESPACE (Khoảng trắng)
+             ===================================================== -->
+
+        <!-- Phải có khoảng trắng sau: if, for, while, switch -->
+        <module name="WhitespaceAfter"/>
+
+        <!-- Không dùng khoảng trắng dư thừa ở cuối dòng -->
+        <module name="Regexp">
+            <property name="format" value="[ \t]+$"/>
+            <property name="illegalPattern" value="true"/>
+            <property name="message" value="Trailing whitespace"/>
+        </module>
+
+
+        <!-- =====================================================
+             BLOCKS & BRACES (Ngoặc nhọn)
+             ===================================================== -->
+
+        <!-- Bắt buộc dùng ngoặc nhọn {} cho if/else/for/while -->
+        <module name="NeedBraces"/>
+
+        <!-- Ngoặc mở { phải cùng dòng với lệnh -->
+        <module name="LeftCurly"/>
+
+        <!-- Ngoặc đóng } phải đúng vị trí -->
+        <module name="RightCurly"/>
+
+        <!-- Không được có block rỗng: catch (Exception e) {} ❌ -->
+        <module name="EmptyBlock">
+            <property name="option" value="text"/>
+        </module>
+
+
+        <!-- =====================================================
+             COMMON BUGS (Lỗi thường gặp)
+             ===================================================== -->
+
+        <!-- Cảnh báo nếu equals() không đi kèm hashCode() -->
+        <module name="EqualsHashCode"/>
+
+        <!-- Cảnh báo nếu dùng == so sánh String -->
+        <!-- Chuỗi luôn phải dùng .equals() -->
+        <module name="StringLiteralEquality"/>
+
+        <!-- Bắt buộc khai báo biến local phải được dùng -->
+        <!-- <module name="UnusedLocalVariable"/> --> <!-- Yêu cầu checkstyle 10+ -->
+
+        <!-- Cấm catch (Exception e) {} rỗng hoàn toàn không xử lý -->
+        <module name="EmptyCatchBlock">
+            <property name="exceptionVariableName" value="expected|ignore"/>
+        </module>
+
+        <!-- Checkstyle 9.3 không có module UnreachableCode, nên không bật rule này. -->
+
+        <!-- =====================================================
+             MISCELLANEOUS
+             ===================================================== -->
+
+        <!-- Cấm magic number (trừ -1, 0, 1, 2 là phổ biến) -->
+        <module name="MagicNumber">
+            <property name="ignoreNumbers" value="-1, 0, 1, 2, 10, 100"/>
+            <property name="ignoreAnnotation" value="true"/>
+        </module>
+
+        <!-- Modifier phải đúng thứ tự: public static final ... -->
+        <module name="ModifierOrder"/>
+
+        <!-- Cảnh báo modifier dư thừa (vd: public trong interface) -->
+        <module name="RedundantModifier"/>
+
+    </module>
+</module>

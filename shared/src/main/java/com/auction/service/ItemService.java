@@ -14,4 +14,10 @@ public interface ItemService {
     
     // Lấy danh sách toàn bộ hàng hóa đang có
     List<Item> getAllItems();
+
+    //Delete one item at a time
+    void deleteItem(Long id);
+
+    //Update one item at a time
+    void updateItem(Long id, Item updatedItem);
 }

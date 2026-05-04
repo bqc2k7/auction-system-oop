@@ -1,6 +1,7 @@
 package com.auction.model;
 
 public class Electronics extends Item {
+    private static final long serialVersionUID = 1L;
 
     public Electronics(Long id, String name, String description, double startingPrice) {
         super(id, name, description, startingPrice);

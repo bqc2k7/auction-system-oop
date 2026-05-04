@@ -1,0 +1,83 @@
+# =============================================================
+# GitHub Actions CI/CD Workflow
+# Dự án: Hệ thống Đấu Giá Trực Tuyến (auction-system)
+# Trigger: Push hoặc Pull Request vào nhánh main, develop
+# =============================================================
+
+name: Java CI — Build, Test & Checkstyle
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+
+jobs:
+  build-and-test:
+    name: Build, Unit Test & Checkstyle
+    runs-on: ubuntu-latest
+
+    steps:
+      # -------------------------------------------------------
+      # Bước 1: Checkout source code
+      # -------------------------------------------------------
+      - name: 📥 Checkout source code
+        uses: actions/checkout@v4
+
+      # -------------------------------------------------------
+      # Bước 2: Cài đặt Java 17 (phù hợp với maven.compiler.source=17)
+      # -------------------------------------------------------
+      - name: ☕ Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'   # Eclipse Temurin (OpenJDK)
+
+      # -------------------------------------------------------
+      # Bước 3: Cache Maven dependencies để tăng tốc build
+      # -------------------------------------------------------
+      - name: 📦 Cache Maven local repository
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      # -------------------------------------------------------
+      # Bước 4: Compile toàn bộ project (tất cả module)
+      # -------------------------------------------------------
+      - name: 🔨 Compile project
+        run: mvn clean compile --no-transfer-progress
+
+      # -------------------------------------------------------
+      # Bước 5: Kiểm tra Checkstyle
+      #         Chạy riêng để report rõ ràng hơn
+      #         checkstyle:check sẽ FAIL build nếu có vi phạm
+      # -------------------------------------------------------
+      - name: 🔍 Run Checkstyle
+        run: mvn checkstyle:check -B --no-transfer-progress
+
+      # -------------------------------------------------------
+      # Bước 6: Chạy tất cả Unit Test (JUnit 5)
+      #         --no-transfer-progress: ẩn log download thừa
+      #         -B: batch mode (non-interactive, phù hợp cho CI)
+      # -------------------------------------------------------
+      - name: 🧪 Run Unit Tests
+        run: mvn test -B --no-transfer-progress
+
+      # -------------------------------------------------------
+      # Bước 7: Upload báo cáo test nếu test FAIL
+      #         Giúp developer xem log lỗi trực tiếp trên GitHub
+      # -------------------------------------------------------
+      - name: 📋 Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-test-reports
+          path: '**/target/surefire-reports/'
+          retention-days: 7

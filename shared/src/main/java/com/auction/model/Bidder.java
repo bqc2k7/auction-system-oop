@@ -1,6 +1,7 @@
 package com.auction.model;
 
 public class Bidder extends User {
+    private static final long serialVersionUID = 1L;
 
     public Bidder(String username, String password, String email, String address) {
         super(username, password, email, address);
