@@ -3,9 +3,9 @@ package com.auction.util;
 public final class AppConstant {
 
     // ================= FILE PATH =================
-    public static final String USER_FILE = "shared/data/users.dat";
-    public static final String ITEM_FILE = "shared/data/items.dat";
-    public static final String AUCTION_FILE = "shared/data/auctions.dat";
+    public static final String USER_FILE = "data/users.dat";
+    public static final String ITEM_FILE = "data/items.dat";
+    public static final String AUCTION_FILE = "data/auctions.dat";
 
     // ================= VALIDATION =================
     public static final int USERNAME_MIN_LENGTH = 3;
