@@ -1,12 +1,12 @@
-package com.auction.service;
+package com.auction.server.service;
 
 import com.auction.exception.AuctionClosedException;
 import com.auction.exception.InvalidBidException;
-import com.auction.manager.AuctionManager;
+import com.auction.server.manager.AuctionManager;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
 import com.auction.model.Bid;
-import com.auction.repository.AuctionRepository;
+import com.auction.server.repository.AuctionRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

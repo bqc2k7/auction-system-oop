@@ -1,4 +1,4 @@
-package com.auction.service;
+package com.auction.server.service;
 
 import com.auction.exception.AuthenticationException;
 import com.auction.model.Bidder;

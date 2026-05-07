@@ -1,12 +1,12 @@
 package com.auction.server.service;
 
-import com.auction.factory.ArtCreator;
-import com.auction.factory.ElectronicsCreator;
-import com.auction.factory.ItemCreator;
-import com.auction.factory.VehicleCreator;
+import com.auction.server.factory.ArtCreator;
+import com.auction.server.factory.ElectronicsCreator;
+import com.auction.server.factory.ItemCreator;
+import com.auction.server.factory.VehicleCreator;
 import com.auction.model.Item;
-import com.auction.repository.ItemRepository;
-import com.auction.repository.ItemRepositoryImpl;
+import com.auction.server.repository.ItemRepository;
+import com.auction.server.repository.ItemRepositoryImpl;
 
 import java.util.ArrayList;
 import java.util.Collections;
