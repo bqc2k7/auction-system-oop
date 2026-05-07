@@ -6,8 +6,6 @@ import com.auction.service.AuctionServiceImpl;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class AuctionServer {
     private ServerSocket server;
@@ -15,7 +13,6 @@ public class AuctionServer {
     private int index = 0;
 
     private AuctionService auctionService;
-    private final ExecutorService threadPool = Executors.newCachedThreadPool();
 
     public AuctionServer(){
         AuctionRepository auctionRepo = new AuctionRepositoryImpl();
@@ -36,7 +33,9 @@ public class AuctionServer {
         if (clientSocket.isConnected()) {
                 index++;
                 ConnectedClient client = new ConnectedClient(clientSocket, index, auctionService);
-            threadPool.submit(() -> client.readMessages());
+            new Thread(() -> {
+                client.readMessages();
+            }).start();
         }
     }
 

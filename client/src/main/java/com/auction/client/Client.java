@@ -5,15 +5,12 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.net.Socket;
 import java.util.Scanner;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class Client {
     private Socket socket;
     private DataInputStream in;
     private DataOutputStream out;
     private Scanner scanner;
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     public Client(){
         try {
@@ -35,27 +32,27 @@ public class Client {
     }
 
     private void startListeningThread() {
-        executor.submit(() -> {
-            try {
-                while (true) {
-                    String serverMsg = in.readUTF();
+        new Thread(() -> {
+           try {
+               while (true) {
+                   String serverMsg = in.readUTF();
 
-                    if (serverMsg.startsWith("UPDATE|")) {
-                        String[] parts = serverMsg.split("\\|");
-                        System.out.println("\n[NOTIFICATION FROM SERVER] Session " + parts[1] +
-                        " has been placed by User " + parts[2] + " with new price: $" + parts[3]);
-                    }
+                   if (serverMsg.startsWith("UPDATE|")) {
+                       String[] parts = serverMsg.split("\\|");
+                       System.out.println("\n[NOTIFICATION FROM SERVER] Session " + parts[1] +
+                       " has been placed by User " + parts[2] + " with new price: $" + parts[3]);
+                   }
 
-                    else  {
-                        System.out.println("\n[SERVER]: " + serverMsg);
-                    }
+                   else  {
+                       System.out.println("\n[SERVER]: " + serverMsg);
+                   }
 
-                    System.out.print("Enter command: ");
-                }
-            } catch (IOException e) {
-                System.out.println("\n[SYSTEM] DISCONNECTED FROM SERVER");
-            }
-        });
+                   System.out.print("Enter command: ");
+               }
+           } catch (IOException e) {
+               System.out.println("\n[SYSTEM] DISCONNECTED FROM SERVER");
+           }
+        }).start();
     }
 
     private void writeMessages() throws IOException {
@@ -73,15 +70,10 @@ public class Client {
     }
 
     private void close() throws IOException {
-        try {
-            executor.shutdownNow();
-            socket.close();
-            in.close();
-            out.close();
-            scanner.close();
-        } catch (IOException e) {
-            // Ignore close errors
-        }
+        socket.close();
+        in.close();
+        out.close();
+        scanner.close();
         System.exit(0);
     }
 
