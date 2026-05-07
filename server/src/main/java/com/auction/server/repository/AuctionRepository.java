@@ -1,4 +1,4 @@
-package com.auction.repository;
+package com.auction.server.repository;
 
 import com.auction.model.Auction;
 
@@ -6,7 +6,7 @@ import java.util.Collection;
 import java.util.Map;
 
 public interface AuctionRepository {
-    Map<Long, Auction> load();
+  Map<Long, Auction> load();
 
-    void save(Collection<Auction> auctions);
+  void save(Collection<Auction> auctions);
 }

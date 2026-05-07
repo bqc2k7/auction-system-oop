@@ -1,4 +1,4 @@
-package com.auction.factory;
+package com.auction.server.factory;
 
 import com.auction.model.Item;
 
@@ -8,8 +8,8 @@ import com.auction.model.Item;
  */
 public abstract class ItemCreator {
 
-    /**
-     * Factory Method – subclass bắt buộc phải implement.
-     */
-    public abstract Item createItem();
+  /**
+   * Factory Method – subclass bắt buộc phải implement.
+   */
+  public abstract Item createItem();
 }
