@@ -1,25 +1,25 @@
 package com.auction.service;
 
 import com.auction.model.Auction;
-import com.auction.model.AuctionStatus;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
 
 public interface AuctionService {
-    void createAuction(Long id, Long itemId, LocalDateTime startTime,
-                       LocalDateTime endTime);
-    void placeBid(Long auctionId, Long userId, double bidPrice);
+  void createAuction(Long id, Long itemId, LocalDateTime startTime,
+                     LocalDateTime endTime);
 
-    void closeAuction(Long auctionId);
+  void placeBid(Long auctionId, Long userId, double bidPrice);
 
-    Collection<Auction> getAllAuctions();
+  void closeAuction(Long auctionId);
 
-    void addObserver(AuctionObserver observer);
+  Collection<Auction> getAllAuctions();
 
-    void removeObserver(AuctionObserver observer);
+  void addObserver(AuctionObserver observer);
 
-    Auction getAuctionById(Long id); // READ (single item)
+  void removeObserver(AuctionObserver observer);
 
-    void updateAuction (Long id, LocalDateTime start, LocalDateTime end);
+  Auction getAuctionById(Long id); // READ (single item)
+
+  void updateAuction(Long id, LocalDateTime start, LocalDateTime end);
 }

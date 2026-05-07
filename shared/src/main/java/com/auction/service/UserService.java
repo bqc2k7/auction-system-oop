@@ -5,9 +5,13 @@ import com.auction.model.User;
 import java.util.Collection;
 
 public interface UserService {
-    void register(User user);
-    User login(String username, String password);
-    void deleteUser(Long id);
-    void updateUser(Long id, String name, String password, String email, String address);
-    Collection<User> getAllUsers();
+  void register(User user);
+
+  User login(String username, String password);
+
+  void deleteUser(Long id);
+
+  void updateUser(Long id, String name, String password, String email, String address);
+
+  Collection<User> getAllUsers();
 }
