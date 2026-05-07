@@ -14,7 +14,7 @@
     <property name="charset" value="UTF-8"/>
 
     <!-- Mức độ lỗi mặc định -->
-    <property name="severity" value="warning"/>
+    <property name="severity" value="error"/>
 
     <!-- Chỉ kiểm tra file Java -->
     <property name="fileExtensions" value="java"/>
@@ -31,7 +31,7 @@
     <!-- Độ dài tối đa của 1 dòng code: 120 ký tự -->
     <module name="LineLength">
         <property name="max" value="120"/>
-        <property name="ignorePattern" value="^package.*|^import.*|a href|href|http://|https://|ftp://"/>
+        <property name="ignorePattern" value="^package.*|^import.*|a href|href|https://|https://|ftp://"/>
     </module>
 
     <module name="TreeWalker">
