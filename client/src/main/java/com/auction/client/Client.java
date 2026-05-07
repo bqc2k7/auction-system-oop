@@ -1,79 +1,111 @@
 package com.auction.client;
 
-import java.io.DataInputStream;
-import java.io.DataOutputStream;
+import com.auction.network.Request;
+import com.auction.network.RequestType;
+import com.auction.network.Response;
+
 import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.net.Socket;
 import java.util.Scanner;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class Client {
-    private Socket socket;
-    private DataInputStream in;
-    private DataOutputStream out;
-    private Scanner scanner;
+    private static final int SERVER_PORT = 3080;
+    private static final String SERVER_HOST = "localhost";
 
-    public Client(){
+    private Socket socket;
+    private ObjectInputStream in;
+    private ObjectOutputStream out;
+    private Scanner scanner;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    public Client() {
         try {
-            socket = new Socket("localhost", 3080);
-            in = new DataInputStream(socket.getInputStream());
-            out = new DataOutputStream(socket.getOutputStream());
+            socket = new Socket(SERVER_HOST, SERVER_PORT);
+            out = new ObjectOutputStream(socket.getOutputStream());
+            in = new ObjectInputStream(socket.getInputStream());
             scanner = new Scanner(System.in);
 
             System.out.println("=== CONNECTED TO AUCTION SERVER ===");
-            System.out.println("Pricing Syntax: BID|<Auction ID>|<User ID>|<Price>");
-            System.out.println("Example: BID|1|2|500.0");
+            System.out.println("Pricing Syntax: <Auction ID>|<User ID>|<Price>");
+            System.out.println("Example: 1|2|500.0");
             System.out.println("Enter EXIT to quit\n");
 
             startListeningThread();
             writeMessages();
         } catch (Exception e) {
-            System.out.println("Couldn't connect to Server. Please check if the Server is running or not!");
+            System.err.println("Couldn't connect to Server. Please check if the Server is running!");
         }
     }
 
     private void startListeningThread() {
-        new Thread(() -> {
-           try {
-               while (true) {
-                   String serverMsg = in.readUTF();
+        executor.submit(() -> {
+            try {
+                while (true) {
+                    Object obj = in.readObject();
+                    if (obj instanceof Response) {
+                        Response res = (Response) obj;
+                        handleResponse(res);
+                    }
+                }
+            } catch (IOException | ClassNotFoundException e) {
+                System.out.println("\n[SYSTEM] DISCONNECTED FROM SERVER");
+            }
+        });
+    }
 
-                   if (serverMsg.startsWith("UPDATE|")) {
-                       String[] parts = serverMsg.split("\\|");
-                       System.out.println("\n[NOTIFICATION FROM SERVER] Session " + parts[1] +
-                       " has been placed by User " + parts[2] + " with new price: $" + parts[3]);
-                   }
-
-                   else  {
-                       System.out.println("\n[SERVER]: " + serverMsg);
-                   }
-
-                   System.out.print("Enter command: ");
-               }
-           } catch (IOException e) {
-               System.out.println("\n[SYSTEM] DISCONNECTED FROM SERVER");
-           }
-        }).start();
+    private void handleResponse(Response res) {
+        if ("UPDATE".equals(res.getMessage())) {
+            Object[] parts = (Object[]) res.getData();
+            System.out.println("\n[NOTIFICATION] Auction " + parts[0]
+                    + " bid by User " + parts[1] + " at price: $" + parts[2]);
+        } else {
+            System.out.println("\n[SERVER]: " + res.getMessage());
+        }
+        System.out.print("Enter command: ");
     }
 
     private void writeMessages() throws IOException {
-        String line = "";
-        System.out.printf("Enter command: ");
-        while (true) {
-            line = scanner.nextLine();
-            if (line.equals("EXIT")) {
+        System.out.print("Enter command: ");
+        while (scanner.hasNextLine()) {
+            String line = scanner.nextLine();
+            if ("EXIT".equalsIgnoreCase(line)) {
                 break;
             }
 
-            out.writeUTF(line);
+            try {
+                Request req = new Request(RequestType.PLACE_BID, line);
+                out.writeObject(req);
+                out.flush();
+            } catch (IOException e) {
+                System.err.println("Failed to send message: " + e.getMessage());
+                break;
+            }
         }
         close();
     }
 
-    private void close() throws IOException {
-        socket.close();
-        in.close();
-        out.close();
-        scanner.close();
+    private void close() {
+        try {
+            executor.shutdownNow();
+            if (socket != null) {
+                socket.close();
+            }
+            if (in != null) {
+                in.close();
+            }
+            if (out != null) {
+                out.close();
+            }
+            if (scanner != null) {
+                scanner.close();
+            }
+        } catch (IOException e) {
+            // Silent close
+        }
         System.exit(0);
     }
 
