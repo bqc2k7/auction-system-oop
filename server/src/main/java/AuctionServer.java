@@ -1,7 +1,7 @@
-import com.auction.repository.AuctionRepository;
-import com.auction.repository.AuctionRepositoryImpl;
-import com.auction.service.AuctionService;
-import com.auction.service.AuctionServiceImpl;
+import com.auction.server.repository.AuctionRepository;
+import com.auction.server.repository.AuctionRepositoryImpl;
+import com.auction.server.service.AuctionService;
+import com.auction.server.service.AuctionServiceImpl;
 
 import java.io.IOException;
 import java.net.ServerSocket;
