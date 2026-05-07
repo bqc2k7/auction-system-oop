@@ -6,15 +6,11 @@ import com.auction.service.AuctionServiceImpl;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicInteger;
 
 public class AuctionServer {
     private ServerSocket server;
     public static final int PORT = 3080;
-    private final AtomicInteger index = new AtomicInteger(0);
-    private final ExecutorService threadPool = Executors.newCachedThreadPool();
+    private int index = 0;
 
     private AuctionService auctionService;
 
@@ -35,8 +31,11 @@ public class AuctionServer {
         Socket clientSocket = server.accept();
 
         if (clientSocket.isConnected()) {
-            ConnectedClient client = new ConnectedClient(clientSocket, index.incrementAndGet(), auctionService);
-            threadPool.submit(() -> client.readMessages());
+                index++;
+                ConnectedClient client = new ConnectedClient(clientSocket, index, auctionService);
+            new Thread(() -> {
+                client.readMessages();
+            }).start();
         }
     }
 
