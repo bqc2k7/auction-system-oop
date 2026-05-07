@@ -1,4 +1,4 @@
-package com.auction.service;
+package com.auction.server.service;
 
 public interface AuctionObserver {
   /**
