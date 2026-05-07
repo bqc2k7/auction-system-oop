@@ -61,7 +61,8 @@ public class ConnectedClient implements AuctionObserver {
             String updateMsg = "UPDATE|" + auctionId + "|" + bidderId + "|" + newPrice;
             out.writeUTF(updateMsg);
         } catch (IOException e) {
-            e.printStackTrace();
+            System.err.println("Failed to notify Client " + ID + ". Removing from observers.");
+            service.removeObserver(this);
         }
     }
 
