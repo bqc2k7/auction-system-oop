@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 public class AuctionRepositoryImpl implements AuctionRepository {
-  private static final String FILE_PATH = AppConstant.AUCTION_FILE;
+  private static final String FILE_PATH = AppConstant.AUCTION_FILE.toString();
 
   // =========================
   // SAVE

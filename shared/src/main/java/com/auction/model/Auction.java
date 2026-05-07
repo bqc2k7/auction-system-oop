@@ -43,6 +43,8 @@ public class Auction implements Serializable {
       throw new IllegalArgumentException("Auction null");
     }
     synchronized (other) {
+      this.highestBid = other.highestBid;
+      this.winnerId = other.winnerId;
       this.id = other.id;
       this.itemId = other.itemId;
       this.startTime = other.startTime;
@@ -110,15 +112,15 @@ public class Auction implements Serializable {
     return endTime;
   }
 
-  public void setStatus(AuctionStatus status) {
+  public synchronized void setStatus(AuctionStatus status) {
     this.status = status;
   }
 
-  public void setStartTime(LocalDateTime startTime) {
+  public synchronized void setStartTime(LocalDateTime startTime) {
     this.startTime = startTime;
   }
 
-  public void setEndTime(LocalDateTime endTime) {
+  public synchronized void setEndTime(LocalDateTime endTime) {
     this.endTime = endTime;
   }
 

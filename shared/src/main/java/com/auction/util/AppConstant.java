@@ -1,11 +1,17 @@
 package com.auction.util;
 
+import java.nio.file.Path;
+
 public final class AppConstant {
 
     // ================= FILE PATH =================
-    public static final String USER_FILE = "data/users.dat";
-    public static final String ITEM_FILE = "data/items.dat";
-    public static final String AUCTION_FILE = "data/auctions.dat";
+    public static final Path USER_FILE =
+        Path.of(System.getProperty("user.home"), "data", "users.dat");
+    public static final Path ITEM_FILE =
+        Path.of(System.getProperty("user.home"), "data", "items.dat");
+
+    public static final Path AUCTION_FILE =
+        Path.of(System.getProperty("user.home"), "data", "auctions.dat");
 
     // ================= VALIDATION =================
     public static final int USERNAME_MIN_LENGTH = 3;

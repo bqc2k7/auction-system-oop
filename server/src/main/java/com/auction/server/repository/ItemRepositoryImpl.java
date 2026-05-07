@@ -17,7 +17,7 @@ import java.util.Map;
 
 public class ItemRepositoryImpl implements ItemRepository {
 
-  private static final String FILE_PATH = AppConstant.ITEM_FILE;
+  private static final String FILE_PATH = AppConstant.ITEM_FILE.toString();
 
   // =========================
   // SAVE

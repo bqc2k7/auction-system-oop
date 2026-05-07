@@ -3,6 +3,7 @@ package com.auction.server.service;
 import com.auction.exception.AuthenticationException;
 import com.auction.model.Bidder;
 import com.auction.model.User;
+import com.auction.server.repository.UserRepositoryImpl;
 import com.auction.util.AppConstant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class UserServiceTest {
 
-  private static final Path USER_FILE = Path.of(AppConstant.USER_FILE);
+  private static final Path USER_FILE = AppConstant.USER_FILE;
   private static final Path BACKUP_FILE = Path.of(AppConstant.USER_FILE + ".test-backup");
   private static final String PASSWORD = "secret1";
   private static final String WRONG_PASSWORD = "wrongpw";
@@ -54,7 +55,7 @@ public class UserServiceTest {
 
   @Test
   void testLoginSuccess() {
-    UserService userService = new UserServiceImpl();
+    UserService userService = new UserServiceImpl(new UserRepositoryImpl());
     String username = uniqueUsername();
 
     userService.register(new Bidder(username, PASSWORD, EMAIL, ADDRESS));
@@ -69,7 +70,7 @@ public class UserServiceTest {
 
   @Test
   void testLoginThrowsAuthenticationExceptionWhenPasswordWrong() {
-    UserService userService = new UserServiceImpl();
+    UserService userService = new UserServiceImpl(new UserRepositoryImpl());
     String username = uniqueUsername();
 
     userService.register(new Bidder(username, PASSWORD, EMAIL, ADDRESS));
