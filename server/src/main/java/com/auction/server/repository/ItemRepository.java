@@ -1,4 +1,4 @@
-package com.auction.repository;
+package com.auction.server.repository;
 
 import com.auction.model.Item;
 

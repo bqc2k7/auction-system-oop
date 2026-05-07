@@ -1,4 +1,4 @@
-package com.auction.manager;
+package com.auction.server.manager;
 
 import com.auction.model.Auction;
 import com.auction.model.Bid;

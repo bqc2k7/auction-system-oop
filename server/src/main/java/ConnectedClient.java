@@ -1,5 +1,5 @@
-import com.auction.service.AuctionObserver;
-import com.auction.service.AuctionService;
+import com.auction.server.service.AuctionObserver;
+import com.auction.server.service.AuctionService;
 
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;

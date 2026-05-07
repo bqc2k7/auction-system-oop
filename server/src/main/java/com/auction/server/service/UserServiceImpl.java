@@ -1,11 +1,11 @@
-package com.auction.service;
+package com.auction.server.service;
 
 import com.auction.exception.AuthenticationException;
 import com.auction.model.Admin;
 import com.auction.model.Bidder;
 import com.auction.model.User;
-import com.auction.repository.UserRepository; // ✅ Đổi import sang Interface
-import com.auction.repository.UserRepositoryImpl;
+import com.auction.server.repository.UserRepository; // ✅ Đổi import sang Interface
+import com.auction.server.repository.UserRepositoryImpl;
 import com.auction.util.AppConstant; // ✅ Import AppConstant
 
 import java.util.ArrayList;
