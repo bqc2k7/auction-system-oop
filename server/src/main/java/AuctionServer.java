@@ -22,7 +22,9 @@ public class AuctionServer {
         try {
             server = new ServerSocket(PORT);
             System.out.println("Auction Server Is Ready At Port: " + PORT);
-            while (true) initConnection();
+            while (true) {
+                initConnection();
+            }
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
