@@ -6,7 +6,7 @@ import java.util.Collection;
 import java.util.Map;
 
 public interface ItemRepository {
-    Map<Long, Item> load();
+  Map<Long, Item> load();
 
-    void save(Collection<Item> items);
+  void save(Collection<Item> items);
 }

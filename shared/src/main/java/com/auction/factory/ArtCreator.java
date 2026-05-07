@@ -8,22 +8,22 @@ import com.auction.model.Item;
  */
 public class ArtCreator extends ItemCreator {
 
-    private final Long id;
-    private final String name;
-    private final String description;
-    private final double startingPrice;
+  private final Long id;
+  private final String name;
+  private final String description;
+  private final double startingPrice;
 
 
-    public ArtCreator(Long id, String name, String description,
-                      double startingPrice, String artist, int yearOfCreation) {
-        this.id = id;
-        this.name = name;
-        this.description = description;
-        this.startingPrice = startingPrice;
-    }
+  public ArtCreator(Long id, String name, String description,
+                    double startingPrice, String artist, int yearOfCreation) {
+    this.id = id;
+    this.name = name;
+    this.description = description;
+    this.startingPrice = startingPrice;
+  }
 
-    @Override
-    public Item createItem() {
-        return new Art(id, name, description, startingPrice);
-    }
+  @Override
+  public Item createItem() {
+    return new Art(id, name, description, startingPrice);
+  }
 }

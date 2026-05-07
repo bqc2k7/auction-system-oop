@@ -1,66 +1,77 @@
 package com.auction.repository;
 
-import com.auction.model.*;
+import com.auction.model.Item;
 import com.auction.util.AppConstant;
 
-import java.io.*;
-import java.util.*;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
-public class ItemRepositoryImpl implements ItemRepository{
+public class ItemRepositoryImpl implements ItemRepository {
 
-    private static final String FILE_PATH = AppConstant.ITEM_FILE;
+  private static final String FILE_PATH = AppConstant.ITEM_FILE;
 
-    // =========================
-    // SAVE
-    // =========================
-    @Override
-    public void save(Collection<Item> items) {
-        File file = new File(FILE_PATH);
+  // =========================
+  // SAVE
+  // =========================
+  @Override
+  public void save(Collection<Item> items) {
+    File file = new File(FILE_PATH);
 
-        File parent = file.getParentFile();
-        if (parent != null && !parent.exists()) {
-            boolean success = parent.mkdirs();
-            if (!success) {
-                System.err.println("Could not create directory: " + parent);
-            }
-        }
-
-        try (ObjectOutputStream oos =
-                 new ObjectOutputStream(new FileOutputStream(file))) {
-
-            // Save whole collection directly
-            oos.writeObject(new ArrayList<>(items));
-
-        } catch (IOException e) {
-            System.out.println("❌ Error writing Item file: " + e.getMessage());
-        }
+    File parent = file.getParentFile();
+    if (parent != null && !parent.exists()) {
+      boolean success = parent.mkdirs();
+      if (!success) {
+        System.err.println("Could not create directory: " + parent);
+      }
     }
 
-    // =========================
-    // LOAD
-    // =========================
-    @Override
-    public Map<Long, Item> load() {
-        Map<Long, Item> items = new HashMap<>();
-        File file = new File(FILE_PATH);
+    try (ObjectOutputStream oos =
+             new ObjectOutputStream(new FileOutputStream(file))) {
 
-        if (!file.exists()) return items;
+      // Save whole collection directly
+      oos.writeObject(new ArrayList<>(items));
 
-        try (ObjectInputStream ois =
-                 new ObjectInputStream(new FileInputStream(file))) {
-
-            List<Item> list = (List<Item>) ois.readObject();
-
-            for (Item item : list) {
-                if (item != null && item.getId() != null) {
-                    items.put(item.getId(), item);
-                }
-            }
-
-        } catch (IOException | ClassNotFoundException e) {
-            System.out.println("❌ Error reading Item file: " + e.getMessage());
-        }
-
-        return items;
+    } catch (IOException e) {
+      System.out.println("❌ Error writing Item file: " + e.getMessage());
     }
+  }
+
+  // =========================
+  // LOAD
+  // =========================
+  @Override
+  public Map<Long, Item> load() {
+    Map<Long, Item> items = new HashMap<>();
+    File file = new File(FILE_PATH);
+
+    if (!file.exists()) {
+      return items;
+    }
+
+    try (ObjectInputStream ois =
+             new ObjectInputStream(new FileInputStream(file))) {
+
+      List<Item> list = (List<Item>) ois.readObject();
+
+      for (Item item : list) {
+        if (item != null && item.getId() != null) {
+          items.put(item.getId(), item);
+        }
+      }
+
+    } catch (IOException | ClassNotFoundException e) {
+      System.out.println("❌ Error reading Item file: " + e.getMessage());
+    }
+
+    return items;
+  }
 }
