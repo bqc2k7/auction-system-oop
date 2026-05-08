@@ -12,6 +12,12 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+/**
+ * Lớp Stub triển khai AuctionService dành cho mục đích kiểm thử (testing).
+ * Lớp này sử dụng ConcurrentHashMap để lưu trữ các phiên đấu giá trên RAM,
+ * cho phép kiểm thử độc lập các logic nghiệp vụ của server và giao thức mạng
+ * mà không cần phải thiết lập database hay đọc/ghi file (I/O).
+ */
 public class InMemoryAuctionService implements AuctionService {
     private final Map<Long, Auction> store = new ConcurrentHashMap<>();
     private final List<AuctionObserver> observers = new CopyOnWriteArrayList<>();
@@ -27,7 +33,9 @@ public class InMemoryAuctionService implements AuctionService {
         Auction auction = store.get(auctionId);
         if (auction != null) {
             for (AuctionObserver observer : observers) {
-                observer.onBidPlaced(auctionId, userId, bidPrice);
+                if (observer.isWatching(auctionId)) {
+                    observer.onBidPlaced(auctionId, userId, bidPrice);
+                }
             }
         }
     }

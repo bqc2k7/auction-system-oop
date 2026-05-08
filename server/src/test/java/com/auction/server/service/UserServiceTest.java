@@ -54,7 +54,7 @@ public class UserServiceTest {
 
   @Test
   void testLoginSuccess() {
-    UserService userService = new UserServiceImpl();
+    UserService userService = new UserServiceImpl(new com.auction.server.repository.UserRepositoryImpl());
     String username = uniqueUsername();
 
     userService.register(new Bidder(username, PASSWORD, EMAIL, ADDRESS));
@@ -69,7 +69,7 @@ public class UserServiceTest {
 
   @Test
   void testLoginThrowsAuthenticationExceptionWhenPasswordWrong() {
-    UserService userService = new UserServiceImpl();
+    UserService userService = new UserServiceImpl(new com.auction.server.repository.UserRepositoryImpl());
     String username = uniqueUsername();
 
     userService.register(new Bidder(username, PASSWORD, EMAIL, ADDRESS));

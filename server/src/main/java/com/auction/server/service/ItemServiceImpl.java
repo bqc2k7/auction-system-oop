@@ -6,7 +6,6 @@ import com.auction.server.factory.ItemCreator;
 import com.auction.server.factory.VehicleCreator;
 import com.auction.model.Item;
 import com.auction.server.repository.ItemRepository;
-import com.auction.server.repository.ItemRepositoryImpl;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -20,12 +19,13 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ItemServiceImpl implements ItemService {
 
   // 1. Gọi Thủ kho ra làm việc
-  private final ItemRepository repo = new ItemRepositoryImpl();
+  private final ItemRepository repo;
 
   // 2. Lưu trữ trên RAM (Dùng cấu trúc an toàn đa luồng)
   private final Map<Long, Item> items;
 
-  public ItemServiceImpl() {
+  public ItemServiceImpl(ItemRepository repo) {
+    this.repo = repo;
     // Load dữ liệu từ CSV lên RAM ngay khi khởi động
     this.items = new ConcurrentHashMap<>(repo.load());
   }
