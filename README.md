@@ -1,1 +1,1 @@
-testss
+[![Java CI — Build, Test & Checkstyle](https://github.com/bqc2k7/auction-system-oop/actions/workflows/build.yml/badge.svg)](https://github.com/bqc2k7/auction-system-oop/actions/workflows/build.yml)
