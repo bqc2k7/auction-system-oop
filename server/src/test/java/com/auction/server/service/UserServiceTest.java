@@ -3,83 +3,80 @@ package com.auction.server.service;
 import com.auction.exception.AuthenticationException;
 import com.auction.model.Bidder;
 import com.auction.model.User;
-import com.auction.server.repository.UserRepositoryImpl;
-import com.auction.util.AppConstant;
-import org.junit.jupiter.api.AfterEach;
+import com.auction.server.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class UserServiceTest {
-
-  private static final Path USER_FILE = AppConstant.USER_FILE;
-  private static final Path BACKUP_FILE = Path.of(AppConstant.USER_FILE + ".test-backup");
   private static final String PASSWORD = "secret1";
   private static final String WRONG_PASSWORD = "wrongpw";
   private static final String EMAIL = "login-test@example.com";
   private static final String ADDRESS = "Ha Noi";
 
-  private boolean hadOriginalUserFile;
+  private static class FakeUserRepository implements UserRepository {
+    private final Map<Long, User> store = new HashMap<>();
 
-  @BeforeEach
-  void setUp() throws IOException {
-    Path parent = USER_FILE.getParent();
-    if (parent != null) {
-      Files.createDirectories(parent);
+    @Override
+    public Map<Long, User> load() {
+      return new HashMap<>(store);
     }
 
-    hadOriginalUserFile = Files.exists(USER_FILE);
-    if (hadOriginalUserFile) {
-      Files.copy(USER_FILE, BACKUP_FILE, StandardCopyOption.REPLACE_EXISTING);
-    } else {
-      Files.deleteIfExists(BACKUP_FILE);
+    @Override
+    public void save(Collection<User> users) {
+      // Giả lập save: lưu vào in-memory store, không ghi file
+      store.clear();
+      if (users != null) {
+        for (User user : users) {
+          store.put(user.getId(), user);
+        }
+      }
     }
   }
 
-  @AfterEach
-  void tearDown() throws IOException {
-    if (hadOriginalUserFile) {
-      Files.move(BACKUP_FILE, USER_FILE, StandardCopyOption.REPLACE_EXISTING);
-    } else {
-      Files.deleteIfExists(USER_FILE);
-      Files.deleteIfExists(BACKUP_FILE);
-    }
+  private FakeUserRepository fakeRepo;
+  private UserService userService;
+
+  @BeforeEach
+  void setUp() {
+    fakeRepo = new FakeUserRepository();
+    userService = new UserServiceImpl(fakeRepo);
   }
 
   @Test
   void testLoginSuccess() {
-    UserService userService = new UserServiceImpl(new UserRepositoryImpl());
     String username = uniqueUsername();
 
     userService.register(new Bidder(username, PASSWORD, EMAIL, ADDRESS));
 
     User loggedInUser = userService.login(username.toUpperCase(), PASSWORD);
 
-    assertEquals(username, loggedInUser.getUsername(),
-        "Login phải trả về đúng user đã đăng ký");
-    assertEquals("BIDDER", loggedInUser.getRole(),
-        "Login phải giữ đúng role của user");
+    assertEquals(username, loggedInUser.getUsername(), "Login phải trả về đúng user đã đăng ký");
+    assertEquals("BIDDER", loggedInUser.getRole(), "Login phải giữ đúng role của user");
   }
 
   @Test
   void testLoginThrowsAuthenticationExceptionWhenPasswordWrong() {
-    UserService userService = new UserServiceImpl(new UserRepositoryImpl());
     String username = uniqueUsername();
 
     userService.register(new Bidder(username, PASSWORD, EMAIL, ADDRESS));
 
-    assertThrows(AuthenticationException.class, () -> userService.login(username, WRONG_PASSWORD),
-        "Login với sai password phải ném AuthenticationException");
+    assertThrows(AuthenticationException.class, () -> userService.login(username, WRONG_PASSWORD), "Login với sai password phải ném AuthenticationException");
   }
 
   private String uniqueUsername() {
     return "user" + Long.toHexString(System.nanoTime());
+  }
+
+  @Test
+  void testLoginThrowsAuthenticationExceptionWhenUserNotFound() {
+    assertThrows(AuthenticationException.class,
+        () -> userService.login("ghost-user", PASSWORD));
   }
 }

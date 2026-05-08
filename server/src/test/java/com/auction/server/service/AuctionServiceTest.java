@@ -111,7 +111,7 @@ public class AuctionServiceTest {
     // AuctionServiceImpl kiểm tra status RUNNING → ném IllegalStateException
     // hoặc auction.addBid() ném AuctionClosedException.
     // Tuỳ implementation, ta kiểm tra bao quát cả hai:
-    Exception ex = assertThrows(Exception.class, () ->
+    Exception ex = assertThrows(AuctionClosedException.class, () ->
             auctionService.placeBid(ID, 99L, 500.0),
         "Phải báo lỗi khi phiên đấu giá không ở trạng thái RUNNING"
     );
