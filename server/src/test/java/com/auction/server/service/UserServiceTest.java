@@ -67,7 +67,9 @@ public class UserServiceTest {
 
     userService.register(new Bidder(username, PASSWORD, EMAIL, ADDRESS));
 
-    assertThrows(AuthenticationException.class, () -> userService.login(username, WRONG_PASSWORD), "Login với sai password phải ném AuthenticationException");
+    assertThrows(AuthenticationException.class,
+        () -> userService.login(username, WRONG_PASSWORD),
+        "Login với sai password phải ném AuthenticationException");
   }
 
   private String uniqueUsername() {
