@@ -1,5 +1,9 @@
 import com.auction.server.stub.InMemoryAuctionService;
 import com.auction.server.service.AuctionService;
+import com.auction.server.service.ItemService;
+import com.auction.server.service.ItemServiceImpl;
+import com.auction.server.service.UserService;
+import com.auction.server.service.UserServiceImpl;
 
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -15,9 +19,13 @@ public class AuctionServer {
     private final ExecutorService threadPool = Executors.newCachedThreadPool();
 
     private AuctionService auctionService;
+    private UserService userService;
+    private ItemService itemService;
 
     public AuctionServer(){
         this.auctionService = new InMemoryAuctionService();
+        this.userService = new UserServiceImpl();
+        this.itemService = new ItemServiceImpl();
 
         try {
             server = new ServerSocket(PORT);
@@ -33,7 +41,7 @@ public class AuctionServer {
     private void initConnection() throws IOException {
         Socket socket = server.accept();
         int id = clientIdCounter.incrementAndGet();
-        ConnectedClient client = new ConnectedClient(socket, id, auctionService);
+        ConnectedClient client = new ConnectedClient(socket, id, auctionService, userService, itemService);
         threadPool.submit(client::readMessages);
     }
 

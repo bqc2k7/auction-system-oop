@@ -51,7 +51,9 @@ public class AuctionServiceImpl implements AuctionService {
   private void notifyObservers(Long auctionId, Long bidderId, double newPrice) {
     for (AuctionObserver observer : observers) {
       try {
-        observer.onBidPlaced(auctionId, bidderId, newPrice);
+        if (observer.isWatching(auctionId)) {
+          observer.onBidPlaced(auctionId, bidderId, newPrice);
+        }
       } catch (Exception e) {
         System.out.println("[Cảnh báo] Lỗi khi gửi thông báo cho Observer: " + e.getMessage());
       }
