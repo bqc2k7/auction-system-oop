@@ -230,6 +230,12 @@ public class ConnectedClient implements AuctionObserver {
         }
 
         auctionService.placeBid(auctionId, userId, price);
+        try {
+            out.writeObject(new Response(true, "Bid placed successfully", null));
+            out.flush();
+        } catch (IOException e) {
+            System.err.println("Failed to send place bid response");
+        }
     }
 
     @Override
