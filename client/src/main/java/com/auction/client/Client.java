@@ -2,6 +2,7 @@ package com.auction.client;
 
 import com.auction.network.Request;
 import com.auction.network.Response;
+import com.auction.util.AppConstant;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -11,7 +12,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class Client {
-    private static final int SERVER_PORT = 3080;
+    private static final int SERVER_PORT = AppConstant.SERVER_PORT;
     private static final String SERVER_HOST = "localhost";
 
     private Socket socket;

@@ -6,7 +6,6 @@ import com.auction.server.factory.ItemCreator;
 import com.auction.server.factory.VehicleCreator;
 import com.auction.model.Item;
 import com.auction.server.repository.ItemRepository;
-import com.auction.server.repository.ItemRepositoryImpl;
 
 import java.util.ArrayList;
 import java.util.Collections;

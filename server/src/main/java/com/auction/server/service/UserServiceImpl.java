@@ -5,7 +5,6 @@ import com.auction.model.Admin;
 import com.auction.model.Bidder;
 import com.auction.model.User;
 import com.auction.server.repository.UserRepository; // ✅ Đổi import sang Interface
-import com.auction.server.repository.UserRepositoryImpl;
 import com.auction.util.AppConstant; // ✅ Import AppConstant
 
 import java.nio.charset.StandardCharsets;
