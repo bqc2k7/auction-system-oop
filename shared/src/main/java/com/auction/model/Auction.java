@@ -112,6 +112,10 @@ public class Auction implements Serializable {
     return endTime;
   }
 
+  public Bid getHighestBid() {return highestBid;}
+
+  public Long getWinnerId(){return winnerId;}
+
   public synchronized void setStatus(AuctionStatus status) {
     this.status = status;
   }
