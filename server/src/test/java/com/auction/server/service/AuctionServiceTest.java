@@ -15,6 +15,10 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -111,7 +115,7 @@ public class AuctionServiceTest {
     // AuctionServiceImpl kiểm tra status RUNNING → ném IllegalStateException
     // hoặc auction.addBid() ném AuctionClosedException.
     // Tuỳ implementation, ta kiểm tra bao quát cả hai:
-    Exception ex = assertThrows(Exception.class, () ->
+    Exception ex = assertThrows(AuctionClosedException.class, () ->
             auctionService.placeBid(ID, 99L, 500.0),
         "Phải báo lỗi khi phiên đấu giá không ở trạng thái RUNNING"
     );
@@ -195,5 +199,60 @@ public class AuctionServiceTest {
 
     assertEquals(AuctionStatus.FINISHED, closedAuction.getStatus(),
         "Auction RUNNING có bid phải chuyển sang FINISHED khi closeAuction");
+  }
+
+  @Test
+  void testCreateDuplicateAuctionThrowsException() {
+    LocalDateTime startTime = LocalDateTime.now().plusHours(1);
+    LocalDateTime endTime = LocalDateTime.now().plusHours(2);
+
+    // ID1 đã tồn tại trong setUp()
+    assertThrows(IllegalArgumentException.class, () ->
+            auctionService.createAuction(ID1, 999L, startTime, endTime),
+        "Tạo auction trùng ID phải ném IllegalArgumentException"
+    );
+  }
+
+  @Test
+  void testConcurrentBid() throws InterruptedException {
+    // Auction ID1 đang chạy, giá 1000.0
+    int threadCount = 2;
+    ExecutorService executor = Executors.newFixedThreadPool(threadCount);
+    CountDownLatch latch = new CountDownLatch(1);
+    CountDownLatch doneLatch = new CountDownLatch(threadCount);
+
+    // Thử đặt giá 1500.0 và 2000.0 cùng lúc
+    executor.submit(() -> {
+      try {
+        latch.await();
+        auctionService.placeBid(ID1, 101L, 1500.0);
+      } catch (Exception ignored) {
+      } finally {
+        doneLatch.countDown();
+      }
+    });
+
+    executor.submit(() -> {
+      try {
+        latch.await();
+        auctionService.placeBid(ID1, 102L, 2000.0);
+      } catch (Exception ignored) {
+      } finally {
+        doneLatch.countDown();
+      }
+    });
+
+    latch.countDown(); // Start both threads
+    boolean finished = doneLatch.await(5, TimeUnit.SECONDS);
+    executor.shutdown();
+
+    assertTrue(finished, "Các thread test phải hoàn thành trong 5 giây");
+
+    Auction auction = auctionService.getAuctionById(ID1);
+    // Có 1 bid ban đầu (1000.0) + 2 bid mới = 3 bids
+    assertEquals(3, auction.getBids().size(), "Số lượng bid phải là 3 sau khi 2 thread đặt giá thành công");
+
+    double maxPrice = auction.getBids().stream().mapToDouble(Bid::getAmount).max().orElse(0.0);
+    assertEquals(2000.0, maxPrice, 0.001, "Giá cao nhất phải là 2000.0");
   }
 }

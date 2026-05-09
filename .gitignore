@@ -43,3 +43,4 @@ buildNumber.properties
 # Ignore specific report files
 checkstyle-result.xml
 fix_report.md
+AI_INSTRUCTIONS.antigravityrules

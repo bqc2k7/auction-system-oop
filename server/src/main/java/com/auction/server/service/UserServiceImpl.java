@@ -5,13 +5,9 @@ import com.auction.model.Admin;
 import com.auction.model.Bidder;
 import com.auction.model.User;
 import com.auction.server.repository.UserRepository; // ✅ Đổi import sang Interface
-import com.auction.server.repository.UserRepositoryImpl;
 import com.auction.server.util.PasswordUtil;
 import com.auction.util.AppConstant; // ✅ Import AppConstant
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
