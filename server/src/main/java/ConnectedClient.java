@@ -97,7 +97,9 @@ public class ConnectedClient implements AuctionObserver {
                     handleWatchAuction(req.getData());
                     break;
                 default:
-                    System.out.println("Unhandled request type: " + req.getType());
+                    String message = "Unhandled request type: " + req.getType();
+                    System.out.println(message);
+                    sendErrorResponse(message);
                     break;
             }
         } catch (Exception e) {
