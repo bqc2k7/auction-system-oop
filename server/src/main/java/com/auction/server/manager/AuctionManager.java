@@ -76,7 +76,7 @@ public class AuctionManager {
       throw new IllegalArgumentException("Auction not found");
     }
 
-    auction.addBid(bid); //NO synchronized because AuctionService already does that
+    auction.addBid(bid); // Thread-safety delegated to Auction.addBid() which is synchronized.
   }
 
   // =========================

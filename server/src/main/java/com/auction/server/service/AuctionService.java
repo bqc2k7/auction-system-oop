@@ -22,4 +22,6 @@ public interface AuctionService {
   Auction getAuctionById(Long id); // READ (single item)
 
   void updateAuction(Long id, LocalDateTime start, LocalDateTime end);
+
+  void payAuction(Long auctionId, Long bidderId);
 }

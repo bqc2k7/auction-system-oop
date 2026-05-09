@@ -19,7 +19,7 @@ import java.util.Map;
 
 public class UserRepositoryImpl implements UserRepository {
 
-  private static final String FILE_PATH = AppConstant.USER_FILE;
+  private static final String FILE_PATH = AppConstant.USER_FILE.toString();
 
   // =========================
   // SAVE
