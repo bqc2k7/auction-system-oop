@@ -1,9 +1,10 @@
-import com.auction.server.stub.InMemoryAuctionService;
 import com.auction.server.service.AuctionService;
+import com.auction.server.service.AuctionServiceImpl;
 import com.auction.server.service.ItemService;
 import com.auction.server.service.ItemServiceImpl;
 import com.auction.server.service.UserService;
 import com.auction.server.service.UserServiceImpl;
+import com.auction.server.repository.AuctionRepositoryImpl;
 import com.auction.server.repository.ItemRepositoryImpl;
 import com.auction.server.repository.UserRepositoryImpl;
 import com.auction.util.AppConstant;
@@ -26,7 +27,7 @@ public class AuctionServer {
     private ItemService itemService;
 
     public AuctionServer(){
-        this.auctionService = new InMemoryAuctionService();
+        this.auctionService = new AuctionServiceImpl(new AuctionRepositoryImpl());
         this.userService = new UserServiceImpl(new UserRepositoryImpl());
         this.itemService = new ItemServiceImpl(new ItemRepositoryImpl());
 
