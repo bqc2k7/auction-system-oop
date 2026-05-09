@@ -110,6 +110,7 @@ public class AuctionServiceImpl implements AuctionService {
   // =========================
   // PAY
   // =========================
+  @Override
   public void payAuction(Long auctionId, Long bidderId) {
     Auction auction = manager.getAuction(auctionId);
 
@@ -167,9 +168,6 @@ public class AuctionServiceImpl implements AuctionService {
     Bid bid = new Bid(null, auctionId, userId, bidPrice, now);
 
     manager.placeBid(auctionId, bid);
-
-    // persist change
-    auctionRepository.save(manager.getAllAuctions());
 
     // Nếu lệnh trên chạy thành công không văng Exception
     System.out.println("[Thành công] User " + userId + " đặt giá " + bidPrice + " cho Auction " + auctionId);

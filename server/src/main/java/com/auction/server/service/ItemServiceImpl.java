@@ -20,13 +20,15 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ItemServiceImpl implements ItemService {
 
   // 1. Gọi Thủ kho ra làm việc
-  private final ItemRepository repo = new ItemRepositoryImpl();
+  private final ItemRepository repo;
 
   // 2. Lưu trữ trên RAM (Dùng cấu trúc an toàn đa luồng)
   private final Map<Long, Item> items;
 
-  public ItemServiceImpl() {
-    // Load dữ liệu từ CSV lên RAM ngay khi khởi động
+  public ItemServiceImpl(ItemRepository repo) {
+    this.repo = repo;
+
+    // Load dữ liệu từ file .dat lên RAM ngay khi khởi động
     this.items = new ConcurrentHashMap<>(repo.load());
   }
 
@@ -65,7 +67,7 @@ public class ItemServiceImpl implements ItemService {
     }
     Item newItem = creator.createItem();
 
-    // --- BƯỚC 4: LƯU VÀO RAM VÀ GHI XUỐNG FILE CSV ---
+    // --- BƯỚC 4: LƯU VÀO RAM VÀ GHI XUỐNG FILE .dat ---
     items.put(newId, newItem);
     repo.save(items.values());
 
@@ -81,13 +83,13 @@ public class ItemServiceImpl implements ItemService {
   }
 
   @Override
-  public List<Item> getAllItems() {
+  public synchronized List<Item> getAllItems() {
     // Trả về một bản copy để bảo vệ dữ liệu gốc trên RAM
     return new ArrayList<>(items.values());
   }
 
   @Override
-  public void deleteItem(Long id) {
+  public synchronized void deleteItem(Long id) {
     if (id == null) {
       throw new IllegalArgumentException("Id must not be null");
     }
@@ -97,10 +99,12 @@ public class ItemServiceImpl implements ItemService {
     if (removed == null) {
       throw new IllegalArgumentException("Item not found");
     }
+
+    repo.save(items.values());
   }
 
   @Override
-  public void updateItem(Long id, Item updatedItem) {
+  public synchronized void updateItem(Long id, Item updatedItem) {
     if (id == null || updatedItem == null) {
       throw new IllegalArgumentException("Id and item must not be null");
     }
