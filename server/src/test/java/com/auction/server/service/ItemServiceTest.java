@@ -1,0 +1,111 @@
+package com.auction.server.service;
+
+import com.auction.model.Art;
+import com.auction.model.Item;
+import com.auction.server.repository.ItemRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+public class ItemServiceTest {
+
+  private static class FakeItemRepository implements ItemRepository {
+    private final Map<Long, Item> store = new HashMap<>();
+
+    @Override
+    public Map<Long, Item> load() {
+      return new HashMap<>(store);
+    }
+
+    @Override
+    public void save(Collection<Item> items) {
+      store.clear();
+
+      if (items != null) {
+        for (Item item : items) {
+          store.put(item.getId(), item);
+        }
+      }
+    }
+  }
+
+  private FakeItemRepository fakeRepo;
+  private ItemService itemService;
+  private Item item;
+  private Item item1;
+
+  @BeforeEach
+  void setup() {
+    fakeRepo = new FakeItemRepository();
+    itemService = new ItemServiceImpl(fakeRepo);
+
+    item = itemService.addItem("Electronics", "Laptop", "Gaming laptop", 1000);
+    item1 = itemService.addItem("Art", "tranh", "sieu dep", 1000);
+  }
+
+  @Test
+  void testAddItemSuccess() {
+    assertNotNull(item.getId());
+    assertEquals("Laptop", item.getName());
+    assertEquals(1000, item.getStartingPrice());
+  }
+
+  @Test
+  void testGetItemByIdSuccess() {
+    Optional<Item> found = itemService.getItemById(item.getId());
+
+    assertTrue(found.isPresent());
+    assertEquals(item.getName(), found.get().getName());
+  }
+
+  @Test
+  void testGetItemByIdReturnsEmptyWhenNotFound() {
+    Optional<Item> found = itemService.getItemById(999L);
+
+    assertTrue(found.isEmpty());
+  }
+
+  @Test
+  void testGetAllItemsReturnsAllItems() {
+    List<Item> items = itemService.getAllItems();
+
+    assertEquals(2, items.size());
+  }
+
+  @Test
+  void testDeleteItemRemovesItem() {
+    itemService.deleteItem(item1.getId());
+    assertTrue(itemService.getItemById(item1.getId()).isEmpty());
+  }
+
+  @Test
+  void testUpdateItemSuccess() {
+    Item updated = new Art(item1.getId(), "Book", "Learn Java", 500);
+    itemService.updateItem(item1.getId(), updated);
+
+    Optional<Item> found = itemService.getItemById(item1.getId());
+
+    assertTrue(found.isPresent());
+    assertEquals("Book", found.get().getName());
+    assertEquals(500, found.get().getStartingPrice());
+  }
+
+  @Test
+  void testUpdateNonExistingItemThrowsException() {
+    Item updated = new Art(4L, "Book", "Learn Python", 500);
+
+    assertThrows(IllegalArgumentException.class,
+        () -> itemService.updateItem(999L, updated));
+  }
+}
+

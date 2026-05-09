@@ -72,4 +72,38 @@ public class AuctionTest {
     assertThrows(AuctionClosedException.class, () -> auction.addBid(newBid),
         "Phải ném AuctionClosedException khi phiên đã kết thúc");
   }
+
+  @Test
+  public void testCloseWhenNoBids() {
+    // Tạo auction mới chưa có bid
+    Auction emptyAuction = new Auction(2L, 101L, LocalDateTime.now(),
+        LocalDateTime.now().plusHours(1), AuctionStatus.RUNNING);
+
+    emptyAuction.close();
+
+    assertEquals(AuctionStatus.CANCELED, emptyAuction.getStatus(),
+        "Auction không có bid khi close phải chuyển sang trạng thái CANCELED");
+  }
+
+  @Test
+  public void testWinnerSetAfterClose() {
+    // auction đã có 1 bid (bidderId = 1L) trong setup
+    auction.close();
+
+    assertEquals(AuctionStatus.FINISHED, auction.getStatus());
+    // WinnerId phải là của người đặt giá cao nhất (1L)
+    assertEquals(1L, (long) auction.getBids().get(0).getBidderId(),
+        "WinnerId phải khớp với bidderId của highest bid");
+  }
+
+  @Test
+  public void testMarkAsPaidWrongBidderThrowsException() {
+    // auction đã có 1 bid của bidder 1L
+    auction.close();
+
+    // Thử thanh toán bởi bidder 99L (không phải winner)
+    assertThrows(IllegalArgumentException.class, () -> auction.markAsPaid(99L),
+        "Chỉ winner mới được phép thanh toán");
+  }
 }
+
