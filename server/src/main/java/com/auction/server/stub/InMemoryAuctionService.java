@@ -32,9 +32,7 @@ public class InMemoryAuctionService implements AuctionService {
         Auction auction = store.get(auctionId);
         if (auction != null) {
             for (AuctionObserver observer : observers) {
-                if (observer.isWatching(auctionId)) {
-                    observer.onBidPlaced(auctionId, userId, bidPrice);
-                }
+                observer.onBidPlaced(auctionId, userId, bidPrice);
             }
         }
     }

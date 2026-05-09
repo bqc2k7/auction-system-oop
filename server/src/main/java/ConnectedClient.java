@@ -239,6 +239,9 @@ public class ConnectedClient implements AuctionObserver {
 
     @Override
     public void onBidPlaced(Long auctionId, Long bidderId, double newPrice) {
+        if (!isWatching(auctionId)) {
+            return;
+        }
         try {
             Response response = new Response(true, "UPDATE", new Object[]{auctionId, bidderId, newPrice});
             out.writeObject(response);
