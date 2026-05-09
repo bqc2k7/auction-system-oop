@@ -23,7 +23,7 @@ public class ItemRepositoryImpl implements ItemRepository {
   // SAVE
   // =========================
   @Override
-  public void save(Collection<Item> items) {
+  public synchronized void save(Collection<Item> items) {
     File file = new File(FILE_PATH);
 
     File parent = file.getParentFile();

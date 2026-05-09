@@ -26,7 +26,7 @@ public class UserRepositoryImpl implements UserRepository {
   // SAVE
   // =========================
   @Override
-  public void save(Collection<User> users) {
+  public synchronized void save(Collection<User> users) {
     File file = new File(FILE_PATH);
 
     File parent = file.getParentFile();
