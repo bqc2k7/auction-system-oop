@@ -81,4 +81,15 @@ public class UserServiceTest {
     assertThrows(AuthenticationException.class,
         () -> userService.login("ghost-user", PASSWORD));
   }
+
+  @Test
+  void testRegisterDuplicateUsernameThrowsException() {
+    String username = "duplicateUser";
+    userService.register(new Bidder(username, PASSWORD, EMAIL, ADDRESS));
+
+    assertThrows(RuntimeException.class,
+        () -> userService.register(new Bidder(username, "newpass", "new@example.com", "Hanoi")),
+        "Đăng ký trùng username phải ném RuntimeException");
+  }
 }
+

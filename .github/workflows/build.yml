@@ -81,3 +81,14 @@ jobs:
           name: surefire-test-reports
           path: '**/target/surefire-reports/'
           retention-days: 7
+
+      # -------------------------------------------------------
+      # Bước 8: Upload báo cáo Checkstyle (luôn upload)
+      # -------------------------------------------------------
+      - name: 🔍 Upload Checkstyle report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkstyle-reports
+          path: '**/target/checkstyle-result.xml'
+          retention-days: 7
