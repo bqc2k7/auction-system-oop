@@ -44,6 +44,7 @@ public class ConnectedClient implements AuctionObserver {
         try {
             System.out.println("Client " + clientId + ": Client Connected");
             this.out = new ObjectOutputStream(clientSocket.getOutputStream());
+            this.out.flush(); // Send stream header immediately to prevent deadlock
             this.in = new ObjectInputStream(new BufferedInputStream(clientSocket.getInputStream()));
 
             this.auctionService.addObserver(this);

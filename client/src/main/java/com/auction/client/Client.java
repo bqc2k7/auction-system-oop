@@ -31,6 +31,7 @@ public class Client {
         try {
             socket = new Socket(SERVER_HOST, SERVER_PORT);
             out = new ObjectOutputStream(socket.getOutputStream());
+            out.flush(); // Send stream header immediately to prevent deadlock
             in = new ObjectInputStream(socket.getInputStream());
 
             System.out.println("=== CONNECTED TO AUCTION SERVER ===");
