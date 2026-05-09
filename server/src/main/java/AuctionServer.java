@@ -4,9 +4,6 @@ import com.auction.server.service.ItemService;
 import com.auction.server.service.ItemServiceImpl;
 import com.auction.server.service.UserService;
 import com.auction.server.service.UserServiceImpl;
-import com.auction.server.repository.ItemRepositoryImpl;
-import com.auction.server.repository.UserRepositoryImpl;
-import com.auction.util.AppConstant;
 
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -17,7 +14,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public class AuctionServer {
     private ServerSocket server;
-    public static final int PORT = AppConstant.SERVER_PORT;
+    public static final int PORT = 3080;
     private final AtomicInteger clientIdCounter = new AtomicInteger(0);
     private final ExecutorService threadPool = Executors.newCachedThreadPool();
 
@@ -27,8 +24,8 @@ public class AuctionServer {
 
     public AuctionServer(){
         this.auctionService = new InMemoryAuctionService();
-        this.userService = new UserServiceImpl(new UserRepositoryImpl());
-        this.itemService = new ItemServiceImpl(new ItemRepositoryImpl());
+        this.userService = new UserServiceImpl();
+        this.itemService = new ItemServiceImpl();
 
         try {
             server = new ServerSocket(PORT);

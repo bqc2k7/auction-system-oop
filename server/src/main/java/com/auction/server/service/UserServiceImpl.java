@@ -5,6 +5,7 @@ import com.auction.model.Admin;
 import com.auction.model.Bidder;
 import com.auction.model.User;
 import com.auction.server.repository.UserRepository; // ✅ Đổi import sang Interface
+import com.auction.server.repository.UserRepositoryImpl;
 import com.auction.util.AppConstant; // ✅ Import AppConstant
 
 import java.util.ArrayList;
@@ -18,10 +19,9 @@ public class UserServiceImpl implements UserService {
   private final Map<String, User> usernameIndex;
 
   // ✅ LỖI NGHIÊM TRỌNG ĐÃ SỬA: Phải khai báo bằng Interface (UserRepository), KHÔNG khai báo bằng Impl
-  private final UserRepository repo;
+  private final UserRepository repo = new UserRepositoryImpl();
 
-  public UserServiceImpl(UserRepository repo) {
-    this.repo = repo;
+  public UserServiceImpl() {
     users = new ConcurrentHashMap<>(repo.load());
     usernameIndex = new ConcurrentHashMap<>();
 

@@ -34,9 +34,6 @@ public final class AppConstant {
   public static final boolean AUCTION_ACTIVE = true;
   public static final boolean AUCTION_INACTIVE = false;
 
-  // ================= SERVER =================
-  public static final int SERVER_PORT = 3080;
-
   // ================= PRIVATE CONSTRUCTOR =================
   private AppConstant() {
     // tránh tạo object

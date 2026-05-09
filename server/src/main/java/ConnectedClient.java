@@ -62,7 +62,7 @@ public class ConnectedClient implements AuctionObserver {
                 }
             }
         } catch (IOException | ClassNotFoundException e) {
-            System.out.println("Client #" + clientId + " disconnected");
+            System.out.println("Client " + clientId + " Is Disconnected");
         } catch (Exception e) {
             System.err.println("Error processing message from Client " + clientId + ": " + e.getMessage());
         } finally {
