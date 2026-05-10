@@ -80,9 +80,20 @@ public class AuctionServer {
 
     private void initConnection() throws IOException {
         Socket socket = server.accept();
-        int id = clientIdCounter.incrementAndGet();
-        ConnectedClient client = new ConnectedClient(socket, id, auctionService, userService, itemService);
-        threadPool.submit(client::readMessages);
+        try {
+            int id = clientIdCounter.incrementAndGet();
+            ConnectedClient client = new ConnectedClient(socket, id, auctionService, userService, itemService);
+            threadPool.submit(client::readMessages);
+        } catch (Exception e) {
+            System.err.println("Failed to initialize client connection: " + e.getMessage());
+            if (socket != null && !socket.isClosed()) {
+                try {
+                    socket.close();
+                } catch (IOException ex) {
+                    System.err.println("Error closing socket: " + ex.getMessage());
+                }
+            }
+        }
     }
 
     public static void main(String[] args) throws IOException {
