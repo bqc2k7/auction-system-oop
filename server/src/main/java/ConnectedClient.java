@@ -4,6 +4,7 @@ import com.auction.model.User;
 import com.auction.network.Request;
 import com.auction.network.Response;
 import com.auction.network.dto.CreateAuctionRequest;
+import com.auction.network.dto.CreateItemRequest;
 import com.auction.network.dto.PlaceBidRequest;
 import com.auction.server.service.AuctionObserver;
 import com.auction.server.service.AuctionService;
@@ -22,7 +23,6 @@ public class ConnectedClient implements AuctionObserver {
     private static final int AUCTION_ID_INDEX = 0;
     private static final int USER_ID_INDEX = 1;
     private static final int PRICE_INDEX = 2;
-    private static final int CREATE_ITEM_PRICE_INDEX = 3;
     private static final int CREATE_AUCTION_END_TIME_INDEX = 3;
 
     private final Socket clientSocket;
@@ -198,12 +198,12 @@ public class ConnectedClient implements AuctionObserver {
 
     private void handleCreateItem(Object data) {
         requireRole("SELLER");
-        if (data instanceof Object[]) {
-            Object[] parts = (Object[]) data;
-            String type = (String) parts[0];
-            String name = (String) parts[1];
-            String description = (String) parts[2];
-            double startingPrice = ((Number) parts[CREATE_ITEM_PRICE_INDEX]).doubleValue();
+        if (data instanceof CreateItemRequest) {
+            CreateItemRequest request = (CreateItemRequest) data;
+            String type = request.getType();
+            String name = request.getName();
+            String description = request.getDescription();
+            double startingPrice = request.getStartingPrice();
 
             Item item = itemService.addItem(type, name, description, startingPrice);
             try {
