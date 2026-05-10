@@ -5,11 +5,9 @@ import com.auction.model.Admin;
 import com.auction.model.Bidder;
 import com.auction.model.User;
 import com.auction.server.repository.UserRepository; // ✅ Đổi import sang Interface
+import com.auction.server.util.PasswordUtil;
 import com.auction.util.AppConstant; // ✅ Import AppConstant
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
@@ -75,7 +73,7 @@ public class UserServiceImpl implements UserService {
     }
 
     // 5. Mã hóa và Lưu kho
-    user.setPassword(hashPassword(user.getPassword()));
+    user.setPassword(PasswordUtil.hashPassword(user.getPassword()));
     users.put(user.getId(), user);
     usernameIndex.put(user.getUsername().toLowerCase(), user);
     repo.save(new ArrayList<>(users.values()));
@@ -94,54 +92,12 @@ public class UserServiceImpl implements UserService {
       throw new AuthenticationException("Tài khoản không tồn tại trong hệ thống!");
     }
 
-    String hashed = hashPassword(password);
+    String hashed = PasswordUtil.hashPassword(password);
     if (!user.getPassword().equals(hashed)) {
       throw new AuthenticationException("Sai mật khẩu!");
     }
 
     return user; // Nếu vượt qua hết các chốt chặn thì trả về user
-  }
-
-  // SHA-256 tạo hash 256-bit ổn định và khó đảo ngược hơn
-// String.hashCode().
-//
-// Không dùng hashCode() cho password vì:
-// - collision dễ xảy ra
-// - output nhỏ (32-bit)
-// - không thiết kế cho cryptography
-//
-// Production nên dùng thuật toán password hashing chuyên dụng
-// như bcrypt, scrypt hoặc Argon2.
-  private String hashPassword(String password) {
-    try {
-      MessageDigest md =
-          MessageDigest.getInstance("SHA-256");
-
-      byte[] hashBytes =
-          md.digest(
-              password.getBytes(
-                  StandardCharsets.UTF_8
-              )
-          );
-
-      StringBuilder sb =
-          new StringBuilder();
-
-      for (byte b : hashBytes) {
-        sb.append(
-            String.format("%02x", b)
-        );
-      }
-
-      return sb.toString();
-
-    } catch (NoSuchAlgorithmException e) {
-
-      throw new RuntimeException(
-          "SHA-256 algorithm not found",
-          e
-      );
-    }
   }
 
   // =========================
