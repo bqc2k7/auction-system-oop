@@ -36,6 +36,7 @@ public class ConnectedClient implements AuctionObserver {
     private final Object writeLock = new Object();
 
     private volatile Long watchingAuctionId;
+    private User currentUser;
 
     public ConnectedClient(Socket clientSocket, int clientId, AuctionService auctionService,
                            UserService userService, ItemService itemService) {
@@ -61,6 +62,19 @@ public class ConnectedClient implements AuctionObserver {
         synchronized (writeLock) {
             out.writeObject(response);
             out.flush();
+        }
+    }
+
+    private boolean isAuthenticated() {
+        return currentUser != null;
+    }
+
+    private void requireRole(String role) {
+        if (!isAuthenticated()) {
+            throw new SecurityException("Authentication required");
+        }
+        if (!role.equals(currentUser.getRole())) {
+            throw new SecurityException("Unauthorized: Requires " + role + " role");
         }
     }
 
@@ -143,6 +157,7 @@ public class ConnectedClient implements AuctionObserver {
             String password = credentials[1];
 
             User user = userService.login(username, password);
+            this.currentUser = user;
 
             try {
                 Response response = new Response(true, "Login successful", user);
@@ -169,6 +184,7 @@ public class ConnectedClient implements AuctionObserver {
     }
 
     private void handleCreateItem(Object data) {
+        requireRole("SELLER");
         if (data instanceof Object[]) {
             Object[] parts = (Object[]) data;
             String type = (String) parts[0];
@@ -188,6 +204,7 @@ public class ConnectedClient implements AuctionObserver {
     }
 
     private void handleCreateAuction(Object data) {
+        requireRole("ADMIN");
         if (data instanceof CreateAuctionRequest) {
             CreateAuctionRequest request = (CreateAuctionRequest) data;
             Long id = request.getId();
@@ -229,6 +246,7 @@ public class ConnectedClient implements AuctionObserver {
     }
 
     private void handlePlaceBid(Object data) {
+        requireRole("BIDDER");
         Long auctionId;
         Long userId;
         double price;
@@ -236,7 +254,7 @@ public class ConnectedClient implements AuctionObserver {
         if (data instanceof PlaceBidRequest) {
             PlaceBidRequest request = (PlaceBidRequest) data;
             auctionId = request.getAuctionId();
-            userId = request.getUserId();
+            userId = currentUser.getId(); // Trust server session, not client
             price = request.getPrice();
         } else {
             throw new IllegalArgumentException("Invalid data type for PLACE_BID");
