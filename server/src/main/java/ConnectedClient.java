@@ -31,6 +31,8 @@ public class ConnectedClient implements AuctionObserver {
     private final UserService userService;
     private final ItemService itemService;
 
+    private final Object writeLock = new Object();
+
     private Long watchingAuctionId;
 
     public ConnectedClient(Socket clientSocket, int clientId, AuctionService auctionService,
@@ -50,6 +52,13 @@ public class ConnectedClient implements AuctionObserver {
             this.auctionService.addObserver(this);
         } catch (IOException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    private void sendResponse(Response response) throws IOException {
+        synchronized (writeLock) {
+            out.writeObject(response);
+            out.flush();
         }
     }
 
@@ -111,8 +120,7 @@ public class ConnectedClient implements AuctionObserver {
     private void sendErrorResponse(String message) {
         try {
             Response response = new Response(false, message, null);
-            out.writeObject(response);
-            out.flush();
+            sendResponse(response);
         } catch (IOException ioException) {
             System.err.println("Failed to send error response to Client " + clientId);
         }
@@ -128,8 +136,7 @@ public class ConnectedClient implements AuctionObserver {
 
             try {
                 Response response = new Response(true, "Login successful", user);
-                out.writeObject(response);
-                out.flush();
+                sendResponse(response);
             } catch (IOException e) {
                 System.err.println("Failed to send login response");
             }
@@ -142,8 +149,7 @@ public class ConnectedClient implements AuctionObserver {
         if (data instanceof User) {
             userService.register((User) data);
             try {
-                out.writeObject(new Response(true, "Register successful", null));
-                out.flush();
+                sendResponse(new Response(true, "Register successful", null));
             } catch (IOException e) {
                 System.err.println("Failed to send register response");
             }
@@ -162,8 +168,7 @@ public class ConnectedClient implements AuctionObserver {
 
             Item item = itemService.addItem(type, name, description, startingPrice);
             try {
-                out.writeObject(new Response(true, "Item created", item));
-                out.flush();
+                sendResponse(new Response(true, "Item created", item));
             } catch (IOException e) {
                 System.err.println("Failed to send create item response");
             }
@@ -182,8 +187,7 @@ public class ConnectedClient implements AuctionObserver {
 
             auctionService.createAuction(id, itemId, startTime, endTime);
             try {
-                out.writeObject(new Response(true, "Auction created", null));
-                out.flush();
+                sendResponse(new Response(true, "Auction created", null));
             } catch (IOException e) {
                 System.err.println("Failed to send create auction response");
             }
@@ -195,8 +199,7 @@ public class ConnectedClient implements AuctionObserver {
     private void handleGetAuctions() {
         Collection<Auction> auctions = auctionService.getAllAuctions();
         try {
-            out.writeObject(new Response(true, "Auctions retrieved", auctions));
-            out.flush();
+            sendResponse(new Response(true, "Auctions retrieved", auctions));
         } catch (IOException e) {
             System.err.println("Failed to send get auctions response");
         }
@@ -206,8 +209,7 @@ public class ConnectedClient implements AuctionObserver {
         if (data instanceof Long) {
             this.watchingAuctionId = (Long) data;
             try {
-                out.writeObject(new Response(true, "Now watching auction " + watchingAuctionId, null));
-                out.flush();
+                sendResponse(new Response(true, "Now watching auction " + watchingAuctionId, null));
             } catch (IOException e) {
                 System.err.println("Failed to send watch auction response");
             }
@@ -232,8 +234,7 @@ public class ConnectedClient implements AuctionObserver {
 
         auctionService.placeBid(auctionId, userId, price);
         try {
-            out.writeObject(new Response(true, "Bid placed successfully", null));
-            out.flush();
+            sendResponse(new Response(true, "Bid placed successfully", null));
         } catch (IOException e) {
             System.err.println("Failed to send place bid response");
         }
@@ -251,8 +252,7 @@ public class ConnectedClient implements AuctionObserver {
         }
         try {
             Response response = new Response(true, "UPDATE", new Object[]{auctionId, bidderId, newPrice});
-            out.writeObject(response);
-            out.flush();
+            sendResponse(response);
         } catch (IOException e) {
             System.err.println("Failed to notify Client " + clientId + ". Removing from observers.");
             auctionService.removeObserver(this);
