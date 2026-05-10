@@ -33,7 +33,7 @@ public class ConnectedClient implements AuctionObserver {
 
     private final Object writeLock = new Object();
 
-    private Long watchingAuctionId;
+    private volatile Long watchingAuctionId;
 
     public ConnectedClient(Socket clientSocket, int clientId, AuctionService auctionService,
                            UserService userService, ItemService itemService) {
