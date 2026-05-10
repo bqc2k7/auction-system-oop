@@ -93,9 +93,18 @@ public class DashboardController {
 
   private void hideAllPanels() {
     // setManaged(false) giúp JavaFX thu hồi không gian của component đó, tránh để lại khoảng trống
-    if (bidderPanel != null) { bidderPanel.setVisible(false); bidderPanel.setManaged(false); }
-    if (sellerPanel != null) { sellerPanel.setVisible(false); sellerPanel.setManaged(false); }
-    if (adminPanel != null) { adminPanel.setVisible(false); adminPanel.setManaged(false); }
+    if (bidderPanel != null) {
+      bidderPanel.setVisible(false);
+      bidderPanel.setManaged(false);
+    }
+    if (sellerPanel != null) {
+      sellerPanel.setVisible(false);
+      sellerPanel.setManaged(false);
+    }
+    if (adminPanel != null) {
+      adminPanel.setVisible(false);
+      adminPanel.setManaged(false);
+    }
   }
 
   // ---- CÁC HÀM XỬ LÝ SỰ KIỆN NÚT BẤM ----
