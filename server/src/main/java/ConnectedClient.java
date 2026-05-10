@@ -71,7 +71,10 @@ public class ConnectedClient implements AuctionObserver {
                 if (obj instanceof Request) {
                     Request req = (Request) obj;
                     processRequest(req);
+                } else {
+                    sendErrorResponse("Unsupported payload");
                 }
+
             }
         } catch (IOException | ClassNotFoundException e) {
             System.out.println("Client #" + clientId + " disconnected");
@@ -83,6 +86,11 @@ public class ConnectedClient implements AuctionObserver {
     }
 
     private void processRequest(Request req) {
+        if (req == null || req.getType() == null) {
+            sendErrorResponse("Invalid request type");
+            return;
+        }
+
         System.out.println("Client " + clientId + " sent: " + req.getType());
 
         try {
