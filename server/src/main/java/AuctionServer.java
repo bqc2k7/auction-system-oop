@@ -14,31 +14,67 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class AuctionServer {
-    private ServerSocket server;
     public static final int PORT = AppConstant.SERVER_PORT;
+    private static final int THREAD_POOL_SIZE = 50;
+    private static final int SHUTDOWN_TIMEOUT_SECONDS = 5;
+
+    private ServerSocket server;
     private final AtomicInteger clientIdCounter = new AtomicInteger(0);
-    private final ExecutorService threadPool = Executors.newCachedThreadPool();
+    private final ExecutorService threadPool = Executors.newFixedThreadPool(THREAD_POOL_SIZE);
 
     private AuctionService auctionService;
     private UserService userService;
     private ItemService itemService;
 
-    public AuctionServer(){
+    private volatile boolean running = false;
+
+    public AuctionServer() {
         this.auctionService = new AuctionServiceImpl(new AuctionRepositoryImpl());
         this.userService = new UserServiceImpl(new UserRepositoryImpl());
         this.itemService = new ItemServiceImpl(new ItemRepositoryImpl());
+    }
 
+    public void start() {
         try {
             server = new ServerSocket(PORT);
             System.out.println("Auction Server Is Ready At Port: " + PORT);
-            while (true) {
+            running = true;
+            while (running) {
                 initConnection();
             }
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            if (running) {
+                System.err.println("Server exception: " + e.getMessage());
+            } else {
+                System.out.println("Server socket closed.");
+            }
+        }
+    }
+
+    public void stop() {
+        running = false;
+        try {
+            if (server != null && !server.isClosed()) {
+                server.close();
+            }
+        } catch (IOException e) {
+            System.err.println("Error closing server socket: " + e.getMessage());
+        }
+
+        if (threadPool != null && !threadPool.isShutdown()) {
+            threadPool.shutdown();
+            try {
+                if (!threadPool.awaitTermination(SHUTDOWN_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                    threadPool.shutdownNow();
+                }
+            } catch (InterruptedException e) {
+                threadPool.shutdownNow();
+                Thread.currentThread().interrupt();
+            }
         }
     }
 
@@ -50,6 +86,8 @@ public class AuctionServer {
     }
 
     public static void main(String[] args) throws IOException {
-        new AuctionServer();
+        AuctionServer server = new AuctionServer();
+        Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
+        server.start();
     }
 }
