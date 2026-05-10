@@ -3,6 +3,8 @@ import com.auction.model.Item;
 import com.auction.model.User;
 import com.auction.network.Request;
 import com.auction.network.Response;
+import com.auction.network.dto.CreateAuctionRequest;
+import com.auction.network.dto.PlaceBidRequest;
 import com.auction.server.service.AuctionObserver;
 import com.auction.server.service.AuctionService;
 import com.auction.server.service.ItemService;
@@ -178,12 +180,12 @@ public class ConnectedClient implements AuctionObserver {
     }
 
     private void handleCreateAuction(Object data) {
-        if (data instanceof Object[]) {
-            Object[] parts = (Object[]) data;
-            Long id = ((Number) parts[0]).longValue();
-            Long itemId = ((Number) parts[1]).longValue();
-            LocalDateTime startTime = (LocalDateTime) parts[2];
-            LocalDateTime endTime = (LocalDateTime) parts[CREATE_AUCTION_END_TIME_INDEX];
+        if (data instanceof CreateAuctionRequest) {
+            CreateAuctionRequest request = (CreateAuctionRequest) data;
+            Long id = request.getId();
+            Long itemId = request.getItemId();
+            LocalDateTime startTime = request.getStartTime();
+            LocalDateTime endTime = request.getEndTime();
 
             auctionService.createAuction(id, itemId, startTime, endTime);
             try {
@@ -223,11 +225,11 @@ public class ConnectedClient implements AuctionObserver {
         Long userId;
         double price;
 
-        if (data instanceof Object[]) {
-            Object[] parts = (Object[]) data;
-            auctionId = ((Number) parts[AUCTION_ID_INDEX]).longValue();
-            userId = ((Number) parts[USER_ID_INDEX]).longValue();
-            price = ((Number) parts[PRICE_INDEX]).doubleValue();
+        if (data instanceof PlaceBidRequest) {
+            PlaceBidRequest request = (PlaceBidRequest) data;
+            auctionId = request.getAuctionId();
+            userId = request.getUserId();
+            price = request.getPrice();
         } else {
             throw new IllegalArgumentException("Invalid data type for PLACE_BID");
         }
