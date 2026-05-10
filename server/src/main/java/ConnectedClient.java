@@ -78,6 +78,19 @@ public class ConnectedClient implements AuctionObserver {
         }
     }
 
+    private void requireAnyRole(String... roles) {
+        if (!isAuthenticated()) {
+            throw new SecurityException("Authentication required");
+        }
+        String currentRole = currentUser.getRole();
+        for (String role : roles) {
+            if (role.equals(currentRole)) {
+                return; // Authorized
+            }
+        }
+        throw new SecurityException("Unauthorized: Insufficient permissions");
+    }
+
     public void readMessages() {
         try {
             while (true) {
@@ -204,7 +217,7 @@ public class ConnectedClient implements AuctionObserver {
     }
 
     private void handleCreateAuction(Object data) {
-        requireRole("ADMIN");
+        requireAnyRole("ADMIN", "SELLER");
         if (data instanceof CreateAuctionRequest) {
             CreateAuctionRequest request = (CreateAuctionRequest) data;
             Long id = request.getId();
