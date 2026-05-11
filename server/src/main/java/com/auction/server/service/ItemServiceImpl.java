@@ -1,5 +1,6 @@
 package com.auction.server.service;
 
+import com.auction.exception.ValidationException;
 import com.auction.server.factory.ArtCreator;
 import com.auction.server.factory.ElectronicsCreator;
 import com.auction.server.factory.ItemCreator;
@@ -34,13 +35,13 @@ public class ItemServiceImpl implements ItemService {
   public synchronized Item addItem(String type, String name, String description, double startingPrice) {
     // --- BƯỚC 1: KIỂM TRA ĐẦU VÀO (VALIDATION) ---
     if (name == null || name.isBlank()) {
-      throw new IllegalArgumentException("Tên sản phẩm không được để trống!"); // Thích thì ông thay bằng AppConstant
+      throw new ValidationException("Tên sản phẩm không được để trống!"); // Thích thì ông thay bằng AppConstant
     }
     if (startingPrice <= 0) {
-      throw new IllegalArgumentException("Giá khởi điểm phải lớn hơn 0!");
+      throw new ValidationException("Giá khởi điểm phải lớn hơn 0!");
     }
     if (type == null || type.isBlank()) {
-      throw new IllegalArgumentException("Phải phân loại sản phẩm (Art, Electronics, Vehicle)!");
+      throw new ValidationException("Phải phân loại sản phẩm (Art, Electronics, Vehicle)!");
     }
 
     // --- BƯỚC 2: XIN ID MỚI TỪ THỦ KHO ---
@@ -61,7 +62,7 @@ public class ItemServiceImpl implements ItemService {
         creator = new VehicleCreator(newId, name, description, startingPrice, 0, "");
         break;
       default:
-        throw new IllegalArgumentException("Loại sản phẩm không hợp lệ: " + type);
+        throw new ValidationException("Loại sản phẩm không hợp lệ: " + type);
     }
     Item newItem = creator.createItem();
 
@@ -89,13 +90,13 @@ public class ItemServiceImpl implements ItemService {
   @Override
   public synchronized void deleteItem(Long id) {
     if (id == null) {
-      throw new IllegalArgumentException("Id must not be null");
+      throw new ValidationException("Id must not be null");
     }
 
     Item removed = items.remove(id);
 
     if (removed == null) {
-      throw new IllegalArgumentException("Item not found");
+      throw new ValidationException("Item not found");
     }
 
     repo.save(items.values());
@@ -104,17 +105,17 @@ public class ItemServiceImpl implements ItemService {
   @Override
   public synchronized void updateItem(Long id, Item updatedItem) {
     if (id == null || updatedItem == null) {
-      throw new IllegalArgumentException("Id and item must not be null");
+      throw new ValidationException("Id and item must not be null");
     }
 
     if (!id.equals(updatedItem.getId())) {
-      throw new IllegalArgumentException("Item ID mismatch");
+      throw new ValidationException("Item ID mismatch");
     }
 
     Item old = items.replace(id, updatedItem);
 
     if (old == null) {
-      throw new IllegalArgumentException("Item not found");
+      throw new ValidationException("Item not found");
     }
 
     repo.save(items.values());

@@ -1,3 +1,4 @@
+import com.auction.exception.ValidationException;
 import com.auction.model.Auction;
 import com.auction.model.Item;
 import com.auction.model.User;
@@ -134,7 +135,7 @@ public class ConnectedClient implements AuctionObserver {
                 System.err.println("Failed to send login response");
             }
         } else {
-            throw new IllegalArgumentException("Invalid data type for LOGIN");
+            throw new ValidationException("Invalid data type for LOGIN");
         }
     }
 
@@ -148,7 +149,7 @@ public class ConnectedClient implements AuctionObserver {
                 System.err.println("Failed to send register response");
             }
         } else {
-            throw new IllegalArgumentException("Invalid data type for REGISTER");
+            throw new ValidationException("Invalid data type for REGISTER");
         }
     }
 
@@ -168,7 +169,7 @@ public class ConnectedClient implements AuctionObserver {
                 System.err.println("Failed to send create item response");
             }
         } else {
-            throw new IllegalArgumentException("Invalid data type for CREATE_ITEM");
+            throw new ValidationException("Invalid data type for CREATE_ITEM");
         }
     }
 
@@ -188,7 +189,7 @@ public class ConnectedClient implements AuctionObserver {
                 System.err.println("Failed to send create auction response");
             }
         } else {
-            throw new IllegalArgumentException("Invalid data type for CREATE_AUCTION");
+            throw new ValidationException("Invalid data type for CREATE_AUCTION");
         }
     }
 
@@ -212,7 +213,7 @@ public class ConnectedClient implements AuctionObserver {
                 System.err.println("Failed to send watch auction response");
             }
         } else {
-            throw new IllegalArgumentException("Invalid data type for WATCH_AUCTION");
+            throw new ValidationException("Invalid data type for WATCH_AUCTION");
         }
     }
 
@@ -227,7 +228,7 @@ public class ConnectedClient implements AuctionObserver {
             userId = ((Number) parts[USER_ID_INDEX]).longValue();
             price = ((Number) parts[PRICE_INDEX]).doubleValue();
         } else {
-            throw new IllegalArgumentException("Invalid data type for PLACE_BID");
+            throw new ValidationException("Invalid data type for PLACE_BID");
         }
 
         auctionService.placeBid(auctionId, userId, price);

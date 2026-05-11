@@ -1,6 +1,7 @@
 package com.auction.server.service;
 
 import com.auction.exception.AuthenticationException;
+import com.auction.exception.ValidationException;
 import com.auction.model.Bidder;
 import com.auction.model.User;
 import com.auction.server.repository.UserRepository;
@@ -87,9 +88,31 @@ public class UserServiceTest {
     String username = "duplicateUser";
     userService.register(new Bidder(username, PASSWORD, EMAIL, ADDRESS));
 
-    assertThrows(RuntimeException.class,
+    assertThrows(ValidationException.class,
         () -> userService.register(new Bidder(username, "newpass", "new@example.com", "Hanoi")),
-        "Đăng ký trùng username phải ném RuntimeException");
+        "Đăng ký trùng username phải ném ValidationException");
+  }
+  @Test
+  void testRegisterNullUserThrowsException() {
+    assertThrows(ValidationException.class, () -> userService.register(null));
+  }
+
+  @Test
+  void testRegisterEmptyUsernameThrowsException() {
+    assertThrows(ValidationException.class,
+        () -> userService.register(new Bidder("", PASSWORD, EMAIL, ADDRESS)));
+  }
+
+  @Test
+  void testRegisterInvalidEmailThrowsException() {
+    assertThrows(ValidationException.class,
+        () -> userService.register(new Bidder("user", PASSWORD, "invalid", ADDRESS)));
+  }
+
+  @Test
+  void testRegisterWeakPasswordThrowsException() {
+    assertThrows(ValidationException.class,
+        () -> userService.register(new Bidder("user2", "12", EMAIL, ADDRESS)));
   }
 }
 

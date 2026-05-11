@@ -2,6 +2,7 @@ package com.auction.model;
 
 import com.auction.exception.AuctionClosedException;
 import com.auction.exception.InvalidBidException;
+import com.auction.exception.ValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -102,7 +103,7 @@ public class AuctionTest {
     auction.close();
 
     // Thử thanh toán bởi bidder 99L (không phải winner)
-    assertThrows(IllegalArgumentException.class, () -> auction.markAsPaid(99L),
+    assertThrows(ValidationException.class, () -> auction.markAsPaid(99L),
         "Chỉ winner mới được phép thanh toán");
   }
 }
