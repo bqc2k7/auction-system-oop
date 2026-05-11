@@ -1,11 +1,17 @@
+import com.auction.model.Admin;
 import com.auction.model.Auction;
+import com.auction.model.Bidder;
 import com.auction.model.Item;
+import com.auction.model.Seller;
 import com.auction.model.User;
 import com.auction.network.Request;
 import com.auction.network.Response;
 import com.auction.network.dto.CreateAuctionRequest;
 import com.auction.network.dto.CreateItemRequest;
+import com.auction.network.dto.LoginRequest;
 import com.auction.network.dto.PlaceBidRequest;
+import com.auction.network.dto.RegisterRequest;
+import com.auction.network.dto.WatchAuctionRequest;
 import com.auction.server.service.AuctionObserver;
 import com.auction.server.service.AuctionService;
 import com.auction.server.service.ItemService;
@@ -20,11 +26,6 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 
 public class ConnectedClient implements AuctionObserver {
-    private static final int AUCTION_ID_INDEX = 0;
-    private static final int USER_ID_INDEX = 1;
-    private static final int PRICE_INDEX = 2;
-    private static final int CREATE_AUCTION_END_TIME_INDEX = 3;
-
     private final Socket clientSocket;
     private final ObjectInputStream in;
     private final ObjectOutputStream out;
@@ -164,10 +165,10 @@ public class ConnectedClient implements AuctionObserver {
     }
 
     private void handleLogin(Object data) {
-        if (data instanceof String[]) {
-            String[] credentials = (String[]) data;
-            String username = credentials[0];
-            String password = credentials[1];
+        if (data instanceof LoginRequest) {
+            LoginRequest request = (LoginRequest) data;
+            String username = request.getUsername();
+            String password = request.getPassword();
 
             User user = userService.login(username, password);
             this.currentUser = user;
@@ -184,8 +185,28 @@ public class ConnectedClient implements AuctionObserver {
     }
 
     private void handleRegister(Object data) {
-        if (data instanceof User) {
-            userService.register((User) data);
+        if (data instanceof RegisterRequest) {
+            RegisterRequest request = (RegisterRequest) data;
+            User newUser;
+
+            switch (request.getRole().toUpperCase()) {
+                case "BIDDER":
+                    newUser = new Bidder(request.getUsername(), request.getPassword(),
+                            request.getEmail(), request.getAddress());
+                    break;
+                case "SELLER":
+                    newUser = new Seller(request.getUsername(), request.getPassword(),
+                            request.getEmail(), request.getAddress());
+                    break;
+                case "ADMIN":
+                    newUser = new Admin(request.getUsername(), request.getPassword(),
+                            request.getEmail(), request.getAddress());
+                    break;
+                default:
+                    throw new IllegalArgumentException("Invalid role specified");
+            }
+
+            userService.register(newUser);
             try {
                 sendResponse(new Response(true, "Register successful", null));
             } catch (IOException e) {
@@ -246,8 +267,9 @@ public class ConnectedClient implements AuctionObserver {
     }
 
     private void handleWatchAuction(Object data) {
-        if (data instanceof Long) {
-            this.watchingAuctionId = (Long) data;
+        if (data instanceof WatchAuctionRequest) {
+            WatchAuctionRequest request = (WatchAuctionRequest) data;
+            this.watchingAuctionId = request.getAuctionId();
             try {
                 sendResponse(new Response(true, "Now watching auction " + watchingAuctionId, null));
             } catch (IOException e) {
