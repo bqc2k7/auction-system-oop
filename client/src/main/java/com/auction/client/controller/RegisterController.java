@@ -1,11 +1,21 @@
 package com.auction.client.controller;
 
+import com.auction.client.Client;
+import com.auction.client.MainApp;
+import com.auction.model.Bidder;
+import com.auction.model.Seller;
+import com.auction.model.User;
+import com.auction.network.Request;
+import com.auction.network.RequestType;
+import com.auction.network.Response;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
@@ -22,6 +32,8 @@ public class RegisterController {
   @FXML private PasswordField confirmPasswordField;
   @FXML private ComboBox<String> roleComboBox;
   @FXML private Label messageLabel;
+  @FXML private Button registerButton;
+  @FXML private Button backButton;
 
   @FXML
   public void initialize() {
@@ -46,18 +58,48 @@ public class RegisterController {
     } else if (!password.equals(confirmPassword)) {
       messageLabel.setTextFill(Color.RED);
       messageLabel.setText("Mật khẩu xác nhận không khớp!");
-    } else if (LoginController.userPasswords.containsKey(username)) {
-      messageLabel.setTextFill(Color.RED);
-      messageLabel.setText("Tên đăng nhập đã tồn tại!");
     } else {
-      // LƯU TẠM VÀO BỘ NHỚ (Fake Database để test)
-      // Sau này bạn thay đoạn này bằng: client.send(new Request(RequestType.REGISTER, ...))
-      LoginController.userPasswords.put(username, password);
-      LoginController.userRoles.put(username, role.toUpperCase());
+      Client client = MainApp.getGlobalClient();
+      if (client == null || !client.isConnected()) {
+        messageLabel.setTextFill(Color.RED);
+        messageLabel.setText("Lỗi kết nối! Server không khả dụng. Vui lòng khởi động Server trước.");
+        return;
+      }
 
-      messageLabel.setTextFill(Color.GREEN);
-      messageLabel.setText("Đăng ký thành công! Hãy ấn Quay lại để đăng nhập.");
-      System.out.println("Đã lưu tạm User: " + username + " | Role: " + role.toUpperCase());
+      // Disable button khi đang chờ response
+      registerButton.setDisable(true);
+      backButton.setDisable(true);
+      messageLabel.setTextFill(Color.BLACK);
+      messageLabel.setText("Đang đăng ký...");
+
+      // Gửi Request REGISTER đến Server
+      // Server expect: User object (Bidder hoặc Seller)
+      User newUser;
+      if ("SELLER".equalsIgnoreCase(role)) {
+        newUser = new Seller(username, password, username + "@auction.com", "Default Address");
+      } else {
+        newUser = new Bidder(username, password, username + "@auction.com", "Default Address");
+      }
+
+      client.sendRequestWithTimeout(
+        new Request(RequestType.REGISTER, newUser),
+        response -> {
+          Platform.runLater(() -> {
+            registerButton.setDisable(false);
+            backButton.setDisable(false);
+
+            if (response.isSuccess()) {
+              messageLabel.setTextFill(Color.GREEN);
+              messageLabel.setText("Đăng ký thành công! Hãy ấn Quay lại để đăng nhập.");
+              System.out.println("Đã đăng ký User: " + username + " | Role: " + role.toUpperCase());
+            } else {
+              messageLabel.setTextFill(Color.RED);
+              messageLabel.setText(response.getMessage());
+            }
+          });
+        },
+        10 // Timeout 10 giây
+      );
     }
   }
 

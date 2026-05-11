@@ -54,7 +54,7 @@
                      </font>
                   </Label>
                   <Region HBox.hgrow="ALWAYS" />
-                  <TextField fx:id="searchField" prefWidth="250.0" promptText="Tìm kiếm sản phẩm..." />
+                  <TextField fx:id="searchField" onAction="#handleSearch" prefWidth="250.0" promptText="Tìm kiếm sản phẩm..." />
                   <ComboBox fx:id="statusFilterComboBox" prefWidth="150.0" promptText="Trạng thái" />
                   <Button mnemonicParsing="false" text="Tìm kiếm" />
                </children>
@@ -90,7 +90,7 @@
    </center>
 
    <right>
-      <ScrollPane prefWidth="320.0" fitToWidth="true">
+      <ScrollPane fitToWidth="true" prefWidth="320.0">
          <content>
             <VBox spacing="15.0">
                <padding>
@@ -144,7 +144,7 @@
                         <HBox spacing="10.0">
                            <children>
                               <TextField fx:id="bidAmountField" prefHeight="35.0" promptText="Nhập số tiền..." HBox.hgrow="ALWAYS" />
-                              <Button mnemonicParsing="false" onAction="#handlePlaceBid" prefHeight="35.0" style="-fx-background-color: #add8e6; -fx-cursor: hand;" text="Đặt giá" />
+                              <Button fx:id="bidButton" mnemonicParsing="false" onAction="#handlePlaceBid" prefHeight="35.0" style="-fx-background-color: #add8e6; -fx-cursor: hand;" text="Đặt giá" />
                            </children>
                         </HBox>
                      </children>
