@@ -5,8 +5,6 @@ import com.auction.client.MainApp;
 import com.auction.network.Request;
 import com.auction.network.RequestType;
 import com.auction.network.Response;
-import com.auction.model.Bidder;
-import com.auction.model.Seller;
 import com.auction.model.User;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
@@ -25,90 +23,97 @@ import java.io.IOException;
 
 public class LoginController {
 
-  @FXML private TextField usernameField;
-  @FXML private PasswordField passwordField;
-  @FXML private Label messageLabel;
-  @FXML private Button loginButton;
-  @FXML private Button registerButton;
+    public static final int TIMEOUT_SECONDS = 10;
+    @FXML
+    private TextField usernameField;
+    @FXML
+    private PasswordField passwordField;
+    @FXML
+    private Label messageLabel;
+    @FXML
+    private Button loginButton;
+    @FXML
+    private Button registerButton;
 
-  @FXML
-  private void handleLogin(ActionEvent event) {
-    String username = usernameField.getText();
-    String password = passwordField.getText();
+    @FXML
+    private void handleLogin(ActionEvent event) {
+        String username = usernameField.getText();
+        String password = passwordField.getText();
 
-    if (username.isEmpty() || password.isEmpty()) {
-      messageLabel.setText("Vui lòng nhập đầy đủ tài khoản và mật khẩu!");
-      return;
+        if (username.isEmpty() || password.isEmpty()) {
+            messageLabel.setText("Vui lòng nhập đầy đủ tài khoản và mật khẩu!");
+            return;
+        }
+
+        Client client = MainApp.getGlobalClient();
+        if (client == null || !client.isConnected()) {
+            messageLabel.setText("Lỗi kết nối! Server không khả dụng. Vui lòng khởi động Server trước.");
+            return;
+        }
+
+        // Disable button khi đang chờ response
+        loginButton.setDisable(true);
+        registerButton.setDisable(true);
+        messageLabel.setText("Đang kết nối...");
+
+        // Gửi Request LOGIN đến Server với callback riêng
+        // Server expect: String[] {username, password}
+        String[] loginData = {username, password};
+
+        client.sendRequestWithTimeout(
+                new Request(RequestType.LOGIN, loginData),
+                response -> {
+                    Platform.runLater(() -> {
+                        loginButton.setDisable(false);
+                        registerButton.setDisable(false);
+                        handleLoginResponse(response, username, event);
+                    });
+                },
+                TIMEOUT_SECONDS // Timeout 10 giây
+        );
     }
 
-    Client client = MainApp.getGlobalClient();
-    if (client == null || !client.isConnected()) {
-      messageLabel.setText("Lỗi kết nối! Server không khả dụng. Vui lòng khởi động Server trước.");
-      return;
+    private void handleLoginResponse(Response response, String username, ActionEvent event) {
+        if (response.isSuccess()) {
+            // Đăng nhập thành công - lấy role từ User object
+            User loggedInUser = (User) response.getData();
+            String role = loggedInUser.getRole();
+
+            try {
+                FXMLLoader loader = new FXMLLoader(
+                        getClass().getResource("/com/auction/client/view/dashboard-view.fxml"));
+                Parent root = loader.load();
+
+                DashboardController dashboardController = loader.getController();
+                dashboardController.setupUserContext(username, role);
+
+                Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+                stage.setScene(new Scene(root));
+                stage.setTitle("Auction System - Dashboard");
+                stage.show();
+
+            } catch (IOException e) {
+                messageLabel.setText("Không thể tải màn hình Dashboard!");
+                e.printStackTrace();
+            }
+        } else {
+            messageLabel.setText(response.getMessage());
+        }
     }
 
-    // Disable button khi đang chờ response
-    loginButton.setDisable(true);
-    registerButton.setDisable(true);
-    messageLabel.setText("Đang kết nối...");
+    @FXML
+    private void handleGoToRegister(ActionEvent event) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/auction/client/view/register-view.fxml"));
+            Parent root = loader.load();
 
-    // Gửi Request LOGIN đến Server với callback riêng
-    // Server expect: String[] {username, password}
-    String[] loginData = {username, password};
-
-    client.sendRequestWithTimeout(
-      new Request(RequestType.LOGIN, loginData),
-      response -> {
-        Platform.runLater(() -> {
-          loginButton.setDisable(false);
-          registerButton.setDisable(false);
-          handleLoginResponse(response, username, event);
-        });
-      },
-      10 // Timeout 10 giây
-    );
-  }
-
-  private void handleLoginResponse(Response response, String username, ActionEvent event) {
-    if (response.isSuccess()) {
-      // Đăng nhập thành công - lấy role từ User object
-      User loggedInUser = (User) response.getData();
-      String role = loggedInUser.getRole();
-
-      try {
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/auction/client/view/dashboard-view.fxml"));
-        Parent root = loader.load();
-
-        DashboardController dashboardController = loader.getController();
-        dashboardController.setupUserContext(username, role);
-
-        Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        stage.setScene(new Scene(root));
-        stage.setTitle("Auction System - Dashboard");
-        stage.show();
-
-      } catch (IOException e) {
-        messageLabel.setText("Không thể tải màn hình Dashboard!");
-        e.printStackTrace();
-      }
-    } else {
-      messageLabel.setText(response.getMessage());
+            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+            stage.setScene(new Scene(root));
+            stage.setTitle("Auction System - Đăng ký");
+            stage.show();
+        } catch (IOException e) {
+            messageLabel.setText("Không thể tải màn hình đăng ký!");
+            e.printStackTrace();
+        }
     }
-  }
-
-  @FXML
-  private void handleGoToRegister(ActionEvent event) {
-    try {
-      FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/auction/client/view/register-view.fxml"));
-      Parent root = loader.load();
-
-      Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-      stage.setScene(new Scene(root));
-      stage.setTitle("Auction System - Đăng ký");
-      stage.show();
-    } catch (IOException e) {
-      messageLabel.setText("Không thể tải màn hình đăng ký!");
-      e.printStackTrace();
-    }
-  }
 }

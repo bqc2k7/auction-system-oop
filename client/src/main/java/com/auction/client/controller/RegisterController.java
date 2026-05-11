@@ -7,7 +7,6 @@ import com.auction.model.Seller;
 import com.auction.model.User;
 import com.auction.network.Request;
 import com.auction.network.RequestType;
-import com.auction.network.Response;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -27,6 +26,7 @@ import java.io.IOException;
 
 public class RegisterController {
 
+  public static final int TIMEOUT_SECONDS = 10;
   @FXML private TextField usernameField;
   @FXML private PasswordField passwordField;
   @FXML private PasswordField confirmPasswordField;
@@ -98,7 +98,7 @@ public class RegisterController {
             }
           });
         },
-        10 // Timeout 10 giây
+              TIMEOUT_SECONDS // Timeout 10 giây
       );
     }
   }

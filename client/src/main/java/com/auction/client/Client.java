@@ -97,7 +97,9 @@ public class Client {
             // Nếu callback vẫn còn trong queue sau timeout, nghĩa là chưa nhận response
             if (callbackQueue.contains(callback)) {
                 // Tạo response timeout
-                Response timeoutResponse = new Response(false, "Timeout: Server không phản hồi trong " + timeoutSeconds + " giây", null);
+                Response timeoutResponse = new Response(
+                        false,
+                        "Timeout: Server không phản hồi trong " + timeoutSeconds + " giây", null);
                 handleResponse(timeoutResponse);
             }
         }, timeoutSeconds, TimeUnit.SECONDS);

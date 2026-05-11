@@ -26,6 +26,7 @@ import java.util.Map;
 
 public class DashboardController {
 
+  public static final int TIMEOUT_SECONDS = 10;
   // Header Controls
   @FXML private Label userInfoLabel;
   @FXML private Label userRoleLabel;
@@ -236,7 +237,7 @@ public class DashboardController {
             }
           });
         },
-        10 // Timeout 10 giây
+              TIMEOUT_SECONDS // Timeout 10 giây
       );
 
     } catch (NumberFormatException e) {
@@ -297,7 +298,7 @@ public class DashboardController {
           }
         });
       },
-      10 // Timeout 10 giây
+            TIMEOUT_SECONDS // Timeout 10 giây
     );
   }
 }
