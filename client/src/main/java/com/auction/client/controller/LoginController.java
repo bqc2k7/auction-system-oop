@@ -6,6 +6,7 @@ import com.auction.network.Request;
 import com.auction.network.RequestType;
 import com.auction.network.Response;
 import com.auction.model.User;
+import com.auction.network.dto.LoginRequest;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -57,11 +58,10 @@ public class LoginController {
         messageLabel.setText("Đang kết nối...");
 
         // Gửi Request LOGIN đến Server với callback riêng
-        // Server expect: String[] {username, password}
-        String[] loginData = {username, password};
+        LoginRequest loginRequest = new LoginRequest(username, password);
 
         client.sendRequestWithTimeout(
-                new Request(RequestType.LOGIN, loginData),
+                new Request(RequestType.LOGIN, loginRequest),
                 response -> {
                     Platform.runLater(() -> {
                         loginButton.setDisable(false);

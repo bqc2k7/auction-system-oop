@@ -2,11 +2,9 @@ package com.auction.client.controller;
 
 import com.auction.client.Client;
 import com.auction.client.MainApp;
-import com.auction.model.Bidder;
-import com.auction.model.Seller;
-import com.auction.model.User;
 import com.auction.network.Request;
 import com.auction.network.RequestType;
+import com.auction.network.dto.RegisterRequest;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -73,16 +71,11 @@ public class RegisterController {
       messageLabel.setText("Đang đăng ký...");
 
       // Gửi Request REGISTER đến Server
-      // Server expect: User object (Bidder hoặc Seller)
-      User newUser;
-      if ("SELLER".equalsIgnoreCase(role)) {
-        newUser = new Seller(username, password, username + "@auction.com", "Default Address");
-      } else {
-        newUser = new Bidder(username, password, username + "@auction.com", "Default Address");
-      }
+      RegisterRequest registerRequest = new RegisterRequest(
+          username, password, username + "@auction.com", "Default Address", role.toUpperCase());
 
       client.sendRequestWithTimeout(
-        new Request(RequestType.REGISTER, newUser),
+        new Request(RequestType.REGISTER, registerRequest),
         response -> {
           Platform.runLater(() -> {
             registerButton.setDisable(false);

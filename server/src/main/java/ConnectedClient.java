@@ -141,6 +141,9 @@ public class ConnectedClient implements AuctionObserver {
                 case GET_AUCTIONS:
                     handleGetAuctions();
                     break;
+                case GET_ITEMS:
+                    handleGetItems();
+                    break;
                 case WATCH_AUCTION:
                     handleWatchAuction(req.getData());
                     break;
@@ -263,6 +266,16 @@ public class ConnectedClient implements AuctionObserver {
             sendResponse(new Response(true, "Auctions retrieved", auctions));
         } catch (IOException e) {
             System.err.println("Failed to send get auctions response");
+        }
+    }
+
+    private void handleGetItems() {
+        // Implement the logic to handle getting items
+        Collection<Item> items = itemService.getAllItems();
+        try {
+            sendResponse(new Response(true, "Items retrieved", items));
+        } catch (IOException e) {
+            System.err.println("Failed to send get items response");
         }
     }
 
