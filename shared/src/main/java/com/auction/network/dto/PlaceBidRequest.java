@@ -6,12 +6,10 @@ public class PlaceBidRequest implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private final Long auctionId;
-    private final Long userId;
     private final double price;
 
-    public PlaceBidRequest(Long auctionId, Long userId, double price) {
+    public PlaceBidRequest(Long auctionId, double price) {
         this.auctionId = auctionId;
-        this.userId = userId;
         this.price = price;
     }
 
@@ -19,9 +17,7 @@ public class PlaceBidRequest implements Serializable {
         return auctionId;
     }
 
-    public Long getUserId() {
-        return userId;
-    }
+
 
     public double getPrice() {
         return price;

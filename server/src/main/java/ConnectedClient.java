@@ -137,7 +137,8 @@ public class ConnectedClient implements AuctionObserver {
                 sendErrorResponse(message);
             }
         } catch (Exception e) {
-            sendErrorResponse(e.getMessage());
+            String errorMsg = e.getMessage();
+            sendErrorResponse(errorMsg != null ? errorMsg : "Unknown error occurred: " + e.getClass().getSimpleName());
         }
     }
 
@@ -168,7 +169,12 @@ public class ConnectedClient implements AuctionObserver {
     private void handleRegister(RegisterRequest request) {
         User newUser;
 
-        switch (request.getRole().toUpperCase()) {
+        String role = request.getRole();
+        if (role == null) {
+            throw new IllegalArgumentException("Role cannot be null");
+        }
+
+        switch (role.trim().toUpperCase()) {
             case "BIDDER":
                 newUser = new Bidder(request.getUsername(), request.getPassword(),
                         request.getEmail(), request.getAddress());
