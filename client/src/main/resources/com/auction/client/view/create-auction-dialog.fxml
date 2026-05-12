@@ -41,7 +41,7 @@
             <ComboBox fx:id="itemComboBox" prefHeight="30.0" GridPane.columnIndex="1" />
 
             <Label text="Giá Khởi Điểm:" GridPane.rowIndex="1" />
-            <TextField fx:id="startPriceField" prefHeight="30.0" promptText="Giá khởi điểm (VNĐ)" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+            <Label fx:id="startPriceLabel" text="Chọn sản phẩm để xem giá" prefHeight="30.0" GridPane.columnIndex="1" GridPane.rowIndex="1" />
 
             <Label text="Bước Nhảy Min:" GridPane.rowIndex="2" />
             <TextField fx:id="minStepField" prefHeight="30.0" promptText="Bước nhảy tối thiểu (VNĐ)" GridPane.columnIndex="1" GridPane.rowIndex="2" />

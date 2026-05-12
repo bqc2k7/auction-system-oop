@@ -30,7 +30,7 @@ public class CreateAuctionDialogController {
   private static final int MIN_HOUR_OF_DAY = 0;
 
   @FXML private ComboBox<String> itemComboBox;
-  @FXML private TextField startPriceField;
+  @FXML private Label startPriceLabel;
   @FXML private TextField minStepField;
   @FXML private Spinner<Integer> durationSpinner;
   @FXML private Spinner<Integer> startHourSpinner;
@@ -97,6 +97,12 @@ public class CreateAuctionDialogController {
               }
               itemComboBox.setValue(itemComboBox.getItems().get(0));
               availableItems = items;
+
+              // Thêm listener để khi chọn item, hiển thị giá khởi điểm
+              itemComboBox.setOnAction(e -> updateStartPriceDisplay());
+
+              // Hiển thị giá cho item đầu tiên
+              updateStartPriceDisplay();
             } else {
               errorLabel.setText("Không có sản phẩm nào có sẵn!");
             }
@@ -109,10 +115,31 @@ public class CreateAuctionDialogController {
     );
   }
 
+  private void updateStartPriceDisplay() {
+    String selectedItem = itemComboBox.getValue();
+    if (selectedItem == null || availableItems == null) {
+      startPriceLabel.setText("Chọn sản phẩm để xem giá");
+      return;
+    }
+
+    String itemIdStr = selectedItem.split(" - ")[0];
+    try {
+      Long itemId = Long.parseLong(itemIdStr);
+      for (Item item : availableItems) {
+        if (item.getId().equals(itemId)) {
+          startPriceLabel.setText(String.format("%.0f VNĐ", item.getStartingPrice()));
+          return;
+        }
+      }
+    } catch (NumberFormatException e) {
+      startPriceLabel.setText("Lỗi tải giá");
+    }
+  }
+
   @FXML
   private void handleSubmit(ActionEvent event) {
     String selectedItem = itemComboBox.getValue();
-    String startPriceStr = startPriceField.getText().trim();
+    String startPriceStr = startPriceLabel.getText().trim();
     String minStepStr = minStepField.getText().trim();
 
     if (selectedItem == null || selectedItem.isEmpty()) {
@@ -147,16 +174,12 @@ public class CreateAuctionDialogController {
       String itemIdStr = selectedItem.split(" - ")[0];
       Long itemId = Long.parseLong(itemIdStr);
 
-      // Server expect: Object[] {id, itemId, startTime, endTime}
-      // Generate ID (0 hoặc -1 để server tự sinh)
-      Long auctionId = System.currentTimeMillis(); // Sử dụng timestamp để đảm bảo unique
-
       // Calculate times
-      java.time.LocalDateTime startTime = java.time.LocalDateTime.now();
+      java.time.LocalDateTime startTime = java.time.LocalDateTime.now().minusSeconds(1);
       java.time.LocalDateTime endTime = startTime.plusMinutes(duration);
 
       // Tạo CreateAuctionRequest DTO
-      CreateAuctionRequest createAuctionRequest = new CreateAuctionRequest(auctionId, itemId, startTime, endTime);
+      CreateAuctionRequest createAuctionRequest = new CreateAuctionRequest(itemId, startTime, endTime);
 
       // Gửi request CREATE_AUCTION
       client.sendRequestWithTimeout(
@@ -191,6 +214,9 @@ public class CreateAuctionDialogController {
     stage.close();
   }
 }
+
+
+
 
 
 

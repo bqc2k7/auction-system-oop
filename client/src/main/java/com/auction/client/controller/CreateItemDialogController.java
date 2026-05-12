@@ -21,6 +21,7 @@ public class CreateItemDialogController {
   public static final int TIMEOUT_SECONDS = 10;
   @FXML private TextField itemNameField;
   @FXML private ComboBox<String> categoryComboBox;
+  @FXML private TextField priceField;
   @FXML private TextArea descriptionArea;
   @FXML private Label errorLabel;
 
@@ -47,21 +48,32 @@ public class CreateItemDialogController {
     String name = itemNameField.getText().trim();
     String category = categoryComboBox.getValue();
     String description = descriptionArea.getText().trim();
+    String priceStr = priceField.getText().trim();
 
     // Validate
     if (name.isEmpty()) {
       errorLabel.setText("Vui lòng nhập tên sản phẩm!");
       return;
     }
+    if (priceStr.isEmpty()) {
+      errorLabel.setText("Vui lòng nhập giá khởi điểm!");
+      return;
+    }
 
     try {
+      double price = Double.parseDouble(priceStr);
+      if (price <= 0) {
+        errorLabel.setText("Giá khởi điểm phải lớn hơn 0!");
+        return;
+      }
+
       if (client == null || !client.isConnected()) {
         errorLabel.setText("Lỗi kết nối Server!");
         return;
       }
 
       // Tạo CreateItemRequest DTO
-      CreateItemRequest createItemRequest = new CreateItemRequest(category, name, description, 0);
+      CreateItemRequest createItemRequest = new CreateItemRequest(category, name, description, price);
 
       // Gửi request CREATE_ITEM
       client.sendRequestWithTimeout(
