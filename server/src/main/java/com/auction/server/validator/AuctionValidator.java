@@ -1,6 +1,7 @@
 package com.auction.server.validator;
 
 import com.auction.exception.AuctionClosedException;
+import com.auction.exception.ValidationException;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
 
@@ -21,13 +22,13 @@ public final class AuctionValidator {
                                              LocalDateTime endTime) {
 
         if (id == null) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Auction id cannot be null"
             );
         }
 
         if (itemId == null) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Item id cannot be null"
             );
         }
@@ -44,7 +45,7 @@ public final class AuctionValidator {
                                              LocalDateTime end) {
 
         if (auction == null) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Auction not found"
             );
         }
@@ -67,19 +68,19 @@ public final class AuctionValidator {
                                         double bidPrice) {
 
         if (auctionId == null) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Auction id cannot be null"
             );
         }
 
         if (userId == null) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "User id cannot be null"
             );
         }
 
         if (bidPrice <= 0) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Bid price must be greater than 0"
             );
         }
@@ -93,7 +94,7 @@ public final class AuctionValidator {
                                              Long auctionId) {
 
         if (auction == null) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Auction not found: " + auctionId
             );
         }
@@ -102,7 +103,7 @@ public final class AuctionValidator {
     public static void validateId(Long id) {
 
         if (id == null) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Id cannot be null"
             );
         }
@@ -116,7 +117,7 @@ public final class AuctionValidator {
                                             LocalDateTime end) {
 
         if (start == null || end == null) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Start/end time cannot be null"
             );
         }
@@ -124,19 +125,19 @@ public final class AuctionValidator {
         LocalDateTime now = LocalDateTime.now();
 
         if (start.isBefore(now)) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Start time must be in the future"
             );
         }
 
         if (end.isBefore(now)) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "End time must be in the future"
             );
         }
 
         if (start.isAfter(end)) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Start time must be before end time"
             );
         }

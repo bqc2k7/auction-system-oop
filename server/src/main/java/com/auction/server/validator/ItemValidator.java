@@ -1,5 +1,6 @@
 package com.auction.server.validator;
 
+import com.auction.exception.ValidationException;
 import com.auction.model.Item;
 
 public final class ItemValidator {
@@ -17,7 +18,7 @@ public final class ItemValidator {
         validateStartingPrice(startingPrice);
 
         if (description == null) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Description must not be null"
             );
         }
@@ -26,19 +27,19 @@ public final class ItemValidator {
     public static void validateUpdate(Long id, Item item) {
 
         if (id == null) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Id must not be null"
             );
         }
 
         if (item == null) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Item must not be null"
             );
         }
 
         if (!id.equals(item.getId())) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Item ID mismatch"
             );
         }
@@ -49,7 +50,7 @@ public final class ItemValidator {
 
     public static void validateDelete(Long id) {
         if (id == null) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Id must not be null"
             );
         }
@@ -58,7 +59,7 @@ public final class ItemValidator {
     public static void validateType(String type) {
 
         if (type == null || type.isBlank()) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Phải phân loại sản phẩm!"
             );
         }
@@ -70,7 +71,7 @@ public final class ItemValidator {
                 break;
 
             default:
-                throw new IllegalArgumentException(
+                throw new ValidationException(
                     "Loại sản phẩm không hợp lệ: " + type
                 );
         }
@@ -79,7 +80,7 @@ public final class ItemValidator {
     public static void validateName(String name) {
 
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Tên sản phẩm không được để trống!"
             );
         }
@@ -88,7 +89,7 @@ public final class ItemValidator {
     public static void validateStartingPrice(double price) {
 
         if (price <= 0) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                 "Giá khởi điểm phải lớn hơn 0!"
             );
         }

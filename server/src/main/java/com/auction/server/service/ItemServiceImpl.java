@@ -15,8 +15,6 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import com.auction.server.validator.ItemValidator;
 
-// import com.auction.util.AppConstant;
-
 public class ItemServiceImpl implements ItemService {
 
   // 1. Gọi Thủ kho ra làm việc

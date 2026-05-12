@@ -1,7 +1,5 @@
 package com.auction.server.service;
 
-import com.auction.exception.AuctionClosedException;
-import com.auction.exception.ValidationException;
 import com.auction.server.manager.AuctionManager;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
