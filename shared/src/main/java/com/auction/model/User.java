@@ -1,5 +1,6 @@
 package com.auction.model;
 
+import com.auction.exception.ValidationException;
 import java.io.Serializable;
 import java.util.Objects;
 
@@ -30,7 +31,7 @@ public abstract class User implements Serializable {
   // Copy constructor
   public User(User other) {
     if (other == null) {
-      throw new IllegalArgumentException("User null");
+      throw new ValidationException("User null");
     }
     this.id = other.id;
     this.username = other.username;

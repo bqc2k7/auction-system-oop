@@ -1,5 +1,6 @@
 package com.auction.server.service;
 
+import com.auction.exception.ValidationException;
 import com.auction.model.Art;
 import com.auction.model.Item;
 import com.auction.server.repository.ItemRepository;
@@ -104,8 +105,22 @@ public class ItemServiceTest {
   void testUpdateNonExistingItemThrowsException() {
     Item updated = new Art(4L, "Book", "Learn Python", 500);
 
-    assertThrows(IllegalArgumentException.class,
+    assertThrows(ValidationException.class,
         () -> itemService.updateItem(999L, updated));
+  }
+  @Test
+  void testAddItemEmptyNameThrowsException() {
+    assertThrows(ValidationException.class, () -> itemService.addItem("Art", "", "desc", 100));
+  }
+
+  @Test
+  void testAddItemInvalidPriceThrowsException() {
+    assertThrows(ValidationException.class, () -> itemService.addItem("Art", "name", "desc", 0));
+  }
+
+  @Test
+  void testAddItemInvalidTypeThrowsException() {
+    assertThrows(ValidationException.class, () -> itemService.addItem("InvalidType", "name", "desc", 100));
   }
 }
 

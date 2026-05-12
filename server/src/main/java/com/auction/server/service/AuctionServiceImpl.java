@@ -1,6 +1,7 @@
 package com.auction.server.service;
 
 import com.auction.exception.AuctionClosedException;
+import com.auction.exception.ValidationException;
 import com.auction.server.manager.AuctionManager;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
@@ -66,19 +67,19 @@ public class AuctionServiceImpl implements AuctionService {
   public void createAuction(Long id, Long itemId, LocalDateTime startTime,
                             LocalDateTime endTime) {
     if (id == null || endTime == null || startTime == null) {
-      throw new IllegalArgumentException("Invalid Input");
+      throw new ValidationException("Invalid Input");
     }
 
     if (endTime.isBefore(LocalDateTime.now())) {
-      throw new IllegalArgumentException("End time must be in the future");
+      throw new ValidationException("End time must be in the future");
     }
 
     if (startTime.isBefore(LocalDateTime.now())) {
-      throw new IllegalArgumentException("Start time must be in the future");
+      throw new ValidationException("Start time must be in the future");
     }
 
     if (startTime.isAfter(endTime)) {
-      throw new IllegalArgumentException("Start time must be before end time");
+      throw new ValidationException("Start time must be before end time");
     }
 
     // Scheduled auctions should not be bid-able before startTime.
@@ -98,7 +99,7 @@ public class AuctionServiceImpl implements AuctionService {
     Auction auction = manager.getAuction(auctionId);
 
     if (auction == null) {
-      throw new IllegalArgumentException("Auction not found: " + auctionId);
+      throw new ValidationException("Auction not found: " + auctionId);
     }
 
     auction.close(); //Auction handles everything safely
@@ -113,7 +114,7 @@ public class AuctionServiceImpl implements AuctionService {
     Auction auction = manager.getAuction(auctionId);
 
     if (auction == null) {
-      throw new IllegalArgumentException("Auction not found: " + auctionId);
+      throw new ValidationException("Auction not found: " + auctionId);
     }
 
     auction.markAsPaid(bidderId);
@@ -158,7 +159,7 @@ public class AuctionServiceImpl implements AuctionService {
     Auction auction = manager.getAuction(auctionId);
 
     if (auction == null) {
-      throw new IllegalArgumentException("Auction not found");
+      throw new ValidationException("Auction not found");
     }
 
     LocalDateTime now = LocalDateTime.now();
@@ -183,13 +184,13 @@ public class AuctionServiceImpl implements AuctionService {
   @Override
   public Auction getAuctionById(Long id) {
     if (id == null) {
-      throw new IllegalArgumentException("id cannot be null");
+      throw new ValidationException("id cannot be null");
     }
 
     Auction auction = manager.getAuction(id);
 
     if (auction == null) {
-      throw new IllegalArgumentException("Auction not found");
+      throw new ValidationException("Auction not found");
     }
 
     return new Auction(auction); // defensive copy
@@ -202,13 +203,13 @@ public class AuctionServiceImpl implements AuctionService {
   @Override
   public void updateAuction(Long id, LocalDateTime start, LocalDateTime end) {
     if (id == null) {
-      throw new IllegalArgumentException("id cannot be null");
+      throw new ValidationException("id cannot be null");
     }
 
     Auction auction = manager.getAuction(id);
 
     if (auction == null) {
-      throw new IllegalArgumentException("Auction not found");
+      throw new ValidationException("Auction not found");
     }
 
     synchronized (auction) {
@@ -219,11 +220,11 @@ public class AuctionServiceImpl implements AuctionService {
       }
 
       if (start == null || end == null) {
-        throw new IllegalArgumentException("Start/end cannot be null");
+        throw new ValidationException("Start/end cannot be null");
       }
 
       if (end.isBefore(start)) {
-        throw new IllegalArgumentException("End time must be after start time");
+        throw new ValidationException("End time must be after start time");
       }
 
       auction.setStartTime(start);
