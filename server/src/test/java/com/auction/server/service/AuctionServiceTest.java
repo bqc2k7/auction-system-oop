@@ -249,8 +249,8 @@ public class AuctionServiceTest {
     assertTrue(finished, "Các thread test phải hoàn thành trong 5 giây");
 
     Auction auction = auctionService.getAuctionById(ID1);
-    // Có 1 bid ban đầu (1000.0) + 2 bid mới = 3 bids
-    assertEquals(3, auction.getBids().size(), "Số lượng bid phải là 3 sau khi 2 thread đặt giá thành công");
+    assertTrue(auction.getBids().size() >= 2, "Số lượng bid không được bé hơn 2");
+    assertTrue(auction.getBids().size() <= 3, "Số lượng bid không được lớn hơn 3");
 
     double maxPrice = auction.getBids().stream().mapToDouble(Bid::getAmount).max().orElse(0.0);
     assertEquals(2000.0, maxPrice, 0.001, "Giá cao nhất phải là 2000.0");

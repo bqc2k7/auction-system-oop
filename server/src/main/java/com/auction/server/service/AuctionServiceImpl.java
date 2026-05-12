@@ -170,7 +170,7 @@ public class AuctionServiceImpl implements AuctionService {
     // Nếu lệnh trên chạy thành công không văng Exception
     System.out.println("[Thành công] User " + userId + " đặt giá " + bidPrice + " cho Auction " + auctionId);
 
-    // BUG FIX: Phải save lại xuống cơ sở dữ liệu (CSV) sau khi quản lý in-memory đã thêm xong
+    // BUG FIX: Phải save lại xuống cơ sở dữ liệu sau khi quản lý in-memory đã thêm xong
     auctionRepository.save(manager.getAllAuctions());
 
     notifyObservers(auctionId, userId, bidPrice);

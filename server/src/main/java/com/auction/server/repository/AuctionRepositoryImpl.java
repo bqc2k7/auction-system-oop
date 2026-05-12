@@ -22,7 +22,7 @@ public class AuctionRepositoryImpl implements AuctionRepository {
   // SAVE
   // =========================
   @Override
-  public void save(Collection<Auction> auctions) {
+  public synchronized void save(Collection<Auction> auctions) {
     File file = new File(FILE_PATH);
 
     File parent = file.getParentFile();
