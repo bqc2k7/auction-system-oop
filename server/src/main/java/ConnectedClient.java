@@ -17,6 +17,7 @@ import com.auction.server.service.AuctionObserver;
 import com.auction.server.service.AuctionService;
 import com.auction.server.service.ItemService;
 import com.auction.server.service.UserService;
+import com.auction.exception.ValidationException;
 
 import java.io.BufferedInputStream;
 import java.io.IOException;
@@ -136,6 +137,9 @@ public class ConnectedClient implements AuctionObserver {
                 System.out.println(message);
                 sendErrorResponse(message);
             }
+        } catch (ValidationException e) {
+            String errorMsg = e.getMessage();
+            sendErrorResponse("Validation Error: " + (errorMsg != null ? errorMsg : ""));
         } catch (Exception e) {
             String errorMsg = e.getMessage();
             sendErrorResponse(errorMsg != null ? errorMsg : "Unknown error occurred: " + e.getClass().getSimpleName());
@@ -171,7 +175,7 @@ public class ConnectedClient implements AuctionObserver {
 
         String role = request.getRole();
         if (role == null) {
-            throw new IllegalArgumentException("Role cannot be null");
+            throw new ValidationException("Role cannot be null");
         }
 
         switch (role.trim().toUpperCase()) {
@@ -188,7 +192,7 @@ public class ConnectedClient implements AuctionObserver {
                         request.getEmail(), request.getAddress());
                 break;
             default:
-                throw new IllegalArgumentException("Invalid role specified");
+                throw new ValidationException("Invalid role specified");
         }
 
         userService.register(newUser);
