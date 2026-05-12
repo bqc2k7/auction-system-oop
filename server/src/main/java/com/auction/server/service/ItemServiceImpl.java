@@ -1,5 +1,6 @@
 package com.auction.server.service;
 
+import com.auction.exception.ValidationException;
 import com.auction.server.factory.ArtCreator;
 import com.auction.server.factory.ElectronicsCreator;
 import com.auction.server.factory.ItemCreator;
@@ -54,7 +55,7 @@ public class ItemServiceImpl implements ItemService {
         creator = new VehicleCreator(newId, name, description, startingPrice, 0, "");
         break;
       default:
-        throw new IllegalArgumentException("Loại sản phẩm không hợp lệ: " + type);
+        throw new ValidationException("Loại sản phẩm không hợp lệ: " + type);
     }
     Item newItem = creator.createItem();
 
@@ -86,7 +87,7 @@ public class ItemServiceImpl implements ItemService {
     Item removed = items.remove(id);
 
     if (removed == null) {
-      throw new IllegalArgumentException("Item not found");
+      throw new ValidationException("Item not found");
     }
 
     repo.save(items.values());
@@ -99,7 +100,7 @@ public class ItemServiceImpl implements ItemService {
     Item old = items.replace(id, updatedItem);
 
     if (old == null) {
-      throw new IllegalArgumentException("Item not found");
+      throw new ValidationException("Item not found");
     }
 
     repo.save(items.values());

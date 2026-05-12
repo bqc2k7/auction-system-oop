@@ -1,5 +1,6 @@
 package com.auction.server.manager;
 
+import com.auction.exception.ValidationException;
 import com.auction.model.Auction;
 import com.auction.model.Bid;
 
@@ -35,12 +36,12 @@ public class AuctionManager {
 
   public void addAuction(Auction auction) {
     if (auction == null || auction.getId() == null) {
-      throw new IllegalArgumentException("Invalid auction");
+      throw new ValidationException("Invalid auction");
     }
 
     Auction existing = activeAuctions.putIfAbsent(auction.getId(), auction);
     if (existing != null) {
-      throw new IllegalArgumentException("Auction already exists");
+      throw new ValidationException("Auction already exists");
     }
   }
 
@@ -67,13 +68,13 @@ public class AuctionManager {
 
   public void placeBid(Long auctionId, Bid bid) {
     if (auctionId == null || bid == null || bid.getAuctionId() == null || !auctionId.equals(bid.getAuctionId())) {
-      throw new IllegalArgumentException("Dữ liệu Bid không hợp lệ");
+      throw new ValidationException("Dữ liệu Bid không hợp lệ");
     }
 
     Auction auction = activeAuctions.get(auctionId);
 
     if (auction == null) {
-      throw new IllegalArgumentException("Auction not found");
+      throw new ValidationException("Auction not found");
     }
 
     auction.addBid(bid); // Thread-safety delegated to Auction.addBid() which is synchronized.

@@ -2,6 +2,7 @@ package com.auction.model;
 
 import com.auction.exception.AuctionClosedException;
 import com.auction.exception.InvalidBidException;
+import com.auction.exception.ValidationException;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -39,7 +40,7 @@ public class Auction implements Serializable {
 
   public Auction(Auction other) {
     if (other == null) {
-      throw new IllegalArgumentException("Auction null");
+      throw new ValidationException("Auction null");
     }
     synchronized (other) {
       this.highestBid = other.highestBid;
@@ -58,7 +59,7 @@ public class Auction implements Serializable {
 
   public synchronized void addBid(Bid bid) {
     if (bid == null) {
-      throw new IllegalArgumentException("Bid cannot be null");
+      throw new ValidationException("Bid cannot be null");
     }
 
     LocalDateTime now = LocalDateTime.now();
@@ -182,7 +183,7 @@ public class Auction implements Serializable {
     }
 
     if (!winnerId.equals(bidderId)) {
-      throw new IllegalArgumentException("Only the winner can pay");
+      throw new ValidationException("Only the winner can pay");
     }
 
     status = AuctionStatus.PAID;

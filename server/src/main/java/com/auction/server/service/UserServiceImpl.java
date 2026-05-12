@@ -1,6 +1,7 @@
 package com.auction.server.service;
 
 import com.auction.exception.AuthenticationException;
+import com.auction.exception.ValidationException;
 import com.auction.model.Admin;
 import com.auction.model.Bidder;
 import com.auction.model.User;
@@ -40,7 +41,7 @@ public class UserServiceImpl implements UserService {
 
     // 2. Chặn trùng Username
     if (usernameIndex.containsKey(user.getUsername().toLowerCase())) {
-      throw new RuntimeException("Username đã tồn tại");
+      throw new ValidationException("Username đã tồn tại");
     }
 
     // 3. XIN THỦ KHO CẤP SỐ ID MỚI (CHỐT HẠ LÀ Ở ĐÂY)
@@ -50,7 +51,7 @@ public class UserServiceImpl implements UserService {
 
     // 4. Kiểm tra an toàn lần cuối xem có đụng hàng ID không
     if (users.containsKey(user.getId())) {
-      throw new RuntimeException("Hệ thống lỗi cấp phát ID trùng lặp!");
+      throw new ValidationException("Hệ thống lỗi cấp phát ID trùng lặp!");
     }
 
     // 5. Mã hóa và Lưu kho
@@ -84,13 +85,13 @@ public class UserServiceImpl implements UserService {
   @Override
   public void deleteUser(Long id) {
     if (id == null) {
-      throw new IllegalArgumentException("Id cannot be null");
+      throw new ValidationException("Id cannot be null");
     }
 
     User removed = users.remove(id);
 
     if (removed == null) {
-      throw new IllegalArgumentException("User not found");
+      throw new ValidationException("User not found");
     }
     repo.save(new ArrayList<>(users.values()));
   }
@@ -106,7 +107,7 @@ public class UserServiceImpl implements UserService {
 
     users.compute(id, (key, old) -> {
       if (old == null) {
-        throw new IllegalArgumentException("User not found");
+        throw new ValidationException("User not found");
       }
 
       switch (old.getRole()) {
