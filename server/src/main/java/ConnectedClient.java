@@ -165,96 +165,76 @@ public class ConnectedClient implements AuctionObserver {
         }
     }
 
-    private void handleLogin(Object data) {
-        if (data instanceof LoginRequest) {
-            LoginRequest request = (LoginRequest) data;
-            String username = request.getUsername();
-            String password = request.getPassword();
+    private void handleLogin(LoginRequest request) {
+        String username = request.getUsername();
+        String password = request.getPassword();
 
-            User user = userService.login(username, password);
-            this.currentUser = user;
+        User user = userService.login(username, password);
+        this.currentUser = user;
 
-            try {
-                Response response = new Response(true, "Login successful", user);
-                sendResponse(response);
-            } catch (IOException e) {
-                System.err.println("Failed to send login response");
-            }
-        } else {
-            throw new IllegalArgumentException("Invalid data type for LOGIN");
+        try {
+            Response response = new Response(true, "Login successful", user);
+            sendResponse(response);
+        } catch (IOException e) {
+            System.err.println("Failed to send login response");
         }
     }
 
-    private void handleRegister(Object data) {
-        if (data instanceof RegisterRequest) {
-            RegisterRequest request = (RegisterRequest) data;
-            User newUser;
+    private void handleRegister(RegisterRequest request) {
+        User newUser;
 
-            switch (request.getRole().toUpperCase()) {
-                case "BIDDER":
-                    newUser = new Bidder(request.getUsername(), request.getPassword(),
-                            request.getEmail(), request.getAddress());
-                    break;
-                case "SELLER":
-                    newUser = new Seller(request.getUsername(), request.getPassword(),
-                            request.getEmail(), request.getAddress());
-                    break;
-                case "ADMIN":
-                    newUser = new Admin(request.getUsername(), request.getPassword(),
-                            request.getEmail(), request.getAddress());
-                    break;
-                default:
-                    throw new IllegalArgumentException("Invalid role specified");
-            }
+        switch (request.getRole().toUpperCase()) {
+            case "BIDDER":
+                newUser = new Bidder(request.getUsername(), request.getPassword(),
+                        request.getEmail(), request.getAddress());
+                break;
+            case "SELLER":
+                newUser = new Seller(request.getUsername(), request.getPassword(),
+                        request.getEmail(), request.getAddress());
+                break;
+            case "ADMIN":
+                newUser = new Admin(request.getUsername(), request.getPassword(),
+                        request.getEmail(), request.getAddress());
+                break;
+            default:
+                throw new IllegalArgumentException("Invalid role specified");
+        }
 
-            userService.register(newUser);
-            try {
-                sendResponse(new Response(true, "Register successful", null));
-            } catch (IOException e) {
-                System.err.println("Failed to send register response");
-            }
-        } else {
-            throw new IllegalArgumentException("Invalid data type for REGISTER");
+        userService.register(newUser);
+        try {
+            sendResponse(new Response(true, "Register successful", null));
+        } catch (IOException e) {
+            System.err.println("Failed to send register response");
         }
     }
 
-    private void handleCreateItem(Object data) {
+    private void handleCreateItem(CreateItemRequest request) {
         requireRole("SELLER");
-        if (data instanceof CreateItemRequest) {
-            CreateItemRequest request = (CreateItemRequest) data;
-            String type = request.getType();
-            String name = request.getName();
-            String description = request.getDescription();
-            double startingPrice = request.getStartingPrice();
+        String type = request.getType();
+        String name = request.getName();
+        String description = request.getDescription();
+        double startingPrice = request.getStartingPrice();
 
-            Item item = itemService.addItem(type, name, description, startingPrice);
-            try {
-                sendResponse(new Response(true, "Item created", item));
-            } catch (IOException e) {
-                System.err.println("Failed to send create item response");
-            }
-        } else {
-            throw new IllegalArgumentException("Invalid data type for CREATE_ITEM");
+        Item item = itemService.addItem(type, name, description, startingPrice);
+        try {
+            sendResponse(new Response(true, "Item created", item));
+        } catch (IOException e) {
+            System.err.println("Failed to send create item response");
         }
     }
 
-    private void handleCreateAuction(Object data) {
+    private void handleCreateAuction(CreateAuctionRequest request) {
         requireAnyRole("ADMIN", "SELLER");
-        if (data instanceof CreateAuctionRequest) {
-            CreateAuctionRequest request = (CreateAuctionRequest) data;
-            Long id = request.getId();
-            Long itemId = request.getItemId();
-            LocalDateTime startTime = request.getStartTime();
-            LocalDateTime endTime = request.getEndTime();
+        Long id = request.getId();
+        Long itemId = request.getItemId();
+        LocalDateTime startTime = request.getStartTime();
+        LocalDateTime endTime = request.getEndTime();
 
-            auctionService.createAuction(id, itemId, startTime, endTime);
-            try {
-                sendResponse(new Response(true, "Auction created", null));
-            } catch (IOException e) {
-                System.err.println("Failed to send create auction response");
-            }
-        } else {
-            throw new IllegalArgumentException("Invalid data type for CREATE_AUCTION");
+        auctionService.createAuction(id, itemId, startTime, endTime);
+        try {
+            sendResponse(new Response(true, "Auction created", null));
+        } catch (IOException e) {
+            System.err.println("Failed to send create auction response");
         }
     }
 
@@ -267,34 +247,20 @@ public class ConnectedClient implements AuctionObserver {
         }
     }
 
-    private void handleWatchAuction(Object data) {
-        if (data instanceof WatchAuctionRequest) {
-            WatchAuctionRequest request = (WatchAuctionRequest) data;
-            this.watchingAuctionId = request.getAuctionId();
-            try {
-                sendResponse(new Response(true, "Now watching auction " + watchingAuctionId, null));
-            } catch (IOException e) {
-                System.err.println("Failed to send watch auction response");
-            }
-        } else {
-            throw new IllegalArgumentException("Invalid data type for WATCH_AUCTION");
+    private void handleWatchAuction(WatchAuctionRequest request) {
+        this.watchingAuctionId = request.getAuctionId();
+        try {
+            sendResponse(new Response(true, "Now watching auction " + watchingAuctionId, null));
+        } catch (IOException e) {
+            System.err.println("Failed to send watch auction response");
         }
     }
 
-    private void handlePlaceBid(Object data) {
+    private void handlePlaceBid(PlaceBidRequest request) {
         requireRole("BIDDER");
-        Long auctionId;
-        Long userId;
-        double price;
-
-        if (data instanceof PlaceBidRequest) {
-            PlaceBidRequest request = (PlaceBidRequest) data;
-            auctionId = request.getAuctionId();
-            userId = currentUser.getId(); // Trust server session, not client
-            price = request.getPrice();
-        } else {
-            throw new IllegalArgumentException("Invalid data type for PLACE_BID");
-        }
+        Long auctionId = request.getAuctionId();
+        Long userId = currentUser.getId(); // Trust server session, not client
+        double price = request.getPrice();
 
         auctionService.placeBid(auctionId, userId, price);
         try {
