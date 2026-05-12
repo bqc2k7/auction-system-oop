@@ -1,5 +1,6 @@
 package com.auction.server.service;
 
+import com.auction.exception.ValidationException;
 import com.auction.server.manager.AuctionManager;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
@@ -99,7 +100,7 @@ public class AuctionServiceImpl implements AuctionService {
     AuctionValidator.validateId(auctionId);
 
     if (bidderId == null) {
-      throw new IllegalArgumentException(
+      throw new ValidationException(
           "Bidder id cannot be null"
       );
     }
@@ -119,26 +120,29 @@ public class AuctionServiceImpl implements AuctionService {
 
   @Override
   public Collection<Auction> getAllAuctions() {
+    Collection<Auction> auctions =
+        manager.getAllAuctions();
 
     boolean changed = false;
 
-    //auto update expired auctions
-    for (Auction auction : manager.getAllAuctions()) {
-      synchronized (auction) {
-        if (auction.getStatus() == AuctionStatus.RUNNING &&
-            LocalDateTime.now().isAfter(auction.getEndTime())) {
+    for (Auction auction : auctions) {
+      AuctionStatus oldStatus =
+          auction.getStatus();
 
-          auction.close();
-          changed = true;
-        }
+      auction.refreshStatus();
+
+      if (oldStatus != auction.getStatus()) {
+        changed = true;
       }
     }
 
     if (changed) {
-      auctionRepository.save(manager.getAllAuctions());
+      auctionRepository.save(auctions);
     }
 
-    return manager.getAllAuctions();
+    return auctions.stream()
+        .map(Auction::new)
+        .toList();
   }
 
   // =========================
@@ -179,6 +183,18 @@ public class AuctionServiceImpl implements AuctionService {
     Auction auction = manager.getAuction(id);
 
     AuctionValidator.validateAuctionExists(auction, id);
+
+    AuctionStatus oldStatus =
+        auction.getStatus();
+
+    auction.refreshStatus();
+
+    // persist if state changed
+    if (oldStatus != auction.getStatus()) {
+      auctionRepository.save(
+          manager.getAllAuctions()
+      );
+    }
 
     return new Auction(auction); // defensive copy
   }

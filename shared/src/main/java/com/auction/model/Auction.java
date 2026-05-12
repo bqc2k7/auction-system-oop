@@ -43,7 +43,10 @@ public class Auction implements Serializable {
       throw new ValidationException("Auction null");
     }
     synchronized (other) {
-      this.highestBid = other.highestBid;
+      this.highestBid =
+          (other.highestBid == null)
+              ? null
+              : new Bid(other.highestBid);
       this.winnerId = other.winnerId;
       this.id = other.id;
       this.itemId = other.itemId;
@@ -58,23 +61,14 @@ public class Auction implements Serializable {
   }
 
   public synchronized void addBid(Bid bid) {
+    refreshStatus();
+
     if (bid == null) {
       throw new ValidationException("Bid cannot be null");
     }
 
-    LocalDateTime now = LocalDateTime.now();
-
-    if (status == AuctionStatus.OPEN &&
-        now.isAfter(startTime)) {
-      status = AuctionStatus.RUNNING;
-    }
-
     if (status != AuctionStatus.RUNNING) {
       throw new AuctionClosedException("Auction is not running");
-    }
-
-    if (now.isAfter(endTime)) {
-      throw new AuctionClosedException("Auction expired");
     }
 
     double currentMax = (highestBid == null) ? 0.0 : highestBid.getAmount();
@@ -113,7 +107,10 @@ public class Auction implements Serializable {
   }
 
   public Bid getHighestBid() {
-    return highestBid; }
+    return highestBid == null
+        ? null
+        : new Bid(highestBid);
+  }
 
   public Long getWinnerId(){
     return winnerId; }
@@ -149,12 +146,10 @@ public class Auction implements Serializable {
 
   //close cho Auction
   public synchronized void close() {
-    if (status == AuctionStatus.PAID) {
-      throw new AuctionClosedException("AUCTION HAS BEEN PAID");
-    }
-
-    if (status == AuctionStatus.CANCELED) {
-      throw new AuctionClosedException("AUCTION HAS BEEN CANCELED");
+    if (status == AuctionStatus.CANCELED
+        || status == AuctionStatus.FINISHED
+        || status == AuctionStatus.PAID) {
+      return;
     }
 
     //Safe for hydration
@@ -178,6 +173,8 @@ public class Auction implements Serializable {
 
   //paid marking
   public synchronized void markAsPaid(Long bidderId) {
+    refreshStatus();
+
     if (winnerId == null) {
       throw new IllegalStateException("No winner for this auction");
     }
@@ -187,5 +184,30 @@ public class Auction implements Serializable {
     }
 
     status = AuctionStatus.PAID;
+  }
+
+  public synchronized void refreshStatus() {
+
+    LocalDateTime now = LocalDateTime.now();
+
+    // Final states never change
+    if (status == AuctionStatus.FINISHED
+        || status == AuctionStatus.CANCELED
+        || status == AuctionStatus.PAID) {
+      return;
+    }
+
+    // Auction expired
+    if (!now.isBefore(endTime)) {
+      close();
+      return;
+    }
+
+    // Auction currently active
+    if (!now.isBefore(startTime)) {
+      status = AuctionStatus.RUNNING;
+    } else {
+      status = AuctionStatus.OPEN;
+    }
   }
 }
