@@ -6,12 +6,12 @@ import com.auction.model.Bidder;
 import com.auction.model.User;
 import com.auction.server.repository.UserRepository; // ✅ Đổi import sang Interface
 import com.auction.server.util.PasswordUtil;
-import com.auction.util.AppConstant; // ✅ Import AppConstant
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import com.auction.server.validator.UserValidator;
 
 public class UserServiceImpl implements UserService {
 
@@ -36,26 +36,7 @@ public class UserServiceImpl implements UserService {
 
   public synchronized void register(User user) {
     // 1. Kiểm tra Dữ liệu cơ bản (trước khi xin ID)
-    if (user == null) {
-      throw new RuntimeException(AppConstant.ERR_USER_NULL);
-    }
-    if (user.getUsername() == null || user.getUsername().isBlank()) {
-      throw new RuntimeException(AppConstant.ERR_USERNAME_EMPTY);
-    }
-    if (user.getUsername().length() < AppConstant.USERNAME_MIN_LENGTH) {
-      throw new RuntimeException("Username phải có ít nhất " + AppConstant.USERNAME_MIN_LENGTH + " ký tự");
-    }
-    if (user.getPassword() == null || user.getPassword().length() < AppConstant.PASSWORD_MIN_LENGTH) {
-      throw new IllegalArgumentException(
-          AppConstant.ERR_PASSWORD_INVALID
-              + " (ít nhất "
-              + AppConstant.PASSWORD_MIN_LENGTH
-              + " ký tự)"
-      );
-    }
-    if (user.getEmail() == null || !user.getEmail().contains("@")) {
-      throw new RuntimeException(AppConstant.ERR_EMAIL_INVALID);
-    }
+    UserValidator.validateRegister(user);
 
     // 2. Chặn trùng Username
     if (usernameIndex.containsKey(user.getUsername().toLowerCase())) {
@@ -79,13 +60,9 @@ public class UserServiceImpl implements UserService {
     repo.save(new ArrayList<>(users.values()));
   }
 
-// XÓA BỎ HÀM `validateUser` đi vì mình đã gộp mẹ nó vào trong register rồi cho nó chạy mượt mà.
-
   @Override
   public User login(String username, String password) {
-    if (username == null || password == null || username.isBlank() || password.isBlank()) {
-      throw new AuthenticationException("Tên đăng nhập và mật khẩu không được để trống!");
-    }
+    UserValidator.validateLogin(username, password);
 
     User user = usernameIndex.get(username.toLowerCase());
     if (user == null) {
@@ -125,13 +102,7 @@ public class UserServiceImpl implements UserService {
   @Override
   public void updateUser(Long id, String name, String password,
                          String email, String address) {
-    if (id == null) {
-      throw new IllegalArgumentException("Id cannot be null");
-    }
-
-    if (name == null || password == null || email == null || address == null) {
-      throw new IllegalArgumentException("Fields must not be null");
-    }
+    UserValidator.validateUpdate(id, name, password, email, address);
 
     users.compute(id, (key, old) -> {
       if (old == null) {

@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import com.auction.server.validator.ItemValidator;
 
 // import com.auction.util.AppConstant;
 
@@ -33,15 +34,7 @@ public class ItemServiceImpl implements ItemService {
   @Override
   public synchronized Item addItem(String type, String name, String description, double startingPrice) {
     // --- BƯỚC 1: KIỂM TRA ĐẦU VÀO (VALIDATION) ---
-    if (name == null || name.isBlank()) {
-      throw new IllegalArgumentException("Tên sản phẩm không được để trống!"); // Thích thì ông thay bằng AppConstant
-    }
-    if (startingPrice <= 0) {
-      throw new IllegalArgumentException("Giá khởi điểm phải lớn hơn 0!");
-    }
-    if (type == null || type.isBlank()) {
-      throw new IllegalArgumentException("Phải phân loại sản phẩm (Art, Electronics, Vehicle)!");
-    }
+    ItemValidator.validateAddItem(type, name, description, startingPrice);
 
     // --- BƯỚC 2: XIN ID MỚI TỪ THỦ KHO ---
     // Tự sinh ID dựa trên số ID tĩnh đang có trên RAM
@@ -88,9 +81,7 @@ public class ItemServiceImpl implements ItemService {
 
   @Override
   public synchronized void deleteItem(Long id) {
-    if (id == null) {
-      throw new IllegalArgumentException("Id must not be null");
-    }
+    ItemValidator.validateDelete(id);
 
     Item removed = items.remove(id);
 
@@ -103,13 +94,7 @@ public class ItemServiceImpl implements ItemService {
 
   @Override
   public synchronized void updateItem(Long id, Item updatedItem) {
-    if (id == null || updatedItem == null) {
-      throw new IllegalArgumentException("Id and item must not be null");
-    }
-
-    if (!id.equals(updatedItem.getId())) {
-      throw new IllegalArgumentException("Item ID mismatch");
-    }
+    ItemValidator.validateUpdate(id, updatedItem);
 
     Item old = items.replace(id, updatedItem);
 
