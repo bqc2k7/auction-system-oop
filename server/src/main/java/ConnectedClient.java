@@ -4,11 +4,11 @@ import com.auction.model.Bidder;
 import com.auction.model.Item;
 import com.auction.model.Seller;
 import com.auction.model.User;
-import com.auction.network.Request;
 import com.auction.network.Response;
 import com.auction.network.dto.BidUpdateResponse;
 import com.auction.network.dto.CreateAuctionRequest;
 import com.auction.network.dto.CreateItemRequest;
+import com.auction.network.dto.GetAuctionsRequest;
 import com.auction.network.dto.LoginRequest;
 import com.auction.network.dto.PlaceBidRequest;
 import com.auction.network.dto.RegisterRequest;
@@ -97,13 +97,7 @@ public class ConnectedClient implements AuctionObserver {
         try {
             while (true) {
                 Object obj = in.readObject();
-                if (obj instanceof Request) {
-                    Request req = (Request) obj;
-                    processRequest(req);
-                } else {
-                    sendErrorResponse("Unsupported payload");
-                }
-
+                processRequest(obj);
             }
         } catch (IOException | ClassNotFoundException e) {
             System.out.println("Client #" + clientId + " disconnected");
@@ -114,42 +108,33 @@ public class ConnectedClient implements AuctionObserver {
         }
     }
 
-    private void processRequest(Request req) {
-        if (req == null || req.getType() == null) {
-            sendErrorResponse("Invalid request type");
+    private void processRequest(Object req) {
+        if (req == null) {
+            sendErrorResponse("Invalid request: null payload");
             return;
         }
 
-        System.out.println("Client " + clientId + " sent: " + req.getType());
+        System.out.println("Client " + clientId + " sent: " + req.getClass().getSimpleName());
 
         try {
-            switch (req.getType()) {
-                case PLACE_BID:
-                    handlePlaceBid(req.getData());
-                    break;
-                case LOGIN:
-                    handleLogin(req.getData());
-                    break;
-                case REGISTER:
-                    handleRegister(req.getData());
-                    break;
-                case CREATE_ITEM:
-                    handleCreateItem(req.getData());
-                    break;
-                case CREATE_AUCTION:
-                    handleCreateAuction(req.getData());
-                    break;
-                case GET_AUCTIONS:
-                    handleGetAuctions();
-                    break;
-                case WATCH_AUCTION:
-                    handleWatchAuction(req.getData());
-                    break;
-                default:
-                    String message = "Unhandled request type: " + req.getType();
-                    System.out.println(message);
-                    sendErrorResponse(message);
-                    break;
+            if (req instanceof PlaceBidRequest request) {
+                handlePlaceBid(request);
+            } else if (req instanceof LoginRequest request) {
+                handleLogin(request);
+            } else if (req instanceof RegisterRequest request) {
+                handleRegister(request);
+            } else if (req instanceof CreateItemRequest request) {
+                handleCreateItem(request);
+            } else if (req instanceof CreateAuctionRequest request) {
+                handleCreateAuction(request);
+            } else if (req instanceof WatchAuctionRequest request) {
+                handleWatchAuction(request);
+            } else if (req instanceof GetAuctionsRequest request) {
+                handleGetAuctions();
+            } else {
+                String message = "Unhandled request type: " + req.getClass().getSimpleName();
+                System.out.println(message);
+                sendErrorResponse(message);
             }
         } catch (Exception e) {
             sendErrorResponse(e.getMessage());
