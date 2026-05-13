@@ -27,40 +27,6 @@
         <pluginManagement>
             <!-- pluginManagement: khai báo cấu hình cho tất cả sub-module dùng chung -->
             <plugins>
-
-                <!-- ============================================================
-                     PLUGIN 1: maven-checkstyle-plugin
-                     Kiểm tra code convention theo file checkstyle.xml ở root
-                     Chạy: mvn checkstyle:check
-                     ============================================================ -->
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-checkstyle-plugin</artifactId>
-                    <version>${checkstyle.plugin.version}</version>
-                    <configuration>
-                        <!-- Trỏ đến file rule đặt ở thư mục gốc project -->
-                        <configLocation>${maven.multiModuleProjectDirectory}/checkstyle.xml</configLocation>
-                        <!-- Bao gồm cả file test khi kiểm tra -->
-                        <includeTestSourceDirectory>true</includeTestSourceDirectory>
-                        <!-- Build FAIL ngay lập tức nếu có vi phạm -->
-                        <failsOnError>true</failsOnError>
-                        <!-- Hiển thị vi phạm trên console (không cần mở file report) -->
-                        <consoleOutput>true</consoleOutput>
-                        <!-- Tạo report HTML tại target/checkstyle-result.xml -->
-                        <outputFile>${project.build.directory}/checkstyle-result.xml</outputFile>
-                    </configuration>
-                    <executions>
-                        <execution>
-                            <!-- Gắn vào phase 'verify' để mvn verify cũng chạy checkstyle -->
-                            <id>checkstyle-validate</id>
-                            <phase>verify</phase>
-                            <goals>
-                                <goal>check</goal>
-                            </goals>
-                        </execution>
-                    </executions>
-                </plugin>
-
                 <!-- ============================================================
                      PLUGIN 2: maven-surefire-plugin
                      Bắt buộc khai báo để JUnit 5 chạy đúng với mvn test
@@ -71,16 +37,19 @@
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>${surefire.plugin.version}</version>
                 </plugin>
-
             </plugins>
         </pluginManagement>
+
         <plugins>
+            <!-- ============================================================
+                 PLUGIN 1: maven-checkstyle-plugin
+                 Kiểm tra code convention theo file checkstyle.xml ở root
+                 Chạy: mvn checkstyle:check
+                 ============================================================ -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-checkstyle-plugin</artifactId>
-                <configuration>
-                    <outputFile>${project.basedir}/checkstyle-result.xml</outputFile>
-                </configuration>
+                <version>${checkstyle.plugin.version}</version>
                 <dependencies>
                     <dependency>
                         <groupId>com.google.guava</groupId>
@@ -88,8 +57,21 @@
                         <version>31.0.1-jre</version>
                     </dependency>
                 </dependencies>
+                <configuration>
+                    <!-- Trỏ đến file rule đặt ở thư mục gốc project -->
+                    <configLocation>${maven.multiModuleProjectDirectory}/checkstyle.xml</configLocation>
+                    <!-- Bao gồm cả file test khi kiểm tra -->
+                    <includeTestSourceDirectory>true</includeTestSourceDirectory>
+                    <!-- Build FAIL ngay lập tức nếu có vi phạm -->
+                    <failsOnError>true</failsOnError>
+                    <!-- Hiển thị vi phạm trên console (không cần mở file report) -->
+                    <consoleOutput>true</consoleOutput>
+                    <!-- Tạo report HTML tại target/checkstyle-result.xml -->
+                    <outputFile>${project.build.directory}/checkstyle-result.xml</outputFile>
+                </configuration>
                 <executions>
                     <execution>
+                        <!-- Gắn vào phase 'validate' để chạy kiểm tra sớm nhất -->
                         <id>checkstyle-validate</id>
                         <phase>validate</phase>
                         <goals>

@@ -1,5 +1,6 @@
 package com.auction.model;
 
+import com.auction.exception.ValidationException;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -27,7 +28,7 @@ public class Bid implements Serializable {
 
   public Bid(Bid other) {
     if (other == null) {
-      throw new IllegalArgumentException("Bid null");
+      throw new ValidationException("Bid null");
     }
     this.id = other.id;
     this.auctionId = other.auctionId;

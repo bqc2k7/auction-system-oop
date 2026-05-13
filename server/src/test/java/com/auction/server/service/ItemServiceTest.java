@@ -1,11 +1,17 @@
 package com.auction.server.service;
 
+import com.auction.exception.ValidationException;
+import com.auction.model.Auction;
+import com.auction.model.AuctionStatus;
 import com.auction.model.Art;
 import com.auction.model.Item;
+import com.auction.server.manager.AuctionManager;
 import com.auction.server.repository.ItemRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -46,11 +52,17 @@ public class ItemServiceTest {
 
   @BeforeEach
   void setup() {
+    AuctionManager.getInstance().reset();
     fakeRepo = new FakeItemRepository();
     itemService = new ItemServiceImpl(fakeRepo);
 
     item = itemService.addItem("Electronics", "Laptop", "Gaming laptop", 1000);
     item1 = itemService.addItem("Art", "tranh", "sieu dep", 1000);
+  }
+
+  @AfterEach
+  void tearDown() {
+    AuctionManager.getInstance().reset();
   }
 
   @Test
@@ -89,6 +101,14 @@ public class ItemServiceTest {
   }
 
   @Test
+  void testDeleteItemWithExistingAuctionThrowsException() {
+    AuctionManager.getInstance().upsertAuction(new Auction(99L, item1.getId(), item1.getStartingPrice(),
+        LocalDateTime.now().plusHours(1), LocalDateTime.now().plusHours(2), AuctionStatus.OPEN));
+
+    assertThrows(ValidationException.class, () -> itemService.deleteItem(item1.getId()));
+  }
+
+  @Test
   void testUpdateItemSuccess() {
     Item updated = new Art(item1.getId(), "Book", "Learn Java", 500);
     itemService.updateItem(item1.getId(), updated);
@@ -104,8 +124,22 @@ public class ItemServiceTest {
   void testUpdateNonExistingItemThrowsException() {
     Item updated = new Art(4L, "Book", "Learn Python", 500);
 
-    assertThrows(IllegalArgumentException.class,
+    assertThrows(ValidationException.class,
         () -> itemService.updateItem(999L, updated));
+  }
+  @Test
+  void testAddItemEmptyNameThrowsException() {
+    assertThrows(ValidationException.class, () -> itemService.addItem("Art", "", "desc", 100));
+  }
+
+  @Test
+  void testAddItemInvalidPriceThrowsException() {
+    assertThrows(ValidationException.class, () -> itemService.addItem("Art", "name", "desc", 0));
+  }
+
+  @Test
+  void testAddItemInvalidTypeThrowsException() {
+    assertThrows(ValidationException.class, () -> itemService.addItem("InvalidType", "name", "desc", 100));
   }
 }
 

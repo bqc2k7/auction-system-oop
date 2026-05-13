@@ -1,17 +1,19 @@
 package com.auction.server.service;
 
 import com.auction.exception.AuthenticationException;
+import com.auction.exception.ValidationException;
 import com.auction.model.Admin;
 import com.auction.model.Bidder;
+import com.auction.model.Seller;
 import com.auction.model.User;
 import com.auction.server.repository.UserRepository; // ✅ Đổi import sang Interface
 import com.auction.server.util.PasswordUtil;
-import com.auction.util.AppConstant; // ✅ Import AppConstant
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import com.auction.server.validator.UserValidator;
 
 public class UserServiceImpl implements UserService {
 
@@ -36,30 +38,11 @@ public class UserServiceImpl implements UserService {
 
   public synchronized void register(User user) {
     // 1. Kiểm tra Dữ liệu cơ bản (trước khi xin ID)
-    if (user == null) {
-      throw new RuntimeException(AppConstant.ERR_USER_NULL);
-    }
-    if (user.getUsername() == null || user.getUsername().isBlank()) {
-      throw new RuntimeException(AppConstant.ERR_USERNAME_EMPTY);
-    }
-    if (user.getUsername().length() < AppConstant.USERNAME_MIN_LENGTH) {
-      throw new RuntimeException("Username phải có ít nhất " + AppConstant.USERNAME_MIN_LENGTH + " ký tự");
-    }
-    if (user.getPassword() == null || user.getPassword().length() < AppConstant.PASSWORD_MIN_LENGTH) {
-      throw new IllegalArgumentException(
-          AppConstant.ERR_PASSWORD_INVALID
-              + " (ít nhất "
-              + AppConstant.PASSWORD_MIN_LENGTH
-              + " ký tự)"
-      );
-    }
-    if (user.getEmail() == null || !user.getEmail().contains("@")) {
-      throw new RuntimeException(AppConstant.ERR_EMAIL_INVALID);
-    }
+    UserValidator.validateRegister(user);
 
     // 2. Chặn trùng Username
     if (usernameIndex.containsKey(user.getUsername().toLowerCase())) {
-      throw new RuntimeException("Username đã tồn tại");
+      throw new ValidationException("Username đã tồn tại");
     }
 
     // 3. XIN THỦ KHO CẤP SỐ ID MỚI (CHỐT HẠ LÀ Ở ĐÂY)
@@ -69,7 +52,7 @@ public class UserServiceImpl implements UserService {
 
     // 4. Kiểm tra an toàn lần cuối xem có đụng hàng ID không
     if (users.containsKey(user.getId())) {
-      throw new RuntimeException("Hệ thống lỗi cấp phát ID trùng lặp!");
+      throw new ValidationException("Hệ thống lỗi cấp phát ID trùng lặp!");
     }
 
     // 5. Mã hóa và Lưu kho
@@ -79,13 +62,9 @@ public class UserServiceImpl implements UserService {
     repo.save(new ArrayList<>(users.values()));
   }
 
-// XÓA BỎ HÀM `validateUser` đi vì mình đã gộp mẹ nó vào trong register rồi cho nó chạy mượt mà.
-
   @Override
   public User login(String username, String password) {
-    if (username == null || password == null || username.isBlank() || password.isBlank()) {
-      throw new AuthenticationException("Tên đăng nhập và mật khẩu không được để trống!");
-    }
+    UserValidator.validateLogin(username, password);
 
     User user = usernameIndex.get(username.toLowerCase());
     if (user == null) {
@@ -107,14 +86,17 @@ public class UserServiceImpl implements UserService {
   @Override
   public void deleteUser(Long id) {
     if (id == null) {
-      throw new IllegalArgumentException("Id cannot be null");
+      throw new ValidationException("Id cannot be null");
     }
 
     User removed = users.remove(id);
 
     if (removed == null) {
-      throw new IllegalArgumentException("User not found");
+      throw new ValidationException("User not found");
     }
+
+    usernameIndex.remove(removed.getUsername().toLowerCase());
+
     repo.save(new ArrayList<>(users.values()));
   }
 
@@ -125,27 +107,41 @@ public class UserServiceImpl implements UserService {
   @Override
   public void updateUser(Long id, String name, String password,
                          String email, String address) {
-    if (id == null) {
-      throw new IllegalArgumentException("Id cannot be null");
-    }
+    UserValidator.validateUpdate(id, name, password, email, address);
 
-    if (name == null || password == null || email == null || address == null) {
-      throw new IllegalArgumentException("Fields must not be null");
-    }
+    String normalizedName = name.toLowerCase();
 
     users.compute(id, (key, old) -> {
       if (old == null) {
-        throw new IllegalArgumentException("User not found");
+        throw new ValidationException("User not found");
       }
+
+      User existingUser = usernameIndex.get(normalizedName);
+      if (existingUser != null && !existingUser.getId().equals(id)) {
+        throw new ValidationException("Username Ä‘Ã£ tá»“n táº¡i");
+      }
+
+      usernameIndex.remove(old.getUsername().toLowerCase());
+
+      String hashedPassword = PasswordUtil.hashPassword(password);
+      User updatedUser;
 
       switch (old.getRole()) {
         case "ADMIN":
-          return new Admin(id, name, password, email, address);
+          updatedUser = new Admin(id, name, hashedPassword, email, address);
+          break;
         case "BIDDER":
-          return new Bidder(id, name, password, email, address);
+          updatedUser = new Bidder(id, name, hashedPassword, email, address);
+          break;
+        case "SELLER":
+          updatedUser = new Seller(id, name, hashedPassword, email, address);
+          break;
         default:
           throw new IllegalStateException("Unknown user role");
       }
+
+      usernameIndex.put(normalizedName, updatedUser);
+      return updatedUser;
     });
     repo.save(new ArrayList<>(users.values()));
   }

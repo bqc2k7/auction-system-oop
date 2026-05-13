@@ -2,6 +2,7 @@ package com.auction.model;
 
 import com.auction.exception.AuctionClosedException;
 import com.auction.exception.InvalidBidException;
+import com.auction.exception.ValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -86,6 +87,17 @@ public class AuctionTest {
   }
 
   @Test
+  public void testFirstBidMustBeHigherThanStartingPrice() {
+    Auction newAuction = new Auction(3L, 102L, 100.0,
+        LocalDateTime.now().minusMinutes(1),
+        LocalDateTime.now().plusHours(1), AuctionStatus.RUNNING);
+
+    Bid lowOpeningBid = new Bid(3L, 3L, 2L, 99.0, LocalDateTime.now());
+
+    assertThrows(InvalidBidException.class, () -> newAuction.addBid(lowOpeningBid));
+  }
+
+  @Test
   public void testWinnerSetAfterClose() {
     // auction đã có 1 bid (bidderId = 1L) trong setup
     auction.close();
@@ -102,7 +114,7 @@ public class AuctionTest {
     auction.close();
 
     // Thử thanh toán bởi bidder 99L (không phải winner)
-    assertThrows(IllegalArgumentException.class, () -> auction.markAsPaid(99L),
+    assertThrows(ValidationException.class, () -> auction.markAsPaid(99L),
         "Chỉ winner mới được phép thanh toán");
   }
 }

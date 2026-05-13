@@ -1,110 +1,51 @@
 package com.auction.client;
 
 import com.auction.network.Request;
-import com.auction.network.Response;
+import com.auction.network.dto.BidUpdateResponse;
+import com.auction.network.dto.ErrorResponse;
+import com.auction.network.dto.SuccessResponse;
 import com.auction.util.AppConstant;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
-import java.net.SocketTimeoutException;
-import java.util.Queue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 
 public class Client {
     private static final int SERVER_PORT = AppConstant.SERVER_PORT;
     private static final String SERVER_HOST = "localhost";
-    private static final int CONNECTION_TIMEOUT = 5000; // 5 seconds
 
     private Socket socket;
     private ObjectInputStream in;
     private ObjectOutputStream out;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private boolean isConnected = false;
 
-    // Callback cho UI - hỗ trợ callback per-request
+    // Callback cho UI
     private ResponseListener responseListener;
-    private final Queue<Consumer<Response>> callbackQueue = new LinkedBlockingQueue<>();
 
     public interface ResponseListener {
-        void onResponseReceived(Response response);
+        void onResponseReceived(Object response);
     }
 
     public Client() {
         try {
-            System.out.println("Connecting to Auction Server at " + SERVER_HOST + ":" + SERVER_PORT + "...");
-
-            socket = new Socket();
-            socket.connect(new java.net.InetSocketAddress(SERVER_HOST, SERVER_PORT), CONNECTION_TIMEOUT);
-
+            socket = new Socket(SERVER_HOST, SERVER_PORT);
             out = new ObjectOutputStream(socket.getOutputStream());
             out.flush(); // Send stream header immediately to prevent deadlock
             in = new ObjectInputStream(socket.getInputStream());
 
-            isConnected = true;
             System.out.println("=== CONNECTED TO AUCTION SERVER ===");
 
             startListeningThread();
-        } catch (SocketTimeoutException e) {
-            System.err.println("Connection timeout! Server may not be running or port " + SERVER_PORT + " is blocked.");
-            isConnected = false;
-        } catch (IOException e) {
-            System.err.println("Couldn't connect to Server: " + e.getMessage());
-            System.err.println("Please check if the Server is running on port " + SERVER_PORT);
-            isConnected = false;
         } catch (Exception e) {
-            System.err.println("Unexpected error connecting to server: " + e.getMessage());
-            isConnected = false;
+            System.err.println("Couldn't connect to Server. Please check if the Server is running!");
         }
-    }
-
-    public boolean isConnected() {
-        return isConnected;
     }
 
     public void setResponseListener(ResponseListener listener) {
         this.responseListener = listener;
-    }
-
-    /**
-     * Gửi request với callback handler riêng (tránh ghi đè listener)
-     */
-    public void sendRequest(Request request, Consumer<Response> callback) {
-        if (callback != null) {
-            callbackQueue.offer(callback);
-        }
-        sendRequest(request);
-    }
-
-    /**
-     * Gửi request với callback handler riêng và timeout (tránh ghi đè listener)
-     */
-    public void sendRequestWithTimeout(Request request, Consumer<Response> callback, long timeoutSeconds) {
-        if (callback != null) {
-            callbackQueue.offer(callback);
-        }
-
-        // Set timeout cho request này
-        ScheduledExecutorService timeoutExecutor = new ScheduledThreadPoolExecutor(1);
-        timeoutExecutor.schedule(() -> {
-            // Nếu callback vẫn còn trong queue sau timeout, nghĩa là chưa nhận response
-            if (callbackQueue.contains(callback)) {
-                // Tạo response timeout
-                Response timeoutResponse = new Response(
-                        false,
-                        "Timeout: Server không phản hồi trong " + timeoutSeconds + " giây", null);
-                handleResponse(timeoutResponse);
-            }
-        }, timeoutSeconds, TimeUnit.SECONDS);
-
-        sendRequest(request);
     }
 
     private void startListeningThread() {
@@ -112,10 +53,7 @@ public class Client {
             try {
                 while (true) {
                     Object obj = in.readObject();
-                    if (obj instanceof Response) {
-                        Response res = (Response) obj;
-                        handleResponse(res);
-                    }
+                    handleResponse(obj);
                 }
             } catch (IOException | ClassNotFoundException e) {
                 System.out.println("\n[SYSTEM] DISCONNECTED FROM SERVER");
@@ -123,22 +61,19 @@ public class Client {
         });
     }
 
-    private void handleResponse(Response res) {
-        // Ưu tiên callback của request cụ thể
-        Consumer<Response> callback = callbackQueue.poll();
-        if (callback != null) {
-            callback.accept(res);
-        } else if (responseListener != null) {
-            // Fallback: sử dụng global listener nếu không có callback
+    private void handleResponse(Object res) {
+        if (responseListener != null) {
             responseListener.onResponseReceived(res);
         } else {
-            // Default behavior nếu không có listener
-            if ("UPDATE".equals(res.getMessage())) {
-                Object[] parts = (Object[]) res.getData();
-                System.out.println("\n[NOTIFICATION] Auction " + parts[0]
-                        + " bid by User " + parts[1] + " at price: $" + parts[2]);
+            if (res instanceof BidUpdateResponse update) {
+                System.out.println("\n[NOTIFICATION] Auction " + update.getAuctionId()
+                        + " bid by User " + update.getBidderId() + " at price: $" + update.getNewPrice());
+            } else if (res instanceof SuccessResponse success) {
+                System.out.println("\n[SERVER]: " + success.message());
+            } else if (res instanceof ErrorResponse error) {
+                System.out.println("\n[SERVER ERROR]: " + error.message());
             } else {
-                System.out.println("\n[SERVER]: " + res.getMessage());
+                System.out.println("\n[SERVER]: Received " + res.getClass().getSimpleName());
             }
         }
     }

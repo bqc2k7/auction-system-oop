@@ -2,10 +2,13 @@ package com.auction.server.service;
 
 import com.auction.exception.AuctionClosedException;
 import com.auction.exception.InvalidBidException;
+import com.auction.exception.ValidationException;
 import com.auction.server.manager.AuctionManager;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
+import com.auction.model.Electronics;
 import com.auction.model.Bid;
+import com.auction.model.Item;
 import com.auction.server.repository.AuctionRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,7 +17,9 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -38,23 +43,17 @@ public class AuctionServiceTest {
 
   private AuctionServiceImpl auctionService;
 
-  // =========================================================
-  // STUB NỘI BỘ: Giả lập AuctionRepository để test không cần I/O thật
-  // Đây là một "Fake" (test double) đơn giản, không phụ thuộc Mockito.
-  // =========================================================
   private static class FakeAuctionRepository implements AuctionRepository {
 
     private final Map<Long, Auction> store = new HashMap<>();
 
     @Override
     public Map<Long, Auction> load() {
-      // Trả về một bản sao để AuctionServiceImpl có thể putAll() vào map nội bộ
       return new HashMap<>(store);
     }
 
     @Override
     public void save(Collection<Auction> auctions) {
-      // Giả lập save: lưu vào in-memory store, không ghi file
       store.clear();
       if (auctions != null) {
         for (Auction a : auctions) {
@@ -63,21 +62,55 @@ public class AuctionServiceTest {
       }
     }
 
-    /**
-     * Hàm tiện ích: seed sẵn dữ liệu để AuctionServiceImpl load lên khi khởi tạo
-     */
     public void seed(Auction auction) {
       store.put(auction.getId(), auction);
     }
   }
 
   private FakeAuctionRepository fakeRepo;
+  private FakeItemService fakeItemService;
+
+  private static class FakeItemService implements ItemService {
+    private final Map<Long, Item> store = new HashMap<>();
+
+    @Override
+    public Item addItem(String type, String name, String description, double startingPrice) {
+      throw new UnsupportedOperationException("Not used in this test");
+    }
+
+    @Override
+    public Optional<Item> getItemById(Long id) {
+      if (id == null) {
+        return Optional.empty();
+      }
+      return Optional.ofNullable(store.get(id));
+    }
+
+    @Override
+    public List<Item> getAllItems() {
+      return List.copyOf(store.values());
+    }
+
+    @Override
+    public void deleteItem(Long id) {
+      throw new UnsupportedOperationException("Not used in this test");
+    }
+
+    @Override
+    public void updateItem(Long id, Item updatedItem) {
+      throw new UnsupportedOperationException("Not used in this test");
+    }
+
+    void seed(Item item) {
+      store.put(item.getId(), item);
+    }
+  }
 
   @BeforeEach
   void setUp() {
     fakeRepo = new FakeAuctionRepository();
+    fakeItemService = new FakeItemService();
 
-    // --- Seed Auction 1: FINISHED (phiên đã kết thúc) ---
     Auction closedAuction = new Auction(
         ID, ITEM_ID,
         LocalDateTime.now().minusDays(2),
@@ -86,7 +119,6 @@ public class AuctionServiceTest {
     );
     fakeRepo.seed(closedAuction);
 
-    // --- Seed Auction 2: RUNNING (phiên đang chạy), giá hiện tại 1000.0 ---
     Auction runningAuction = new Auction(
         ID1, ITEM_ID1,
         LocalDateTime.now().minusHours(1),
@@ -96,9 +128,12 @@ public class AuctionServiceTest {
     runningAuction.addBid(new Bid(10L, ID1, BIDDER_ID, AMOUNT, LocalDateTime.now()));
     fakeRepo.seed(runningAuction);
 
-    // Khởi tạo service với repository giả (KHÔNG truyền null nữa!)
-    // Service sẽ gọi fakeRepo.load() trong constructor → load đúng 2 auction trên
-    auctionService = new AuctionServiceImpl(fakeRepo);
+    fakeItemService.seed(new Electronics(ITEM_ID, "item-100", "desc", 1000.0));
+    fakeItemService.seed(new Electronics(ITEM_ID1, "item-101", "desc", 1000.0));
+    fakeItemService.seed(new Electronics(NEW_ITEM_ID, "item-202", "desc", 1200.0));
+    fakeItemService.seed(new Electronics(999L, "item-999", "desc", 1500.0));
+
+    auctionService = new AuctionServiceImpl(fakeRepo, fakeItemService);
   }
 
   @AfterEach
@@ -106,21 +141,13 @@ public class AuctionServiceTest {
     AuctionManager.getInstance().reset();
   }
 
-  // =========================================================
-  // TEST 1: Phiên đã đóng → phải ném AuctionClosedException
-  // =========================================================
   @Test
   void testPlaceBidThrowsAuctionClosedException() {
-    // Auction 1 đang FINISHED, thử đặt giá vào → phải bị chặn
-    // AuctionServiceImpl kiểm tra status RUNNING → ném IllegalStateException
-    // hoặc auction.addBid() ném AuctionClosedException.
-    // Tuỳ implementation, ta kiểm tra bao quát cả hai:
     Exception ex = assertThrows(AuctionClosedException.class, () ->
             auctionService.placeBid(ID, 99L, 500.0),
         "Phải báo lỗi khi phiên đấu giá không ở trạng thái RUNNING"
     );
 
-    // Đảm bảo lỗi ném ra là AuctionClosedException hoặc IllegalStateException (do state check)
     boolean isExpectedType = (ex instanceof AuctionClosedException)
         || (ex instanceof IllegalStateException);
     assertTrue(isExpectedType,
@@ -128,26 +155,16 @@ public class AuctionServiceTest {
             + ex.getClass().getSimpleName());
   }
 
-  // =========================================================
-  // TEST 2: Giá đặt thấp hơn giá hiện tại → phải ném InvalidBidException
-  // =========================================================
   @Test
   void testPlaceBidThrowsInvalidBidExceptionWhenPriceTooLow() {
-    // Auction 2 đang RUNNING, giá cao nhất = 1000.0
-    // Đặt 500.0 < 1000.0 → phải bị từ chối
     assertThrows(InvalidBidException.class, () ->
             auctionService.placeBid(ID1, 99L, 500.0),
         "Phải ném InvalidBidException khi giá đặt thấp hơn giá cao nhất hiện tại"
     );
   }
 
-  // =========================================================
-  // TEST 3 (Happy Path): Đặt giá hợp lệ → thành công, không ném exception
-  // =========================================================
   @Test
   void testPlaceBidSuccess() {
-    // Auction 2 đang RUNNING, giá cao nhất = 1000.0
-    // Đặt 1500.0 > 1000.0 → hợp lệ, không được ném bất kỳ exception nào
     assertDoesNotThrow(() ->
             auctionService.placeBid(ID1, 99L, 1500.0),
         "Không được ném exception khi đặt giá hợp lệ"
@@ -206,22 +223,19 @@ public class AuctionServiceTest {
     LocalDateTime startTime = LocalDateTime.now().plusHours(1);
     LocalDateTime endTime = LocalDateTime.now().plusHours(2);
 
-    // ID1 đã tồn tại trong setUp()
-    assertThrows(IllegalArgumentException.class, () ->
+    assertThrows(ValidationException.class, () ->
             auctionService.createAuction(ID1, 999L, startTime, endTime),
-        "Tạo auction trùng ID phải ném IllegalArgumentException"
+        "Tạo auction trùng ID phải ném ValidationException"
     );
   }
 
   @Test
   void testConcurrentBid() throws InterruptedException {
-    // Auction ID1 đang chạy, giá 1000.0
     int threadCount = 2;
     ExecutorService executor = Executors.newFixedThreadPool(threadCount);
     CountDownLatch latch = new CountDownLatch(1);
     CountDownLatch doneLatch = new CountDownLatch(threadCount);
 
-    // Thử đặt giá 1500.0 và 2000.0 cùng lúc
     executor.submit(() -> {
       try {
         latch.await();
@@ -242,7 +256,7 @@ public class AuctionServiceTest {
       }
     });
 
-    latch.countDown(); // Start both threads
+    latch.countDown();
     boolean finished = doneLatch.await(5, TimeUnit.SECONDS);
     executor.shutdown();
 
@@ -254,5 +268,32 @@ public class AuctionServiceTest {
 
     double maxPrice = auction.getBids().stream().mapToDouble(Bid::getAmount).max().orElse(0.0);
     assertEquals(2000.0, maxPrice, 0.001, "Giá cao nhất phải là 2000.0");
+  }
+
+  @Test
+  void testCreateAuctionPastStartTimeThrowsException() {
+    LocalDateTime startTime = LocalDateTime.now().minusHours(1);
+    LocalDateTime endTime = LocalDateTime.now().plusHours(2);
+    assertThrows(ValidationException.class, () ->
+            auctionService.createAuction(999L, NEW_ITEM_ID, startTime, endTime)
+    );
+  }
+
+  @Test
+  void testCreateAuctionEndTimeBeforeStartTimeThrowsException() {
+    LocalDateTime startTime = LocalDateTime.now().plusHours(2);
+    LocalDateTime endTime = LocalDateTime.now().plusHours(1);
+    assertThrows(ValidationException.class, () ->
+            auctionService.createAuction(999L, NEW_ITEM_ID, startTime, endTime)
+    );
+  }
+
+  @Test
+  void testCreateAuctionWithMissingItemThrowsException() {
+    LocalDateTime startTime = LocalDateTime.now().plusHours(2);
+    LocalDateTime endTime = LocalDateTime.now().plusHours(3);
+
+    assertThrows(ValidationException.class, () ->
+        auctionService.createAuction(5000L, 5000L, startTime, endTime));
   }
 }
