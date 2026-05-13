@@ -1,6 +1,5 @@
 package com.auction.server.service;
 
-import com.auction.exception.AuctionClosedException;
 import com.auction.exception.ValidationException;
 import com.auction.server.manager.AuctionManager;
 import com.auction.model.Auction;
@@ -14,6 +13,7 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
+import com.auction.server.validator.AuctionValidator;
 
 public class AuctionServiceImpl implements AuctionService {
   private final AuctionManager manager = AuctionManager.getInstance();
@@ -66,21 +66,7 @@ public class AuctionServiceImpl implements AuctionService {
   @Override
   public void createAuction(Long id, Long itemId, LocalDateTime startTime,
                             LocalDateTime endTime) {
-    if (id == null || endTime == null || startTime == null) {
-      throw new ValidationException("Invalid Input");
-    }
-
-    if (endTime.isBefore(LocalDateTime.now())) {
-      throw new ValidationException("End time must be in the future");
-    }
-
-    if (startTime.isBefore(LocalDateTime.now())) {
-      throw new ValidationException("Start time must be in the future");
-    }
-
-    if (startTime.isAfter(endTime)) {
-      throw new ValidationException("Start time must be before end time");
-    }
+    AuctionValidator.validateCreateAuction(id, itemId, startTime, endTime);
 
     // Scheduled auctions should not be bid-able before startTime.
     Auction auction = new Auction(id, itemId, startTime, endTime, AuctionStatus.OPEN);
@@ -96,11 +82,11 @@ public class AuctionServiceImpl implements AuctionService {
 
   @Override
   public void closeAuction(Long auctionId) {
+    AuctionValidator.validateId(auctionId);
+
     Auction auction = manager.getAuction(auctionId);
 
-    if (auction == null) {
-      throw new ValidationException("Auction not found: " + auctionId);
-    }
+    AuctionValidator.validateAuctionExists(auction, auctionId);
 
     auction.close(); //Auction handles everything safely
     auctionRepository.save(manager.getAllAuctions());
@@ -111,11 +97,17 @@ public class AuctionServiceImpl implements AuctionService {
   // =========================
   @Override
   public void payAuction(Long auctionId, Long bidderId) {
+    AuctionValidator.validateId(auctionId);
+
+    if (bidderId == null) {
+      throw new ValidationException(
+          "Bidder id cannot be null"
+      );
+    }
+
     Auction auction = manager.getAuction(auctionId);
 
-    if (auction == null) {
-      throw new ValidationException("Auction not found: " + auctionId);
-    }
+    AuctionValidator.validateAuctionExists(auction, auctionId);
 
     auction.markAsPaid(bidderId);
 
@@ -128,26 +120,29 @@ public class AuctionServiceImpl implements AuctionService {
 
   @Override
   public Collection<Auction> getAllAuctions() {
+    Collection<Auction> auctions =
+        manager.getAllAuctions();
 
     boolean changed = false;
 
-    //auto update expired auctions
-    for (Auction auction : manager.getAllAuctions()) {
-      synchronized (auction) {
-        if (auction.getStatus() == AuctionStatus.RUNNING &&
-            LocalDateTime.now().isAfter(auction.getEndTime())) {
+    for (Auction auction : auctions) {
+      AuctionStatus oldStatus =
+          auction.getStatus();
 
-          auction.close();
-          changed = true;
-        }
+      auction.refreshStatus();
+
+      if (oldStatus != auction.getStatus()) {
+        changed = true;
       }
     }
 
     if (changed) {
-      auctionRepository.save(manager.getAllAuctions());
+      auctionRepository.save(auctions);
     }
 
-    return manager.getAllAuctions();
+    return auctions.stream()
+        .map(Auction::new)
+        .toList();
   }
 
   // =========================
@@ -156,11 +151,11 @@ public class AuctionServiceImpl implements AuctionService {
 
   @Override
   public void placeBid(Long auctionId, Long userId, double bidPrice) {
+    AuctionValidator.validatePlaceBid(auctionId, userId, bidPrice);
+
     Auction auction = manager.getAuction(auctionId);
 
-    if (auction == null) {
-      throw new ValidationException("Auction not found");
-    }
+    AuctionValidator.validateAuctionExists(auction, auctionId);
 
     LocalDateTime now = LocalDateTime.now();
 
@@ -183,14 +178,22 @@ public class AuctionServiceImpl implements AuctionService {
 
   @Override
   public Auction getAuctionById(Long id) {
-    if (id == null) {
-      throw new ValidationException("id cannot be null");
-    }
+    AuctionValidator.validateId(id);
 
     Auction auction = manager.getAuction(id);
 
-    if (auction == null) {
-      throw new ValidationException("Auction not found");
+    AuctionValidator.validateAuctionExists(auction, id);
+
+    AuctionStatus oldStatus =
+        auction.getStatus();
+
+    auction.refreshStatus();
+
+    // persist if state changed
+    if (oldStatus != auction.getStatus()) {
+      auctionRepository.save(
+          manager.getAllAuctions()
+      );
     }
 
     return new Auction(auction); // defensive copy
@@ -202,30 +205,14 @@ public class AuctionServiceImpl implements AuctionService {
 
   @Override
   public void updateAuction(Long id, LocalDateTime start, LocalDateTime end) {
-    if (id == null) {
-      throw new ValidationException("id cannot be null");
-    }
+    AuctionValidator.validateId(id);
 
     Auction auction = manager.getAuction(id);
 
-    if (auction == null) {
-      throw new ValidationException("Auction not found");
-    }
+    AuctionValidator.validateAuctionExists(auction, id);
 
     synchronized (auction) {
-      AuctionStatus status = auction.getStatus();
-
-      if (status != AuctionStatus.OPEN) {
-        throw new AuctionClosedException("Cannot update auction once started");
-      }
-
-      if (start == null || end == null) {
-        throw new ValidationException("Start/end cannot be null");
-      }
-
-      if (end.isBefore(start)) {
-        throw new ValidationException("End time must be after start time");
-      }
+      AuctionValidator.validateUpdateAuction(auction, start, end);
 
       auction.setStartTime(start);
       auction.setEndTime(end);
