@@ -1,8 +1,9 @@
 package com.auction.client;
 
 import com.auction.network.Request;
-import com.auction.network.Response;
 import com.auction.network.dto.BidUpdateResponse;
+import com.auction.network.dto.ErrorResponse;
+import com.auction.network.dto.SuccessResponse;
 import com.auction.util.AppConstant;
 
 import java.io.IOException;
@@ -25,7 +26,7 @@ public class Client {
     private ResponseListener responseListener;
 
     public interface ResponseListener {
-        void onResponseReceived(Response response);
+        void onResponseReceived(Object response);
     }
 
     public Client() {
@@ -52,10 +53,7 @@ public class Client {
             try {
                 while (true) {
                     Object obj = in.readObject();
-                    if (obj instanceof Response) {
-                        Response res = (Response) obj;
-                        handleResponse(res);
-                    }
+                    handleResponse(obj);
                 }
             } catch (IOException | ClassNotFoundException e) {
                 System.out.println("\n[SYSTEM] DISCONNECTED FROM SERVER");
@@ -63,21 +61,19 @@ public class Client {
         });
     }
 
-    private void handleResponse(Response res) {
+    private void handleResponse(Object res) {
         if (responseListener != null) {
             responseListener.onResponseReceived(res);
         } else {
-            if ("UPDATE".equals(res.getMessage())) {
-                Object data = res.getData();
-
-                if (data instanceof BidUpdateResponse update) {
-                    System.out.println("\n[NOTIFICATION] Auction " + update.getAuctionId()
-                            + " bid by User " + update.getBidderId() + " at price: $" + update.getNewPrice());
-                } else {
-                    System.out.println("\n[NOTIFICATION] UPDATE received with unsupported payload type");
-                }
+            if (res instanceof BidUpdateResponse update) {
+                System.out.println("\n[NOTIFICATION] Auction " + update.getAuctionId()
+                        + " bid by User " + update.getBidderId() + " at price: $" + update.getNewPrice());
+            } else if (res instanceof SuccessResponse success) {
+                System.out.println("\n[SERVER]: " + success.message());
+            } else if (res instanceof ErrorResponse error) {
+                System.out.println("\n[SERVER ERROR]: " + error.message());
             } else {
-                System.out.println("\n[SERVER]: " + res.getMessage());
+                System.out.println("\n[SERVER]: Received " + res.getClass().getSimpleName());
             }
         }
     }
