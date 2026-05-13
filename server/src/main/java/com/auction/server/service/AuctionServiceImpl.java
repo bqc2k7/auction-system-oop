@@ -5,6 +5,7 @@ import com.auction.server.manager.AuctionManager;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
 import com.auction.model.Bid;
+import com.auction.model.Item;
 import com.auction.server.repository.AuctionRepository;
 
 
@@ -18,12 +19,18 @@ import com.auction.server.validator.AuctionValidator;
 public class AuctionServiceImpl implements AuctionService {
   private final AuctionManager manager = AuctionManager.getInstance();
   private final AuctionRepository auctionRepository;
+  private final ItemService itemService;
 
   // DANH SÁCH OBSERVER (Dùng CopyOnWriteArraySet để an toàn trong Đa luồng)
   private final Set<AuctionObserver> observers = new CopyOnWriteArraySet<>();
 
   public AuctionServiceImpl(AuctionRepository auctionRepository) {
+    this(auctionRepository, null);
+  }
+
+  public AuctionServiceImpl(AuctionRepository auctionRepository, ItemService itemService) {
     this.auctionRepository = auctionRepository;
+    this.itemService = itemService;
 
     //LOAD INTO MANAGER (single source of truth)
     if (auctionRepository != null) {
@@ -66,10 +73,19 @@ public class AuctionServiceImpl implements AuctionService {
   @Override
   public void createAuction(Long id, Long itemId, LocalDateTime startTime,
                             LocalDateTime endTime) {
-    AuctionValidator.validateCreateAuction(id, itemId, startTime, endTime);
+    if (itemService == null) {
+      throw new ValidationException("Item service is required");
+    }
+
+    boolean itemExists = itemService.getItemById(itemId).isPresent();
+
+    AuctionValidator.validateCreateAuction(id, itemId, itemExists, startTime, endTime);
+
+    Item item = itemService.getItemById(itemId)
+        .orElseThrow(() -> new ValidationException("Item not found: " + itemId));
 
     // Scheduled auctions should not be bid-able before startTime.
-    Auction auction = new Auction(id, itemId, startTime, endTime, AuctionStatus.OPEN);
+    Auction auction = new Auction(id, itemId, item.getStartingPrice(), startTime, endTime, AuctionStatus.OPEN);
 
     manager.addAuction(auction);
 

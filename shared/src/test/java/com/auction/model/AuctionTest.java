@@ -87,6 +87,17 @@ public class AuctionTest {
   }
 
   @Test
+  public void testFirstBidMustBeHigherThanStartingPrice() {
+    Auction newAuction = new Auction(3L, 102L, 100.0,
+        LocalDateTime.now().minusMinutes(1),
+        LocalDateTime.now().plusHours(1), AuctionStatus.RUNNING);
+
+    Bid lowOpeningBid = new Bid(3L, 3L, 2L, 99.0, LocalDateTime.now());
+
+    assertThrows(InvalidBidException.class, () -> newAuction.addBid(lowOpeningBid));
+  }
+
+  @Test
   public void testWinnerSetAfterClose() {
     // auction đã có 1 bid (bidderId = 1L) trong setup
     auction.close();

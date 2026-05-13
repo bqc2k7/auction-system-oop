@@ -2,6 +2,7 @@ package com.auction.client;
 
 import com.auction.network.Request;
 import com.auction.network.Response;
+import com.auction.network.dto.BidUpdateResponse;
 import com.auction.util.AppConstant;
 
 import java.io.IOException;
@@ -67,9 +68,14 @@ public class Client {
             responseListener.onResponseReceived(res);
         } else {
             if ("UPDATE".equals(res.getMessage())) {
-                Object[] parts = (Object[]) res.getData();
-                System.out.println("\n[NOTIFICATION] Auction " + parts[0]
-                        + " bid by User " + parts[1] + " at price: $" + parts[2]);
+                Object data = res.getData();
+
+                if (data instanceof BidUpdateResponse update) {
+                    System.out.println("\n[NOTIFICATION] Auction " + update.getAuctionId()
+                            + " bid by User " + update.getBidderId() + " at price: $" + update.getNewPrice());
+                } else {
+                    System.out.println("\n[NOTIFICATION] UPDATE received with unsupported payload type");
+                }
             } else {
                 System.out.println("\n[SERVER]: " + res.getMessage());
             }

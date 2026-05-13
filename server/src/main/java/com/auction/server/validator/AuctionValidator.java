@@ -18,6 +18,7 @@ public final class AuctionValidator {
 
     public static void validateCreateAuction(Long id,
                                              Long itemId,
+                                             boolean itemExists,
                                              LocalDateTime startTime,
                                              LocalDateTime endTime) {
 
@@ -30,6 +31,12 @@ public final class AuctionValidator {
         if (itemId == null) {
             throw new ValidationException(
                 "Item id cannot be null"
+            );
+        }
+
+        if (!itemExists) {
+            throw new ValidationException(
+                "Item not found: " + itemId
             );
         }
 

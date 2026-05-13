@@ -6,6 +6,7 @@ import com.auction.server.factory.ElectronicsCreator;
 import com.auction.server.factory.ItemCreator;
 import com.auction.server.factory.VehicleCreator;
 import com.auction.model.Item;
+import com.auction.server.manager.AuctionManager;
 import com.auction.server.repository.ItemRepository;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -81,6 +82,11 @@ public class ItemServiceImpl implements ItemService {
   @Override
   public synchronized void deleteItem(Long id) {
     ItemValidator.validateDelete(id);
+
+    if (AuctionManager.getInstance().getAllAuctions().stream()
+        .anyMatch(auction -> id.equals(auction.getItemId()))) {
+      throw new ValidationException("Cannot delete item with existing auction");
+    }
 
     Item removed = items.remove(id);
 

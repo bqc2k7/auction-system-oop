@@ -4,6 +4,7 @@ import com.auction.exception.AuthenticationException;
 import com.auction.exception.ValidationException;
 import com.auction.model.Admin;
 import com.auction.model.Bidder;
+import com.auction.model.Seller;
 import com.auction.model.User;
 import com.auction.server.repository.UserRepository; // ✅ Đổi import sang Interface
 import com.auction.server.util.PasswordUtil;
@@ -93,6 +94,9 @@ public class UserServiceImpl implements UserService {
     if (removed == null) {
       throw new ValidationException("User not found");
     }
+
+    usernameIndex.remove(removed.getUsername().toLowerCase());
+
     repo.save(new ArrayList<>(users.values()));
   }
 
@@ -105,19 +109,39 @@ public class UserServiceImpl implements UserService {
                          String email, String address) {
     UserValidator.validateUpdate(id, name, password, email, address);
 
+    String normalizedName = name.toLowerCase();
+
     users.compute(id, (key, old) -> {
       if (old == null) {
         throw new ValidationException("User not found");
       }
 
+      User existingUser = usernameIndex.get(normalizedName);
+      if (existingUser != null && !existingUser.getId().equals(id)) {
+        throw new ValidationException("Username Ä‘Ã£ tá»“n táº¡i");
+      }
+
+      usernameIndex.remove(old.getUsername().toLowerCase());
+
+      String hashedPassword = PasswordUtil.hashPassword(password);
+      User updatedUser;
+
       switch (old.getRole()) {
         case "ADMIN":
-          return new Admin(id, name, password, email, address);
+          updatedUser = new Admin(id, name, hashedPassword, email, address);
+          break;
         case "BIDDER":
-          return new Bidder(id, name, password, email, address);
+          updatedUser = new Bidder(id, name, hashedPassword, email, address);
+          break;
+        case "SELLER":
+          updatedUser = new Seller(id, name, hashedPassword, email, address);
+          break;
         default:
           throw new IllegalStateException("Unknown user role");
       }
+
+      usernameIndex.put(normalizedName, updatedUser);
+      return updatedUser;
     });
     repo.save(new ArrayList<>(users.values()));
   }

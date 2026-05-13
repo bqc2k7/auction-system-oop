@@ -17,6 +17,7 @@ public class Auction implements Serializable {
 
   private Long id;
   private Long itemId; // FIX DESIGN
+  private double startingPrice;
   private LocalDateTime startTime;
   private LocalDateTime endTime;
   private AuctionStatus status;
@@ -31,8 +32,14 @@ public class Auction implements Serializable {
 
   public Auction(Long id, Long itemId, LocalDateTime startTime,
                  LocalDateTime endTime, AuctionStatus status) {
+    this(id, itemId, 0.0, startTime, endTime, status);
+  }
+
+  public Auction(Long id, Long itemId, double startingPrice, LocalDateTime startTime,
+                 LocalDateTime endTime, AuctionStatus status) {
     this.id = id;
     this.itemId = itemId;
+    this.startingPrice = startingPrice;
     this.startTime = startTime;
     this.endTime = endTime;
     this.status = status;
@@ -50,6 +57,7 @@ public class Auction implements Serializable {
       this.winnerId = other.winnerId;
       this.id = other.id;
       this.itemId = other.itemId;
+      this.startingPrice = other.startingPrice;
       this.startTime = other.startTime;
       this.endTime = other.endTime;
       this.status = other.status;
@@ -71,7 +79,7 @@ public class Auction implements Serializable {
       throw new AuctionClosedException("Auction is not running");
     }
 
-    double currentMax = (highestBid == null) ? 0.0 : highestBid.getAmount();
+    double currentMax = (highestBid == null) ? startingPrice : highestBid.getAmount();
 
     if (bid.getAmount() <= currentMax) {
       throw new InvalidBidException("Giá đặt phải lớn hơn giá cao nhất hiện tại (" + currentMax + ")");
@@ -92,6 +100,10 @@ public class Auction implements Serializable {
 
   public Long getItemId() {
     return itemId;
+  }
+
+  public double getStartingPrice() {
+    return startingPrice;
   }
 
   public AuctionStatus getStatus() {
