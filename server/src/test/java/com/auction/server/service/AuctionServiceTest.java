@@ -6,7 +6,9 @@ import com.auction.exception.ValidationException;
 import com.auction.server.manager.AuctionManager;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
+import com.auction.model.Electronics;
 import com.auction.model.Bid;
+import com.auction.model.Item;
 import com.auction.server.repository.AuctionRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,7 +17,9 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -64,10 +68,48 @@ public class AuctionServiceTest {
   }
 
   private FakeAuctionRepository fakeRepo;
+  private FakeItemService fakeItemService;
+
+  private static class FakeItemService implements ItemService {
+    private final Map<Long, Item> store = new HashMap<>();
+
+    @Override
+    public Item addItem(String type, String name, String description, double startingPrice) {
+      throw new UnsupportedOperationException("Not used in this test");
+    }
+
+    @Override
+    public Optional<Item> getItemById(Long id) {
+      if (id == null) {
+        return Optional.empty();
+      }
+      return Optional.ofNullable(store.get(id));
+    }
+
+    @Override
+    public List<Item> getAllItems() {
+      return List.copyOf(store.values());
+    }
+
+    @Override
+    public void deleteItem(Long id) {
+      throw new UnsupportedOperationException("Not used in this test");
+    }
+
+    @Override
+    public void updateItem(Long id, Item updatedItem) {
+      throw new UnsupportedOperationException("Not used in this test");
+    }
+
+    void seed(Item item) {
+      store.put(item.getId(), item);
+    }
+  }
 
   @BeforeEach
   void setUp() {
     fakeRepo = new FakeAuctionRepository();
+    fakeItemService = new FakeItemService();
 
     Auction closedAuction = new Auction(
         ID, ITEM_ID,
@@ -86,7 +128,12 @@ public class AuctionServiceTest {
     runningAuction.addBid(new Bid(10L, ID1, BIDDER_ID, AMOUNT, LocalDateTime.now()));
     fakeRepo.seed(runningAuction);
 
-    auctionService = new AuctionServiceImpl(fakeRepo);
+    fakeItemService.seed(new Electronics(ITEM_ID, "item-100", "desc", 1000.0));
+    fakeItemService.seed(new Electronics(ITEM_ID1, "item-101", "desc", 1000.0));
+    fakeItemService.seed(new Electronics(NEW_ITEM_ID, "item-202", "desc", 1200.0));
+    fakeItemService.seed(new Electronics(999L, "item-999", "desc", 1500.0));
+
+    auctionService = new AuctionServiceImpl(fakeRepo, fakeItemService);
   }
 
   @AfterEach
@@ -239,5 +286,14 @@ public class AuctionServiceTest {
     assertThrows(ValidationException.class, () ->
             auctionService.createAuction(999L, NEW_ITEM_ID, startTime, endTime)
     );
+  }
+
+  @Test
+  void testCreateAuctionWithMissingItemThrowsException() {
+    LocalDateTime startTime = LocalDateTime.now().plusHours(2);
+    LocalDateTime endTime = LocalDateTime.now().plusHours(3);
+
+    assertThrows(ValidationException.class, () ->
+        auctionService.createAuction(5000L, 5000L, startTime, endTime));
   }
 }

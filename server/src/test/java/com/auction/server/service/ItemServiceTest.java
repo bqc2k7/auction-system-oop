@@ -1,12 +1,17 @@
 package com.auction.server.service;
 
 import com.auction.exception.ValidationException;
+import com.auction.model.Auction;
+import com.auction.model.AuctionStatus;
 import com.auction.model.Art;
 import com.auction.model.Item;
+import com.auction.server.manager.AuctionManager;
 import com.auction.server.repository.ItemRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -47,11 +52,17 @@ public class ItemServiceTest {
 
   @BeforeEach
   void setup() {
+    AuctionManager.getInstance().reset();
     fakeRepo = new FakeItemRepository();
     itemService = new ItemServiceImpl(fakeRepo);
 
     item = itemService.addItem("Electronics", "Laptop", "Gaming laptop", 1000);
     item1 = itemService.addItem("Art", "tranh", "sieu dep", 1000);
+  }
+
+  @AfterEach
+  void tearDown() {
+    AuctionManager.getInstance().reset();
   }
 
   @Test
@@ -87,6 +98,14 @@ public class ItemServiceTest {
   void testDeleteItemRemovesItem() {
     itemService.deleteItem(item1.getId());
     assertTrue(itemService.getItemById(item1.getId()).isEmpty());
+  }
+
+  @Test
+  void testDeleteItemWithExistingAuctionThrowsException() {
+    AuctionManager.getInstance().upsertAuction(new Auction(99L, item1.getId(), item1.getStartingPrice(),
+        LocalDateTime.now().plusHours(1), LocalDateTime.now().plusHours(2), AuctionStatus.OPEN));
+
+    assertThrows(ValidationException.class, () -> itemService.deleteItem(item1.getId()));
   }
 
   @Test

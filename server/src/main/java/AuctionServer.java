@@ -33,9 +33,9 @@ public class AuctionServer {
     private volatile boolean running = false;
 
     public AuctionServer() {
-        this.auctionService = new AuctionServiceImpl(new AuctionRepositoryImpl());
-        this.userService = new UserServiceImpl(new UserRepositoryImpl());
         this.itemService = new ItemServiceImpl(new ItemRepositoryImpl());
+        this.auctionService = new AuctionServiceImpl(new AuctionRepositoryImpl(), itemService);
+        this.userService = new UserServiceImpl(new UserRepositoryImpl());
     }
 
     public void start() {
