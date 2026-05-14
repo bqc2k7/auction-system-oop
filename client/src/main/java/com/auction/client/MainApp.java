@@ -20,8 +20,8 @@ public class MainApp extends Application {
     // Client Global - truy cập từ mọi Controller thông qua MainApp.getGlobalClient()
     private static Client globalClient;
     private static User currentUser;
-    private static final Map<Long, Item> createdItems = new LinkedHashMap<>();
-    private static final Map<Long, Double> auctionMinSteps = new ConcurrentHashMap<>();
+    private static final Map<Long, Item> CREATED_ITEMS = new LinkedHashMap<>();
+    private static final Map<Long, Double> AUCTION_MIN_STEPS = new ConcurrentHashMap<>();
 
     @Override
     public void start(Stage stage) throws Exception {
@@ -61,25 +61,25 @@ public class MainApp extends Application {
 
     public static void cacheItem(Item item) {
         if (item != null && item.getId() != null) {
-            createdItems.put(item.getId(), item);
+            CREATED_ITEMS.put(item.getId(), item);
         }
     }
 
     public static Item getCachedItem(Long id) {
-        return createdItems.get(id);
+        return CREATED_ITEMS.get(id);
     }
 
     public static Collection<Item> getCachedItems() {
-        return createdItems.values();
+        return CREATED_ITEMS.values();
     }
 
     public static void cacheAuctionMinStep(Long auctionId, double minStep) {
         if (auctionId != null && minStep > 0) {
-            auctionMinSteps.put(auctionId, minStep);
+            AUCTION_MIN_STEPS.put(auctionId, minStep);
         }
     }
 
     public static Double getAuctionMinStep(Long auctionId) {
-        return auctionMinSteps.get(auctionId);
+        return AUCTION_MIN_STEPS.get(auctionId);
     }
 }

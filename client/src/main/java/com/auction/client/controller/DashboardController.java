@@ -321,7 +321,8 @@ public class DashboardController {
     @FXML
     private void handleCreateItem(ActionEvent event) {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/auction/client/view/create-item-dialog.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/com/auction/client/view/create-item-dialog.fxml"));
             Parent root = loader.load();
 
             CreateItemDialogController controller = loader.getController();
@@ -342,7 +343,8 @@ public class DashboardController {
     @FXML
     private void handleCreateAuction(ActionEvent event) {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/auction/client/view/create-auction-dialog.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/com/auction/client/view/create-auction-dialog.fxml"));
             Parent root = loader.load();
 
             CreateAuctionDialogController controller = loader.getController();
