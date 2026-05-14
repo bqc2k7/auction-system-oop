@@ -4,8 +4,8 @@ import com.auction.client.Client;
 import com.auction.client.MainApp;
 import com.auction.model.Item;
 import com.auction.network.dto.CreateAuctionRequest;
+import com.auction.network.dto.CreateAuctionResponse;
 import com.auction.network.dto.ErrorResponse;
-import com.auction.network.dto.SuccessResponse;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -128,13 +128,12 @@ public class CreateAuctionDialogController {
             return;
         }
 
-        Long auctionId = generateAuctionId();
         LocalDateTime startTime = buildStartTime();
         LocalDateTime endTime = startTime.plusMinutes(duration);
-        CreateAuctionRequest request = new CreateAuctionRequest(auctionId, itemId, startTime, endTime);
+        CreateAuctionRequest request = new CreateAuctionRequest(itemId, startTime, endTime);
 
         client.sendRequestWithTimeout(request, response -> {
-            Platform.runLater(() -> handleCreateAuctionResponse(response, auctionId, minStep));
+            Platform.runLater(() -> handleCreateAuctionResponse(response, minStep));
         }, TIMEOUT_SECONDS);
     }
 
@@ -150,9 +149,11 @@ public class CreateAuctionDialogController {
         return selected;
     }
 
-    private void handleCreateAuctionResponse(Object response, Long auctionId, double minStep) {
-        if (response instanceof SuccessResponse) {
-            MainApp.cacheAuctionMinStep(auctionId, minStep);
+    private void handleCreateAuctionResponse(Object response, double minStep) {
+        if (response instanceof CreateAuctionResponse createAuctionResponse) {
+            if (createAuctionResponse.auction() != null && createAuctionResponse.auction().getId() != null) {
+                MainApp.cacheAuctionMinStep(createAuctionResponse.auction().getId(), minStep);
+            }
             if (onSuccessCallback != null) {
                 onSuccessCallback.run();
             }
@@ -175,10 +176,6 @@ public class CreateAuctionDialogController {
         } catch (NumberFormatException e) {
             return null;
         }
-    }
-
-    private Long generateAuctionId() {
-        return System.currentTimeMillis();
     }
 
     private Long parseSelectedItemId() {

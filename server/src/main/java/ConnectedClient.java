@@ -6,6 +6,7 @@ import com.auction.model.Seller;
 import com.auction.model.User;
 import com.auction.network.dto.BidUpdateResponse;
 import com.auction.network.dto.CreateAuctionRequest;
+import com.auction.network.dto.CreateAuctionResponse;
 import com.auction.network.dto.CreateItemRequest;
 import com.auction.network.dto.CreateItemResponse;
 import com.auction.network.dto.ErrorResponse;
@@ -222,14 +223,13 @@ public class ConnectedClient implements AuctionObserver {
 
     private void handleCreateAuction(CreateAuctionRequest request) {
         requireAnyRole("ADMIN", "SELLER");
-        Long id = request.getId();
         Long itemId = request.getItemId();
         LocalDateTime startTime = request.getStartTime();
         LocalDateTime endTime = request.getEndTime();
 
-        auctionService.createAuction(id, itemId, startTime, endTime);
+        Auction createdAuction = auctionService.createAuction(itemId, startTime, endTime);
         try {
-            sendResponse(new SuccessResponse("Auction created"));
+            sendResponse(new CreateAuctionResponse(createdAuction));
         } catch (IOException e) {
             System.err.println("Failed to send create auction response");
         }

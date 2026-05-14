@@ -71,25 +71,32 @@ public class AuctionServiceImpl implements AuctionService {
   // =========================
 
   @Override
-  public void createAuction(Long id, Long itemId, LocalDateTime startTime,
-                            LocalDateTime endTime) {
+  public Auction createAuction(Long itemId, LocalDateTime startTime,
+                               LocalDateTime endTime) {
     if (itemService == null) {
       throw new ValidationException("Item service is required");
     }
 
     boolean itemExists = itemService.getItemById(itemId).isPresent();
 
-    AuctionValidator.validateCreateAuction(id, itemId, itemExists, startTime, endTime);
+    AuctionValidator.validateCreateAuction(itemId, itemExists, startTime, endTime);
 
     Item item = itemService.getItemById(itemId)
         .orElseThrow(() -> new ValidationException("Item not found: " + itemId));
 
+    long newId = manager.getAllAuctions().stream()
+        .map(Auction::getId)
+        .filter(existingId -> existingId != null)
+        .max(Long::compareTo)
+        .orElse(0L) + 1L;
+
     // Scheduled auctions should not be bid-able before startTime.
-    Auction auction = new Auction(id, itemId, item.getStartingPrice(), startTime, endTime, AuctionStatus.OPEN);
+    Auction auction = new Auction(newId, itemId, item.getStartingPrice(), startTime, endTime, AuctionStatus.OPEN);
 
     manager.addAuction(auction);
 
     auctionRepository.save(manager.getAllAuctions());
+    return new Auction(auction);
   }
 
   // =========================

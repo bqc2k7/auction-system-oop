@@ -40,7 +40,13 @@ buildNumber.properties
 
 # VS Code
 .vscode/
+
+# Claude Code
+.claude/
+CLAUDE.md
+
 # Ignore specific report files
 checkstyle-result.xml
 fix_report.md
 AI_INSTRUCTIONS.antigravityrules
+hdbtl.md
