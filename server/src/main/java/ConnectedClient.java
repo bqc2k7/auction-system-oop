@@ -289,6 +289,17 @@ public class ConnectedClient implements AuctionObserver {
         }
     }
 
+    @Override
+    public void onAutoBidOutbid(Long auctionId, Long userId, double currentPrice) {
+        if (isAuthenticated() && currentUser.getId().equals(userId) && isWatching(auctionId)) {
+            try {
+                sendResponse(new AutoBidOutbidResponse(auctionId, currentPrice));
+            } catch (IOException e) {
+                System.out.println("Lỗi khi gửi thông báo Outbid cho Client " + clientId);
+            }
+        }
+    }
+
     public void close() {
         try {
             auctionService.removeObserver(this);

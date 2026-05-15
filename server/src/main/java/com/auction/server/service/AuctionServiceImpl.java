@@ -66,6 +66,11 @@ public class AuctionServiceImpl implements AuctionService {
     }
   }
 
+  private void notifyOutbid(Long auctionId, Long userId, double currentPrice) {
+    for (AuctionObserver observer : observers) {
+      observer.onAutoBidOutbid(auctionId, userId, currentPrice);
+    }
+  }
   // =========================
   // CREATE
   // =========================
