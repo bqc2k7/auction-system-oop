@@ -56,8 +56,8 @@ public class ItemServiceTest {
     fakeRepo = new FakeItemRepository();
     itemService = new ItemServiceImpl(fakeRepo);
 
-    item = itemService.addItem("Electronics", "Laptop", "Gaming laptop", 1000);
-    item1 = itemService.addItem("Art", "tranh", "sieu dep", 1000);
+    item = itemService.addItem("Electronics", "Laptop", "Gaming laptop", 1000, 10L);
+    item1 = itemService.addItem("Art", "tranh", "sieu dep", 1000, 20L);
   }
 
   @AfterEach
@@ -95,6 +95,28 @@ public class ItemServiceTest {
   }
 
   @Test
+  void testGetItemsByOwnerIdReturnsOnlyOwnedItems() {
+    List<Item> ownedItems = itemService.getItemsByOwnerId(10L);
+
+    assertEquals(1, ownedItems.size());
+    assertEquals(item.getId(), ownedItems.get(0).getId());
+  }
+
+  @Test
+  void testGetItemsByOwnerIdReturnsEmptyWhenOwnerNotFound() {
+    List<Item> ownedItems = itemService.getItemsByOwnerId(999L);
+
+    assertTrue(ownedItems.isEmpty());
+  }
+
+  @Test
+  void testGetItemsByOwnerIdReturnsEmptyWhenOwnerNull() {
+    List<Item> ownedItems = itemService.getItemsByOwnerId(null);
+
+    assertTrue(ownedItems.isEmpty());
+  }
+
+  @Test
   void testDeleteItemRemovesItem() {
     itemService.deleteItem(item1.getId());
     assertTrue(itemService.getItemById(item1.getId()).isEmpty());
@@ -110,7 +132,7 @@ public class ItemServiceTest {
 
   @Test
   void testUpdateItemSuccess() {
-    Item updated = new Art(item1.getId(), "Book", "Learn Java", 500);
+    Item updated = new Art(item1.getId(), "Book", "Learn Java", 500, item1.getOwnerId());
     itemService.updateItem(item1.getId(), updated);
 
     Optional<Item> found = itemService.getItemById(item1.getId());
@@ -129,17 +151,23 @@ public class ItemServiceTest {
   }
   @Test
   void testAddItemEmptyNameThrowsException() {
-    assertThrows(ValidationException.class, () -> itemService.addItem("Art", "", "desc", 100));
+    assertThrows(ValidationException.class, () -> itemService.addItem("Art", "", "desc", 100, 10L));
   }
 
   @Test
   void testAddItemInvalidPriceThrowsException() {
-    assertThrows(ValidationException.class, () -> itemService.addItem("Art", "name", "desc", 0));
+    assertThrows(ValidationException.class, () -> itemService.addItem("Art", "name", "desc", 0, 10L));
   }
 
   @Test
   void testAddItemInvalidTypeThrowsException() {
-    assertThrows(ValidationException.class, () -> itemService.addItem("InvalidType", "name", "desc", 100));
+    assertThrows(ValidationException.class,
+        () -> itemService.addItem("InvalidType", "name", "desc", 100, 10L));
+  }
+
+  @Test
+  void testAddItemNullOwnerThrowsException() {
+    assertThrows(ValidationException.class, () -> itemService.addItem("Art", "name", "desc", 100, null));
   }
 }
 

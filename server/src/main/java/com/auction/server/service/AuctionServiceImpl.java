@@ -73,7 +73,9 @@ public class AuctionServiceImpl implements AuctionService {
   @Override
   public Auction createAuction(Long itemId, LocalDateTime startTime,
                                LocalDateTime endTime,
-                               double minStep) {
+                               double minStep,
+                               Long creatorUserId,
+                               String creatorRole) {
     if (itemService == null) {
       throw new ValidationException("Item service is required");
     }
@@ -84,9 +86,19 @@ public class AuctionServiceImpl implements AuctionService {
     if (minStep <= 0) {
       throw new ValidationException("Minimum step must be greater than 0");
     }
+    if (creatorUserId == null) {
+      throw new ValidationException("Creator user id cannot be null");
+    }
+    if (creatorRole == null || creatorRole.isBlank()) {
+      throw new ValidationException("Creator role cannot be null");
+    }
 
     Item item = itemService.getItemById(itemId)
         .orElseThrow(() -> new ValidationException("Item not found: " + itemId));
+
+    if ("SELLER".equals(creatorRole) && !creatorUserId.equals(item.getOwnerId())) {
+      throw new ValidationException("Unauthorized: item does not belong to seller");
+    }
 
     long newId = manager.getAllAuctions().stream()
         .map(Auction::getId)

@@ -32,9 +32,13 @@ public class ItemServiceImpl implements ItemService {
   }
 
   @Override
-  public synchronized Item addItem(String type, String name, String description, double startingPrice) {
+  public synchronized Item addItem(String type, String name, String description,
+                                   double startingPrice, Long ownerId) {
     // --- BƯỚC 1: KIỂM TRA ĐẦU VÀO (VALIDATION) ---
     ItemValidator.validateAddItem(type, name, description, startingPrice);
+    if (ownerId == null) {
+      throw new ValidationException("Owner id cannot be null");
+    }
 
     // --- BƯỚC 2: XIN ID MỚI TỪ THỦ KHO ---
     // Tự sinh ID dựa trên số ID tĩnh đang có trên RAM
@@ -45,13 +49,13 @@ public class ItemServiceImpl implements ItemService {
     ItemCreator creator;
     switch (type.toUpperCase()) {
       case "ART":
-        creator = new ArtCreator(newId, name, description, startingPrice, "", 0);
+        creator = new ArtCreator(newId, name, description, startingPrice, "", 0, ownerId);
         break;
       case "ELECTRONICS":
-        creator = new ElectronicsCreator(newId, name, description, startingPrice);
+        creator = new ElectronicsCreator(newId, name, description, startingPrice, ownerId);
         break;
       case "VEHICLE":
-        creator = new VehicleCreator(newId, name, description, startingPrice, 0, "");
+        creator = new VehicleCreator(newId, name, description, startingPrice, 0, "", ownerId);
         break;
       default:
         throw new ValidationException("Loại sản phẩm không hợp lệ: " + type);
@@ -77,6 +81,17 @@ public class ItemServiceImpl implements ItemService {
   public synchronized List<Item> getAllItems() {
     // Trả về một bản copy để bảo vệ dữ liệu gốc trên RAM
     return new ArrayList<>(items.values());
+  }
+
+  @Override
+  public synchronized List<Item> getItemsByOwnerId(Long ownerId) {
+    if (ownerId == null) {
+      return List.of();
+    }
+
+    return items.values().stream()
+        .filter(item -> ownerId.equals(item.getOwnerId()))
+        .toList();
   }
 
   @Override

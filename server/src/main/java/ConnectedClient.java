@@ -217,7 +217,7 @@ public class ConnectedClient implements AuctionObserver {
         String description = request.getDescription();
         double startingPrice = request.getStartingPrice();
 
-        Item item = itemService.addItem(type, name, description, startingPrice);
+        Item item = itemService.addItem(type, name, description, startingPrice, currentUser.getId());
         try {
             sendResponse(new CreateItemResponse(item));
         } catch (IOException e) {
@@ -232,7 +232,14 @@ public class ConnectedClient implements AuctionObserver {
         LocalDateTime endTime = request.getEndTime();
         double minStep = request.getMinStep();
 
-        Auction createdAuction = auctionService.createAuction(itemId, startTime, endTime, minStep);
+        Auction createdAuction = auctionService.createAuction(
+                itemId,
+                startTime,
+                endTime,
+                minStep,
+                currentUser.getId(),
+                currentUser.getRole()
+        );
         try {
             sendResponse(new CreateAuctionResponse(createdAuction));
         } catch (IOException e) {
@@ -250,7 +257,15 @@ public class ConnectedClient implements AuctionObserver {
     }
 
     private void handleGetItems() {
-        Collection<Item> items = itemService.getAllItems();
+        requireAnyRole("ADMIN", "SELLER", "BIDDER");
+
+        Collection<Item> items;
+        if ("SELLER".equals(currentUser.getRole())) {
+            items = itemService.getItemsByOwnerId(currentUser.getId());
+        } else {
+            items = itemService.getAllItems();
+        }
+
         try {
             sendResponse(new GetItemsResponse(items));
         } catch (IOException e) {

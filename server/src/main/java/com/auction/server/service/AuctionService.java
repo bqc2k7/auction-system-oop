@@ -8,7 +8,9 @@ import java.util.Collection;
 public interface AuctionService {
   Auction createAuction(Long itemId, LocalDateTime startTime,
                         LocalDateTime endTime,
-                        double minStep);
+                        double minStep,
+                        Long creatorUserId,
+                        String creatorRole);
 
   void placeBid(Long auctionId, Long userId, double bidPrice);
 

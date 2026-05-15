@@ -73,7 +73,8 @@ public class AuctionServiceTest {
     private final Map<Long, Item> store = new HashMap<>();
 
     @Override
-    public Item addItem(String type, String name, String description, double startingPrice) {
+    public Item addItem(String type, String name, String description,
+                        double startingPrice, Long ownerId) {
       throw new UnsupportedOperationException("Not used in this test");
     }
 
@@ -88,6 +89,13 @@ public class AuctionServiceTest {
     @Override
     public List<Item> getAllItems() {
       return List.copyOf(store.values());
+    }
+
+    @Override
+    public List<Item> getItemsByOwnerId(Long ownerId) {
+      return store.values().stream()
+          .filter(item -> ownerId != null && ownerId.equals(item.getOwnerId()))
+          .toList();
     }
 
     @Override
@@ -127,10 +135,10 @@ public class AuctionServiceTest {
     runningAuction.addBid(new Bid(10L, ID1, BIDDER_ID, AMOUNT, LocalDateTime.now()));
     fakeRepo.seed(runningAuction);
 
-    fakeItemService.seed(new Electronics(ITEM_ID, "item-100", "desc", 1000.0));
-    fakeItemService.seed(new Electronics(ITEM_ID1, "item-101", "desc", 1000.0));
-    fakeItemService.seed(new Electronics(NEW_ITEM_ID, "item-202", "desc", 1200.0));
-    fakeItemService.seed(new Electronics(999L, "item-999", "desc", 1500.0));
+    fakeItemService.seed(new Electronics(ITEM_ID, "item-100", "desc", 1000.0, 10L));
+    fakeItemService.seed(new Electronics(ITEM_ID1, "item-101", "desc", 1000.0, 10L));
+    fakeItemService.seed(new Electronics(NEW_ITEM_ID, "item-202", "desc", 1200.0, 10L));
+    fakeItemService.seed(new Electronics(999L, "item-999", "desc", 1500.0, 20L));
 
     auctionService = new AuctionServiceImpl(fakeRepo, fakeItemService);
   }
@@ -207,7 +215,7 @@ public class AuctionServiceTest {
     LocalDateTime endTime = LocalDateTime.now().plusHours(4);
 
     Auction createdAuction = assertDoesNotThrow(() ->
-            auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, 50.0),
+            auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, 50.0, 10L, "SELLER"),
         "Không được ném exception khi tạo auction hợp lệ"
     );
 
@@ -242,11 +250,11 @@ public class AuctionServiceTest {
     LocalDateTime secondEndTime = LocalDateTime.now().plusHours(4);
 
     Auction first = assertDoesNotThrow(() ->
-            auctionService.createAuction(NEW_ITEM_ID, firstStartTime, firstEndTime, 50.0),
+            auctionService.createAuction(NEW_ITEM_ID, firstStartTime, firstEndTime, 50.0, 10L, "SELLER"),
         "Tạo auction đầu tiên hợp lệ không được ném exception"
     );
     Auction second = assertDoesNotThrow(() ->
-            auctionService.createAuction(NEW_ITEM_ID, secondStartTime, secondEndTime, 50.0),
+            auctionService.createAuction(NEW_ITEM_ID, secondStartTime, secondEndTime, 50.0, 10L, "SELLER"),
         "Tạo auction thứ hai hợp lệ không được ném exception"
     );
 
@@ -300,7 +308,7 @@ public class AuctionServiceTest {
     LocalDateTime startTime = LocalDateTime.now().minusHours(1);
     LocalDateTime endTime = LocalDateTime.now().plusHours(2);
     assertThrows(ValidationException.class, () ->
-            auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, 50.0)
+            auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, 50.0, 10L, "SELLER")
     );
   }
 
@@ -309,7 +317,7 @@ public class AuctionServiceTest {
     LocalDateTime startTime = LocalDateTime.now().plusHours(2);
     LocalDateTime endTime = LocalDateTime.now().plusHours(1);
     assertThrows(ValidationException.class, () ->
-            auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, 50.0)
+            auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, 50.0, 10L, "SELLER")
     );
   }
 
@@ -319,6 +327,24 @@ public class AuctionServiceTest {
     LocalDateTime endTime = LocalDateTime.now().plusHours(3);
 
     assertThrows(ValidationException.class, () ->
-        auctionService.createAuction(5000L, startTime, endTime, 50.0));
+        auctionService.createAuction(5000L, startTime, endTime, 50.0, 10L, "SELLER"));
+  }
+
+  @Test
+  void testCreateAuctionWithOtherSellerItemThrowsException() {
+    LocalDateTime startTime = LocalDateTime.now().plusHours(2);
+    LocalDateTime endTime = LocalDateTime.now().plusHours(3);
+
+    assertThrows(ValidationException.class, () ->
+        auctionService.createAuction(999L, startTime, endTime, 50.0, 10L, "SELLER"));
+  }
+
+  @Test
+  void testCreateAuctionWithAdminIgnoresOwnershipCheck() {
+    LocalDateTime startTime = LocalDateTime.now().plusHours(2);
+    LocalDateTime endTime = LocalDateTime.now().plusHours(3);
+
+    assertDoesNotThrow(() ->
+        auctionService.createAuction(999L, startTime, endTime, 50.0, 999L, "ADMIN"));
   }
 }
