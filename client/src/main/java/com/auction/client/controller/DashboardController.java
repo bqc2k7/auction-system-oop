@@ -5,6 +5,7 @@ import com.auction.client.MainApp;
 import com.auction.model.Auction;
 import com.auction.model.Bid;
 import com.auction.model.Item;
+import com.auction.network.dto.AuctionSummary;
 import com.auction.network.dto.BidUpdateResponse;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.GetAuctionsRequest;
@@ -53,6 +54,7 @@ public class DashboardController {
     @FXML private TableColumn<AuctionRow, String> idColumn;
     @FXML private TableColumn<AuctionRow, String> nameColumn;
     @FXML private TableColumn<AuctionRow, String> currentPriceColumn;
+    @FXML private TableColumn<AuctionRow, String> leaderColumn;
     @FXML private TableColumn<AuctionRow, String> minStepColumn;
     @FXML private TableColumn<AuctionRow, String> timeColumn;
     @FXML private TableColumn<AuctionRow, String> statusColumn;
@@ -74,7 +76,6 @@ public class DashboardController {
     private String currentUsername;
     private String currentRole;
     private Client client;
-    private List<Auction> allAuctions = new ArrayList<>();
     private Auction selectedAuction;
 
     @FXML
@@ -90,6 +91,7 @@ public class DashboardController {
         idColumn.setCellValueFactory(cellData -> cellData.getValue().idProperty());
         nameColumn.setCellValueFactory(cellData -> cellData.getValue().nameProperty());
         currentPriceColumn.setCellValueFactory(cellData -> cellData.getValue().currentPriceProperty());
+        leaderColumn.setCellValueFactory(cellData -> cellData.getValue().leaderProperty());
         minStepColumn.setCellValueFactory(cellData -> cellData.getValue().minStepProperty());
         timeColumn.setCellValueFactory(cellData -> cellData.getValue().timeProperty());
         statusColumn.setCellValueFactory(cellData -> cellData.getValue().statusProperty());
@@ -181,7 +183,8 @@ public class DashboardController {
 
     private void handleGetAuctionsResponse(Object response) {
         if (response instanceof GetAuctionsResponse getAuctionsResponse) {
-            allAuctions = new ArrayList<>(getAuctionsResponse.auctions());
+            List<AuctionSummary> auctionSummaries = new ArrayList<>(getAuctionsResponse.auctions());
+            allAuctionSummaries = auctionSummaries;
             applyLocalFilters();
         } else if (response instanceof ErrorResponse error) {
             showError(error.message());
@@ -190,8 +193,10 @@ public class DashboardController {
         }
     }
 
+    private List<AuctionSummary> allAuctionSummaries = new ArrayList<>();
+
     private void applyLocalFilters() {
-        if (allAuctions == null) {
+        if (allAuctionSummaries == null) {
             updateTableView(List.of());
             return;
         }
@@ -199,11 +204,11 @@ public class DashboardController {
         String query = searchField == null ? "" : searchField.getText().trim().toLowerCase();
         String status = statusFilterComboBox == null ? "ALL" : statusFilterComboBox.getValue();
 
-        List<Auction> filtered = allAuctions.stream()
-                .filter(auction -> status == null
+        List<AuctionSummary> filtered = allAuctionSummaries.stream()
+                .filter(summary -> status == null
                         || "ALL".equals(status)
-                        || auction.getStatus().toString().equalsIgnoreCase(status))
-                .filter(auction -> matchesSearch(auction, query))
+                        || summary.auction().getStatus().toString().equalsIgnoreCase(status))
+                .filter(summary -> matchesSearch(summary.auction(), query))
                 .toList();
 
         updateTableView(filtered);
@@ -222,10 +227,11 @@ public class DashboardController {
         return itemName.contains(query) || auctionId.contains(query) || itemId.contains(query);
     }
 
-    private void updateTableView(List<Auction> auctions) {
+    private void updateTableView(List<AuctionSummary> auctionSummaries) {
         ObservableList<AuctionRow> rows = FXCollections.observableArrayList();
 
-        for (Auction auction : auctions) {
+        for (AuctionSummary summary : auctionSummaries) {
+            Auction auction = summary.auction();
             Item item = MainApp.getCachedItem(auction.getItemId());
             String itemName = item != null ? item.getName() : "Item #" + auction.getItemId();
             String timeText = auction.getEndTime() == null
@@ -235,10 +241,10 @@ public class DashboardController {
             rows.add(new AuctionRow(
                     auction.getId() == null ? "N/A" : auction.getId().toString(),
                     itemName,
-                    String.format("%.0f", getCurrentPrice(auction)),
+                    String.format("%.0f", summary.currentAmount()),
+                    formatLeader(summary),
                     formatMinStep(auction),
                     timeText,
-                    auction.getStatus().toString(),
                     auction
             ));
         }
@@ -299,6 +305,16 @@ public class DashboardController {
     private String formatMinStep(Auction auction) {
         double minStep = getMinStep(auction);
         return minStep > 0 ? String.format("%.0f VND", minStep) : "N/A";
+    }
+
+    private String formatLeader(AuctionSummary summary) {
+        if (summary.highestBidderName() != null && !summary.highestBidderName().isBlank()) {
+            return summary.highestBidderName();
+        }
+        if (summary.highestBidderId() != null) {
+            return "User " + summary.highestBidderId();
+        }
+        return "--";
     }
 
     private void watchAuction(Auction auction) {
@@ -460,19 +476,21 @@ public class DashboardController {
         private final SimpleStringProperty id;
         private final SimpleStringProperty name;
         private final SimpleStringProperty currentPrice;
+        private final SimpleStringProperty leader;
         private final SimpleStringProperty minStep;
         private final SimpleStringProperty time;
         private final SimpleStringProperty status;
         private final Auction auction;
 
         public AuctionRow(String id, String name, String currentPrice,
-                          String minStep, String time, String status, Auction auction) {
+                          String leader, String minStep, String time, Auction auction) {
             this.id = new SimpleStringProperty(id);
             this.name = new SimpleStringProperty(name);
             this.currentPrice = new SimpleStringProperty(currentPrice);
+            this.leader = new SimpleStringProperty(leader);
             this.minStep = new SimpleStringProperty(minStep);
             this.time = new SimpleStringProperty(time);
-            this.status = new SimpleStringProperty(status);
+            this.status = new SimpleStringProperty(auction.getStatus().toString());
             this.auction = auction;
         }
 
@@ -486,6 +504,10 @@ public class DashboardController {
 
         public SimpleStringProperty currentPriceProperty() {
             return currentPrice;
+        }
+
+        public SimpleStringProperty leaderProperty() {
+            return leader;
         }
 
         public SimpleStringProperty minStepProperty() {

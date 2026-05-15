@@ -10,6 +10,7 @@ import com.auction.network.dto.CreateAuctionResponse;
 import com.auction.network.dto.CreateItemRequest;
 import com.auction.network.dto.CreateItemResponse;
 import com.auction.network.dto.ErrorResponse;
+import com.auction.network.dto.AuctionSummary;
 import com.auction.network.dto.GetAuctionsRequest;
 import com.auction.network.dto.GetAuctionsResponse;
 import com.auction.network.dto.GetItemsRequest;
@@ -33,6 +34,9 @@ import java.io.ObjectOutputStream;
 import java.net.Socket;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class ConnectedClient implements AuctionObserver {
     private final Socket clientSocket;
@@ -249,8 +253,19 @@ public class ConnectedClient implements AuctionObserver {
 
     private void handleGetAuctions() {
         Collection<Auction> auctions = auctionService.getAllAuctions();
+        Map<Long, String> usernamesById = userService.getAllUsers().stream()
+                .collect(Collectors.toMap(User::getId, User::getUsername, (left, right) -> left));
+        List<AuctionSummary> auctionSummaries = auctions.stream()
+                .map(auction -> {
+                    var highestBid = auction.getHighestBid();
+                    Long highestBidderId = highestBid == null ? null : highestBid.getBidderId();
+                    String highestBidderName = highestBidderId == null ? null : usernamesById.get(highestBidderId);
+                    double currentAmount = highestBid == null ? auction.getStartingPrice() : highestBid.getAmount();
+                    return new AuctionSummary(auction, highestBidderId, highestBidderName, currentAmount);
+                })
+                .toList();
         try {
-            sendResponse(new GetAuctionsResponse(auctions));
+            sendResponse(new GetAuctionsResponse(auctionSummaries));
         } catch (IOException e) {
             System.err.println("Failed to send get auctions response");
         }

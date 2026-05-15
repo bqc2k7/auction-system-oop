@@ -79,6 +79,7 @@
                   <TableColumn fx:id="idColumn" prefWidth="60.0" text="ID" />
                   <TableColumn fx:id="nameColumn" prefWidth="164.0" text="Tên sản phẩm" />
                   <TableColumn fx:id="currentPriceColumn" prefWidth="113.6" text="Giá hiện tại" />
+                  <TableColumn fx:id="leaderColumn" prefWidth="120.0" text="Người dẫn đầu" />
                   <TableColumn fx:id="minStepColumn" prefWidth="121.6" text="Bước nhảy tối thiểu" />
                   <TableColumn fx:id="timeColumn" prefWidth="107.2" text="Thời gian" />
                   <TableColumn fx:id="statusColumn" prefWidth="102.4" text="Trạng thái" />
