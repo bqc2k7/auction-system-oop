@@ -62,8 +62,8 @@ public class CreateAuctionDialogController {
         ));
 
         itemComboBox.setEditable(true);
-        itemComboBox.setPromptText("Nhap itemId hoac chon item vua tao");
-        minStepField.setPromptText("Nhap buoc nhay toi thieu");
+        itemComboBox.setPromptText("Chọn sản phẩm");
+        minStepField.setPromptText("Nhập bước nhảy tối thiểu");
         loadCachedItems();
         itemComboBox.setOnAction(event -> updateStartPriceDisplay());
     }
@@ -87,7 +87,7 @@ public class CreateAuctionDialogController {
             itemComboBox.setValue(itemComboBox.getItems().get(0));
             updateStartPriceDisplay();
         } else {
-            startPriceLabel.setText("Nhap itemId thu cong neu item da co tren Server");
+            startPriceLabel.setText("Chọn sản phẩm để xem giá khởi điểm");
         }
     }
 
@@ -97,9 +97,9 @@ public class CreateAuctionDialogController {
         if (item != null) {
             startPriceLabel.setText(String.format("%.0f VND", item.getStartingPrice()));
         } else if (itemId != null) {
-            startPriceLabel.setText("Item #" + itemId + " (chua co chi tiet trong Client)");
+            startPriceLabel.setText("Item #" + itemId + " (chưa có chi tiết trong Client)");
         } else {
-            startPriceLabel.setText("Nhap itemId hop le");
+            startPriceLabel.setText("Nhập item id hợp lệ");
         }
     }
 
@@ -107,12 +107,12 @@ public class CreateAuctionDialogController {
     private void handleSubmit(ActionEvent event) {
         Long itemId = parseSelectedItemId();
         if (itemId == null) {
-            errorLabel.setText("Vui long chon hoac nhap itemId hop le!");
+            errorLabel.setText("Vui lòng chọn ItemId hợp lệ!");
             return;
         }
 
         if (client == null || !client.isConnected()) {
-            errorLabel.setText("Loi ket noi Server!");
+            errorLabel.setText("Lỗi kết nối Server!");
             return;
         }
 
@@ -124,7 +124,7 @@ public class CreateAuctionDialogController {
 
         Double minStep = parseMinStep();
         if (minStep == null) {
-            errorLabel.setText("Buoc nhay toi thieu phai la so lon hon 0!");
+            errorLabel.setText("Bước nhảy tối thiểu phải là số lớn hơn 0!");
             return;
         }
 
@@ -159,9 +159,9 @@ public class CreateAuctionDialogController {
             }
             closeDialog();
         } else if (response instanceof ErrorResponse error) {
-            errorLabel.setText("Loi: " + error.message());
+            errorLabel.setText("Lỗi: " + error.message());
         } else {
-            errorLabel.setText("Phan hoi tao phien dau gia khong hop le!");
+            errorLabel.setText("Phản hồi tạo phiên đấu giá không hợp lệ!");
         }
     }
 

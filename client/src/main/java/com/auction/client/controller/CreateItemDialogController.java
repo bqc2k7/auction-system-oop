@@ -51,27 +51,27 @@ public class CreateItemDialogController {
         String priceText = priceField.getText().trim();
 
         if (name.isEmpty()) {
-            errorLabel.setText("Vui long nhap ten san pham!");
+            errorLabel.setText("Vui lòng nhập tên sản phẩm!");
             return;
         }
         if (category == null || category.isEmpty()) {
-            errorLabel.setText("Vui long chon loai san pham!");
+            errorLabel.setText("Vui lòng chọn danh mục sản phẩm!");
             return;
         }
         if (priceText.isEmpty()) {
-            errorLabel.setText("Vui long nhap gia khoi diem!");
+            errorLabel.setText("Vui lòng chọn giá khởi điểm!");
             return;
         }
 
         try {
             double price = Double.parseDouble(priceText);
             if (price <= 0) {
-                errorLabel.setText("Gia khoi diem phai lon hon 0!");
+                errorLabel.setText("Giá khởi điểm phải lớn hơn 0!");
                 return;
             }
 
             if (client == null || !client.isConnected()) {
-                errorLabel.setText("Loi ket noi Server!");
+                errorLabel.setText("Lỗi kết nối Server!");
                 return;
             }
 
@@ -80,7 +80,7 @@ public class CreateItemDialogController {
                 Platform.runLater(() -> handleCreateItemResponse(response));
             }, TIMEOUT_SECONDS);
         } catch (NumberFormatException e) {
-            errorLabel.setText("Gia phai la mot so!");
+            errorLabel.setText("Giá phải là một số!");
         }
     }
 
@@ -90,9 +90,9 @@ public class CreateItemDialogController {
             MainApp.cacheItem(item);
 
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle("Thanh cong");
+            alert.setTitle("Thành công");
             alert.setHeaderText(null);
-            alert.setContentText("San pham da duoc tao thanh cong! ID: " + item.getId());
+            alert.setContentText("Sản phẩm đã được tạo thành công! ID: " + item.getId());
             alert.showAndWait();
 
             if (onSuccessCallback != null) {
@@ -100,9 +100,9 @@ public class CreateItemDialogController {
             }
             closeDialog();
         } else if (response instanceof ErrorResponse error) {
-            errorLabel.setText("Loi: " + error.message());
+            errorLabel.setText("Lỗi: " + error.message());
         } else {
-            errorLabel.setText("Phan hoi tao san pham khong hop le!");
+            errorLabel.setText("Phản hồi tạo sản phẩm không hợp lệ!");
         }
     }
 

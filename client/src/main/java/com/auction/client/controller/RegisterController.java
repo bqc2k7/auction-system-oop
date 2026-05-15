@@ -50,22 +50,22 @@ public class RegisterController {
         String role = roleComboBox.getValue();
 
         if (username.isEmpty() || password.isEmpty() || role == null) {
-            showMessage("Vui long nhap day du thong tin!", Color.RED);
+            showMessage("Vui lòng nhập đầy đủ thông tin!", Color.RED);
             return;
         }
         if (!password.equals(confirmPassword)) {
-            showMessage("Mat khau xac nhan khong khop!", Color.RED);
+            showMessage("Mật khẩu xác nhận không khớp!", Color.RED);
             return;
         }
 
         Client client = MainApp.getGlobalClient();
         if (client == null || !client.isConnected()) {
-            showMessage("Loi ket noi! Server khong kha dung.", Color.RED);
+            showMessage("Lỗi kết nối: Server không khả dụng.", Color.RED);
             return;
         }
 
         setButtonsDisabled(true);
-        showMessage("Dang dang ky...", Color.BLACK);
+        showMessage("Đang đăng ký...", Color.BLACK);
 
         RegisterRequest request = new RegisterRequest(
                 username,
@@ -83,12 +83,12 @@ public class RegisterController {
     private void handleRegisterResponse(String username, String role, Object response) {
         setButtonsDisabled(false);
         if (response instanceof SuccessResponse success) {
-            showMessage(success.message() + ". Hay quay lai de dang nhap.", Color.GREEN);
+            showMessage(success.message() + ". Hãy quay lại để đăng nhập.", Color.GREEN);
             System.out.println("Registered user: " + username + " | Role: " + role.toUpperCase());
         } else if (response instanceof ErrorResponse error) {
             showMessage(error.message(), Color.RED);
         } else {
-            showMessage("Phan hoi dang ky khong hop le!", Color.RED);
+            showMessage("Phản hồi đăng ký không hợp lệ!", Color.RED);
         }
     }
 
