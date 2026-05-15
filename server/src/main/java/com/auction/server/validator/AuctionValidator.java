@@ -4,7 +4,6 @@ import com.auction.exception.AuctionClosedException;
 import com.auction.exception.ValidationException;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
-import com.auction.model.AutoBid;
 
 import java.time.LocalDateTime;
 

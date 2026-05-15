@@ -1,7 +1,11 @@
 package com.auction.server.service;
 
 import com.auction.exception.ValidationException;
-import com.auction.model.*;
+import com.auction.model.Auction;
+import com.auction.model.AuctionStatus;
+import com.auction.model.AutoBid;
+import com.auction.model.Bid;
+import com.auction.model.Item;
 import com.auction.server.manager.AuctionManager;
 import com.auction.server.manager.AutoBidManager;
 import com.auction.server.repository.AuctionRepository;
@@ -248,8 +252,10 @@ public class AuctionServiceImpl implements AuctionService {
   private void processAutoBids(Long auctionId, Long lastBidderId, double currentPrice) {
     Collection<AutoBid> activeAutoBids = autoBidManager.getAutoBidsForAuction(auctionId);
 
-    for(AutoBid autoBid : activeAutoBids) {
-      if (autoBid.getUserId().equals(lastBidderId)) continue;
+    for (AutoBid autoBid : activeAutoBids) {
+      if (autoBid.getUserId().equals(lastBidderId)) {
+          continue;
+      }
 
       double increment = BidIncrementUtil.calculateIncrement(currentPrice);
       double nextBid = currentPrice + increment;

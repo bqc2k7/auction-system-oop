@@ -103,17 +103,17 @@ public class DashboardController {
         double maxPrice = Double.parseDouble(maxPriceField.getText());
         // TODO: Lấy ID của cuộc đấu giá đang xem hiện tại. Giả sử biến đó là currentAuctionId.
         // Long currentAuctionId = currentAuction.getId();
-        
+
         System.out.println("Chuẩn bị gửi SetAutoBidRequest với Max Price: " + maxPrice);
         // TODO: Gửi request thông qua đối tượng Client
         // client.sendRequest(new SetAutoBidRequest(currentAuctionId, maxPrice));
-        
+
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Thành công");
         alert.setHeaderText(null);
         alert.setContentText("Đã gửi yêu cầu Auto-bid với giá tối đa: " + maxPrice);
         alert.showAndWait();
-        
+
     } catch (NumberFormatException e) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Lỗi");
@@ -129,8 +129,9 @@ public class DashboardController {
           Alert alert = new Alert(Alert.AlertType.WARNING);
           alert.setTitle("Thông báo Auto-bid");
           alert.setHeaderText("Đã có người trả giá cao hơn!");
-          alert.setContentText("Giá hiện tại (" + currentPrice + ") đã vượt qua mức giá tối đa bạn cài đặt. Bạn có muốn đặt lại Auto-bid không?");
-          
+          alert.setContentText("Giá hiện tại (" + currentPrice + ") đã vượt qua mức giá tối đa bạn cài đặt.\n"
+                  + "Bạn có muốn đặt lại Auto-bid không?");
+
           alert.showAndWait().ifPresent(response -> {
               if (response == ButtonType.OK) {
                   maxPriceField.requestFocus();
