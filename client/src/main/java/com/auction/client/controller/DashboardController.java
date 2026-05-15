@@ -34,6 +34,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Button;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -42,6 +43,8 @@ import java.io.IOException;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 
 public class DashboardController {
 
@@ -74,12 +77,14 @@ public class DashboardController {
     @FXML private ListView<String> bidHistoryListView;
     @FXML private TextField bidAmountField;
     @FXML private TextField maxPriceField;
+    @FXML private Button autoBidToggleButton;
 
     private String currentUsername;
     private String currentRole;
     private Client client;
     private List<Auction> allAuctions = new ArrayList<>();
     private Auction selectedAuction;
+    private final Map<Long, Double> localAutoBids = new HashMap<>();
 
     @FXML
     public void initialize() {
@@ -436,47 +441,89 @@ public class DashboardController {
         }
     }
 
-    @FXML
-    private void onAutoBidClicked() {
-        if (selectedAuction == null) {
-            showError("Vui lòng chọn một phiên đấu giá để bật Auto-bid!");
+    private void syncAutoBidUI() {
+        if (selectedAuction == null || autoBidToggleButton == null || maxPriceField == null) {
             return;
         }
 
-        try {
-            double maxPrice = Double.parseDouble(maxPriceField.getText());
-            client.sendRequestWithTimeout(new SetAutoBidRequest(selectedAuction.getId(), maxPrice), response -> {
-                Platform.runLater(() -> {
-                    if (response instanceof SuccessResponse success) {
-                        showInfo("Thành công", success.message());
-                    } else if (response instanceof ErrorResponse error) {
-                        showError("Bật Auto-bid thất bại: " + error.message());
-                    }
-                });
-            }, TIMEOUT_SECONDS);
-
-        } catch (NumberFormatException e) {
-            showError("Vui lòng nhập một số hợp lệ cho giá tối đa.");
+        Long auctionId = selectedAuction.getId();
+        if (localAutoBids.containsKey(auctionId)) {
+            // Đã bật
+            autoBidToggleButton.setText("Tắt Auto-bid");
+            autoBidToggleButton.setStyle("-fx-background-color: #ffcccb; -fx-cursor: hand;");
+            maxPriceField.setText(String.valueOf(localAutoBids.get(auctionId)));
+            maxPriceField.setDisable(true);
+        } else {
+            // Chưa bật
+            autoBidToggleButton.setText("Bật Auto-bid");
+            autoBidToggleButton.setStyle("-fx-background-color: #ffd700; -fx-cursor: hand;");
+            maxPriceField.clear();
+            maxPriceField.setDisable(false);
         }
     }
 
     @FXML
-    private void onCancelAutoBidClicked() {
+    private void onToggleAutoBidClicked() {
         if (selectedAuction == null) {
-            showError("Vui lòng chọn một phiên đấu giá để tắt Auto-bid!");
+            showError("Vui lòng chọn một phiên đấu giá!");
             return;
         }
 
-        client.sendRequestWithTimeout(new SetAutoBidRequest(selectedAuction.getId(), 0.0), response -> {
-            Platform.runLater(() -> {
-                if (response instanceof SuccessResponse success) {
-                    showInfo("Thành công", success.message());
-                    maxPriceField.clear();
-                } else if (response instanceof ErrorResponse error) {
-                    showError("Tắt Auto-bid thất bại: " + error.message());
+        Long auctionId = selectedAuction.getId();
+        boolean isCurrentlyOn = localAutoBids.containsKey(auctionId);
+
+        if (isCurrentlyOn) {
+            // Muốn tắt
+            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+            confirm.setTitle("Xác nhận tắt Auto-bid");
+            confirm.setHeaderText(null);
+            confirm.setContentText("Bạn có chắc chắn muốn tắt tính năng Auto-bid cho phiên đấu giá này không?");
+
+            confirm.showAndWait().ifPresent(res -> {
+                if (res == ButtonType.OK) {
+                    client.sendRequestWithTimeout(new SetAutoBidRequest(auctionId, 0.0), response -> {
+                        Platform.runLater(() -> {
+                            if (response instanceof SuccessResponse success) {
+                                showInfo("Thành công", success.message());
+                                localAutoBids.remove(auctionId);
+                                syncAutoBidUI();
+                            } else if (response instanceof ErrorResponse error) {
+                                showError("Tắt Auto-bid thất bại: " + error.message());
+                            }
+                        });
+                    }, TIMEOUT_SECONDS);
                 }
             });
-        }, TIMEOUT_SECONDS);
+        } else {
+            // Muốn bật
+            try {
+                double maxPrice = Double.parseDouble(maxPriceField.getText());
+
+                Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+                confirm.setTitle("Xác nhận bật Auto-bid");
+                confirm.setHeaderText(null);
+                confirm.setContentText("Bạn có chắc chắn muốn hệ thống tự động đặt giá thay bạn,\n"
+                        + "với mức giá tối đa là " + maxPrice + " VND không?");
+
+                confirm.showAndWait().ifPresent(res -> {
+                    if (res == ButtonType.OK) {
+                        client.sendRequestWithTimeout(new SetAutoBidRequest(auctionId, maxPrice), response -> {
+                            Platform.runLater(() -> {
+                                if (response instanceof SuccessResponse success) {
+                                    showInfo("Thành công", success.message());
+                                    localAutoBids.put(auctionId, maxPrice);
+                                    syncAutoBidUI();
+                                } else if (response instanceof ErrorResponse error) {
+                                    showError("Bật Auto-bid thất bại: " + error.message());
+                                }
+                            });
+                        }, TIMEOUT_SECONDS);
+                    }
+                });
+            } catch (NumberFormatException e) {
+                showError("Vui lòng nhập một số hợp lệ cho giá tối đa.");
+            }
+        }
     }
 
     public void handleAutoBidOutbidResponse(double currentPrice) {
@@ -489,7 +536,15 @@ public class DashboardController {
 
             alert.showAndWait().ifPresent(response -> {
                 if (response == ButtonType.OK) {
+                    // Họ muốn đặt lại, chỉ cần bỏ Disable và focus
+                    maxPriceField.setDisable(false);
                     maxPriceField.requestFocus();
+                } else {
+                    // Nếu họ bấm Cancel hoặc đóng, thì xóa khỏi map
+                    if (selectedAuction != null) {
+                        localAutoBids.remove(selectedAuction.getId());
+                        syncAutoBidUI();
+                    }
                 }
             });
         });
