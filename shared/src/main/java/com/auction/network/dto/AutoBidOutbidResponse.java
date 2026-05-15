@@ -1,0 +1,23 @@
+package com.auction.network.dto;
+
+import java.io.Serializable;
+
+public class AutoBidOutbidResponse implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    private final Long auctionId;
+    private final double currentPrice;
+
+    public AutoBidOutbidResponse(Long auctionId, double currentPrice) {
+        this.auctionId = auctionId;
+        this.currentPrice = currentPrice;
+    }
+
+    public Long getAuctionId() {
+        return auctionId;
+    }
+
+    public double getCurrentPrice() {
+        return currentPrice;
+    }
+}

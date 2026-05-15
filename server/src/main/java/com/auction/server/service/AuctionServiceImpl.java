@@ -1,11 +1,9 @@
 package com.auction.server.service;
 
 import com.auction.exception.ValidationException;
+import com.auction.model.*;
 import com.auction.server.manager.AuctionManager;
-import com.auction.model.Auction;
-import com.auction.model.AuctionStatus;
-import com.auction.model.Bid;
-import com.auction.model.Item;
+import com.auction.server.manager.AutoBidManager;
 import com.auction.server.repository.AuctionRepository;
 
 
@@ -15,9 +13,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 import com.auction.server.validator.AuctionValidator;
+import com.auction.util.BidIncrementUtil;
 
 public class AuctionServiceImpl implements AuctionService {
   private final AuctionManager manager = AuctionManager.getInstance();
+  private final AutoBidManager autoBidManager = AutoBidManager.getInstance();
   private final AuctionRepository auctionRepository;
   private final ItemService itemService;
 
@@ -186,6 +186,8 @@ public class AuctionServiceImpl implements AuctionService {
     auctionRepository.save(manager.getAllAuctions());
 
     notifyObservers(auctionId, userId, bidPrice);
+
+    processAutoBids(auctionId, userId, bidPrice);
   }
 
   // =========================
@@ -236,5 +238,29 @@ public class AuctionServiceImpl implements AuctionService {
       // persist change
       auctionRepository.save(manager.getAllAuctions());
     }
+  }
+
+  private void processAutoBids(Long auctionId, Long lastBidderId, double currentPrice) {
+    Collection<AutoBid> activeAutoBids = autoBidManager.getAutoBidsForAuction(auctionId);
+
+    for(AutoBid autoBid : activeAutoBids) {
+      if (autoBid.getUserId().equals(lastBidderId)) continue;
+
+      double increment = BidIncrementUtil.calculateIncrement(currentPrice);
+      double nextBid = currentPrice + increment;
+
+      if (nextBid <= autoBid.getMaxAmount()) {
+        System.out.println("[Auto-bid] Hệ thống tự động đặt giá " + nextBid + " cho User " + autoBid.getUserId());
+
+        placeBid(auctionId, autoBid.getUserId(), nextBid);
+        return;
+      } else {
+        notifyOutBid(auctionId, autoBid.getUserId(), currentPrice);
+      }
+    }
+  }
+
+  private void notifyOutBid(Long auctionId, Long userId, double currentPrice) {
+    System.out.println("[Thông báo] User " + userId + " đã chạm giới hạn Auto-bid tại giá " + currentPrice);
   }
 }
