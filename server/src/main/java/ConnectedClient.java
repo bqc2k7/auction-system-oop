@@ -292,6 +292,16 @@ public class ConnectedClient implements AuctionObserver {
     private void handleSetAutoBid(SetAutoBidRequest request) {
         requireRole("BIDDER");
 
+        if (request.getMaxAmount() <= 0) {
+            AutoBidManager.getInstance().removeAutoBid(request.getAuctionId(), currentUser.getId());
+            try {
+                sendResponse(new SuccessResponse("Đã tắt Auto-bid"));
+            } catch (IOException e) {
+                System.out.println("Failed to send SetAutoBid response");
+            }
+            return;
+        }
+
         Auction auction = auctionService.getAuctionById(request.getAuctionId());
         AuctionValidator.validateSetAutoBid(auction, request.getMaxAmount());
 

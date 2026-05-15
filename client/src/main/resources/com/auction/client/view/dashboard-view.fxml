@@ -155,6 +155,7 @@
                            <children>
                               <TextField fx:id="maxPriceField" prefHeight="35.0" promptText="Nhập giá tối đa..." HBox.hgrow="ALWAYS" />
                               <Button mnemonicParsing="false" onAction="#onAutoBidClicked" prefHeight="35.0" style="-fx-background-color: #ffd700; -fx-cursor: hand;" text="Bật Auto-bid" />
+                              <Button mnemonicParsing="false" onAction="#onCancelAutoBidClicked" prefHeight="35.0" style="-fx-background-color: #ffcccb; -fx-cursor: hand;" text="Tắt" />
                            </children>
                         </HBox>
                      </children>

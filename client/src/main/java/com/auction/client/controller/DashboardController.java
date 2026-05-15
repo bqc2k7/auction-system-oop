@@ -460,6 +460,25 @@ public class DashboardController {
         }
     }
 
+    @FXML
+    private void onCancelAutoBidClicked() {
+        if (selectedAuction == null) {
+            showError("Vui lòng chọn một phiên đấu giá để tắt Auto-bid!");
+            return;
+        }
+
+        client.sendRequestWithTimeout(new SetAutoBidRequest(selectedAuction.getId(), 0.0), response -> {
+            Platform.runLater(() -> {
+                if (response instanceof SuccessResponse success) {
+                    showInfo("Thành công", success.message());
+                    maxPriceField.clear();
+                } else if (response instanceof ErrorResponse error) {
+                    showError("Tắt Auto-bid thất bại: " + error.message());
+                }
+            });
+        }, TIMEOUT_SECONDS);
+    }
+
     public void handleAutoBidOutbidResponse(double currentPrice) {
         Platform.runLater(() -> {
             Alert alert = new Alert(Alert.AlertType.WARNING);
