@@ -6,8 +6,9 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 
 public interface AuctionService {
-  void createAuction(Long id, Long itemId, LocalDateTime startTime,
-                     LocalDateTime endTime);
+  Auction createAuction(Long itemId, LocalDateTime startTime,
+                        LocalDateTime endTime,
+                        double minStep);
 
   void placeBid(Long auctionId, Long userId, double bidPrice);
 

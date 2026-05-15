@@ -8,11 +8,14 @@ import com.auction.model.User;
 import com.auction.network.dto.AutoBidOutbidResponse;
 import com.auction.network.dto.BidUpdateResponse;
 import com.auction.network.dto.CreateAuctionRequest;
+import com.auction.network.dto.CreateAuctionResponse;
 import com.auction.network.dto.CreateItemRequest;
 import com.auction.network.dto.CreateItemResponse;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.GetAuctionsRequest;
 import com.auction.network.dto.GetAuctionsResponse;
+import com.auction.network.dto.GetItemsRequest;
+import com.auction.network.dto.GetItemsResponse;
 import com.auction.network.dto.LoginRequest;
 import com.auction.network.dto.LoginResponse;
 import com.auction.network.dto.PlaceBidRequest;
@@ -143,6 +146,8 @@ public class ConnectedClient implements AuctionObserver {
                 handleGetAuctions();
             } else if (req instanceof SetAutoBidRequest request) {
                 handleSetAutoBid(request);
+            } else if (req instanceof GetItemsRequest) {
+                handleGetItems();
             } else {
                 String message = "Unhandled request type: " + req.getClass().getSimpleName();
                 System.out.println(message);
@@ -229,14 +234,14 @@ public class ConnectedClient implements AuctionObserver {
 
     private void handleCreateAuction(CreateAuctionRequest request) {
         requireAnyRole("ADMIN", "SELLER");
-        Long id = request.getId();
         Long itemId = request.getItemId();
         LocalDateTime startTime = request.getStartTime();
         LocalDateTime endTime = request.getEndTime();
+        double minStep = request.getMinStep();
 
-        auctionService.createAuction(id, itemId, startTime, endTime);
+        Auction auction = auctionService.createAuction(itemId, startTime, endTime, minStep);
         try {
-            sendResponse(new SuccessResponse("Auction created"));
+            sendResponse(new CreateAuctionResponse(auction));
         } catch (IOException e) {
             System.err.println("Failed to send create auction response");
         }
@@ -271,6 +276,16 @@ public class ConnectedClient implements AuctionObserver {
             sendResponse(new SuccessResponse("Bid placed successfully"));
         } catch (IOException e) {
             System.err.println("Failed to send place bid response");
+        }
+    }
+
+    private void handleGetItems() {
+        requireAnyRole("BIDDER", "SELLER", "ADMIN");
+        Collection<Item> items = itemService.getAllItems();
+        try {
+            sendResponse(new GetItemsResponse(items));
+        } catch (IOException e) {
+            System.err.println("Failed to send get items response");
         }
     }
 

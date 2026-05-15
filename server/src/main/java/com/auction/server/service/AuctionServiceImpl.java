@@ -80,25 +80,37 @@ public class AuctionServiceImpl implements AuctionService {
   // =========================
 
   @Override
-  public void createAuction(Long id, Long itemId, LocalDateTime startTime,
-                            LocalDateTime endTime) {
+  public Auction createAuction(Long itemId, LocalDateTime startTime,
+                               LocalDateTime endTime,
+                               double minStep) {
     if (itemService == null) {
       throw new ValidationException("Item service is required");
     }
 
     boolean itemExists = itemService.getItemById(itemId).isPresent();
 
-    AuctionValidator.validateCreateAuction(id, itemId, itemExists, startTime, endTime);
+    AuctionValidator.validateCreateAuction(itemId, itemExists, startTime, endTime);
+    if (minStep <= 0) {
+      throw new ValidationException("Minimum step must be greater than 0");
+    }
 
     Item item = itemService.getItemById(itemId)
         .orElseThrow(() -> new ValidationException("Item not found: " + itemId));
 
+    long newId = manager.getAllAuctions().stream()
+        .map(Auction::getId)
+        .filter(existingId -> existingId != null)
+        .max(Long::compareTo)
+        .orElse(0L) + 1L;
+
     // Scheduled auctions should not be bid-able before startTime.
-    Auction auction = new Auction(id, itemId, item.getStartingPrice(), startTime, endTime, AuctionStatus.OPEN);
+    Auction auction = new Auction(newId, itemId, item.getStartingPrice(), minStep,
+        startTime, endTime, AuctionStatus.OPEN);
 
     manager.addAuction(auction);
 
     auctionRepository.save(manager.getAllAuctions());
+    return new Auction(auction);
   }
 
   // =========================
@@ -266,12 +278,8 @@ public class AuctionServiceImpl implements AuctionService {
         placeBid(auctionId, autoBid.getUserId(), nextBid);
         return;
       } else {
-        notifyOutBid(auctionId, autoBid.getUserId(), currentPrice);
+        notifyOutbid(auctionId, autoBid.getUserId(), currentPrice);
       }
     }
-  }
-
-  private void notifyOutBid(Long auctionId, Long userId, double currentPrice) {
-    System.out.println("[Thông báo] User " + userId + " đã chạm giới hạn Auto-bid tại giá " + currentPrice);
   }
 }

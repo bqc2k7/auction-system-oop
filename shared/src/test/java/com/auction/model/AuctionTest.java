@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class AuctionTest {
 
@@ -95,6 +96,19 @@ public class AuctionTest {
     Bid lowOpeningBid = new Bid(3L, 3L, 2L, 99.0, LocalDateTime.now());
 
     assertThrows(InvalidBidException.class, () -> newAuction.addBid(lowOpeningBid));
+  }
+
+  @Test
+  public void testBidMustRespectMinStep() {
+    Auction newAuction = new Auction(4L, 103L, 100.0, 20.0,
+        LocalDateTime.now().minusMinutes(1),
+        LocalDateTime.now().plusHours(1), AuctionStatus.RUNNING);
+
+    Bid lowBid = new Bid(4L, 4L, 2L, 119.0, LocalDateTime.now());
+    InvalidBidException exception = assertThrows(InvalidBidException.class,
+        () -> newAuction.addBid(lowBid));
+
+    assertTrue(exception.getMessage().contains("120.0"));
   }
 
   @Test
