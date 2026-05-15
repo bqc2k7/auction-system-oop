@@ -41,15 +41,15 @@
             <ComboBox fx:id="itemComboBox" prefHeight="30.0" GridPane.columnIndex="1" />
 
             <Label text="Giá Khởi Điểm:" GridPane.rowIndex="1" />
-            <Label fx:id="startPriceLabel" text="Chọn sản phẩm để xem giá" prefHeight="30.0" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+            <Label fx:id="startPriceLabel" prefHeight="30.0" text="Chọn sản phẩm để xem giá khởi điểm" GridPane.columnIndex="1" GridPane.rowIndex="1" />
 
-            <Label text="Bước Nhảy Min:" GridPane.rowIndex="2" />
+            <Label text="Bước Nhảy tối thiểu:" GridPane.rowIndex="2" />
             <TextField fx:id="minStepField" prefHeight="30.0" promptText="Bước nhảy tối thiểu (VNĐ)" GridPane.columnIndex="1" GridPane.rowIndex="2" />
 
             <Label text="Thời Gian (phút):" GridPane.rowIndex="3" />
             <Spinner fx:id="durationSpinner" prefHeight="30.0" GridPane.columnIndex="1" GridPane.rowIndex="3" />
 
-            <Label text="Thời Bắt Đầu:" GridPane.rowIndex="4" />
+            <Label text="Thời gian Bắt Đầu:" GridPane.rowIndex="4" />
             <HBox alignment="CENTER_LEFT" spacing="8.0" GridPane.columnIndex="1" GridPane.rowIndex="4">
                <children>
                   <Spinner fx:id="startHourSpinner" prefHeight="30.0" prefWidth="90.0" />
@@ -69,4 +69,3 @@
       </HBox>
    </children>
 </VBox>
-

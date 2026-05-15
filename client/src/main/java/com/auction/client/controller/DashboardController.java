@@ -113,8 +113,8 @@ public class DashboardController {
         currentUsername = username;
         currentRole = role;
 
-        userInfoLabel.setText("Xin chao, " + username + "!");
-        userRoleLabel.setText("Vai tro: " + role);
+        userInfoLabel.setText("Xin chào, " + username + "!");
+        userRoleLabel.setText("Vai trò: " + role);
 
         hideAllPanels();
         if ("BIDDER".equalsIgnoreCase(role)) {
@@ -170,7 +170,7 @@ public class DashboardController {
 
     private void loadAuctionList() {
         if (client == null || !client.isConnected()) {
-            showError("Client khong kha dung!");
+            showError("Client không khả dụng!");
             return;
         }
 
@@ -186,7 +186,7 @@ public class DashboardController {
         } else if (response instanceof ErrorResponse error) {
             showError(error.message());
         } else {
-            showError("Phan hoi danh sach phien dau gia khong hop le!");
+            showError("Phản hồi danh sách phiên đấu giá không hợp lệ!");
         }
     }
 
@@ -258,7 +258,7 @@ public class DashboardController {
             detailDescription.setText(item.getDescription());
         } else {
             detailProductName.setText("Item #" + selectedAuction.getItemId());
-            detailDescription.setText("Client chua co chi tiet item nay trong phien hien tai.");
+            detailDescription.setText("Client chưa có chi tiết Item này trong phiên hiện tại");
         }
 
         startPriceLabel.setText(String.format("%.0f VND", selectedAuction.getStartingPrice()));
@@ -317,8 +317,8 @@ public class DashboardController {
         if (response instanceof BidUpdateResponse update) {
             Platform.runLater(() -> {
                 if (selectedAuction != null && selectedAuction.getId().equals(update.getAuctionId())) {
-                    showInfo("Cap nhat dau gia", "Auction #" + update.getAuctionId()
-                            + " co gia moi: " + update.getNewPrice() + " VND");
+                    showInfo("Cập nhật đấu giá", "Auction #" + update.getAuctionId()
+                            + " có giá mới: " + update.getNewPrice() + " VND");
                 }
                 loadAuctionList();
             });
@@ -352,13 +352,13 @@ public class DashboardController {
             controller.setOnSuccessCallback(this::loadItemList);
 
             Stage dialogStage = new Stage();
-            dialogStage.setTitle("Tao san pham moi");
+            dialogStage.setTitle("Tạo sản phẩm mới");
             dialogStage.initModality(Modality.WINDOW_MODAL);
             dialogStage.initOwner(((Node) event.getSource()).getScene().getWindow());
             dialogStage.setScene(new Scene(root));
             dialogStage.showAndWait();
         } catch (IOException e) {
-            showError("Loi tai dialog tao san pham!");
+            showError("Lỗi tải dialog tạo sản phẩm!");
             e.printStackTrace();
         }
     }
@@ -375,13 +375,13 @@ public class DashboardController {
             controller.setOnSuccessCallback(this::loadAuctionList);
 
             Stage dialogStage = new Stage();
-            dialogStage.setTitle("Tao phien dau gia");
+            dialogStage.setTitle("Tạo phiên đấu giá");
             dialogStage.initModality(Modality.WINDOW_MODAL);
             dialogStage.initOwner(((Node) event.getSource()).getScene().getWindow());
             dialogStage.setScene(new Scene(root));
             dialogStage.showAndWait();
         } catch (IOException e) {
-            showError("Loi tai dialog tao phien dau gia!");
+            showError("Lỗi tải dialog tạo phiên đấu giá!");
             e.printStackTrace();
         }
     }
@@ -389,17 +389,17 @@ public class DashboardController {
     @FXML
     private void handlePlaceBid(ActionEvent event) {
         if (selectedAuction == null) {
-            showError("Vui long chon phien dau gia!");
+            showError("Vui lòng chọn phiên đấu giá!");
             return;
         }
         if (client == null || !client.isConnected()) {
-            showError("Client khong kha dung!");
+            showError("Client không khả dụng!");
             return;
         }
 
         String bidAmount = bidAmountField.getText().trim();
         if (bidAmount.isEmpty()) {
-            showError("Vui long nhap so tien!");
+            showError("Vui lòng nhập số tiền!");
             return;
         }
 
@@ -414,19 +414,19 @@ public class DashboardController {
                 Platform.runLater(() -> handlePlaceBidResponse(response));
             }, TIMEOUT_SECONDS);
         } catch (NumberFormatException e) {
-            showError("Gia khong hop le!");
+            showError("Gía không hợp lệ!");
         }
     }
 
     private void handlePlaceBidResponse(Object response) {
         if (response instanceof SuccessResponse success) {
-            showInfo("Thanh cong", success.message());
+            showInfo("Thành công", success.message());
             bidAmountField.clear();
             loadAuctionList();
         } else if (response instanceof ErrorResponse error) {
-            showError("Dat gia that bai: " + error.message());
+            showError("Đặt giá thất bại: " + error.message());
         } else {
-            showError("Phan hoi dat gia khong hop le!");
+            showError("Phản hồi đặt giá không hợp lệ!");
         }
     }
 
@@ -450,7 +450,7 @@ public class DashboardController {
 
     private void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle("Loi");
+        alert.setTitle("Lỗi");
         alert.setHeaderText(null);
         alert.setContentText(message);
         alert.showAndWait();

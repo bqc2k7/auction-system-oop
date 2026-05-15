@@ -34,17 +34,17 @@ public class LoginController {
         String password = passwordField.getText();
 
         if (username.isEmpty() || password.isEmpty()) {
-            messageLabel.setText("Vui long nhap day du tai khoan va mat khau!");
+            messageLabel.setText("Vui lòng nhập đầy đủ tài khoản và mật khẩu!");
             return;
         }
 
         Client client = MainApp.getGlobalClient();
         if (client == null || !client.isConnected()) {
-            messageLabel.setText("Khong the ket noi Server!");
+            messageLabel.setText("Không thể kết nối Server!");
             return;
         }
 
-        messageLabel.setText("Dang dang nhap...");
+        messageLabel.setText("Đang đăng nhập...");
         client.sendRequestWithTimeout(new LoginRequest(username, password), response -> {
             Platform.runLater(() -> handleLoginResponse(event, response));
         }, TIMEOUT_SECONDS);
@@ -58,7 +58,7 @@ public class LoginController {
         } else if (response instanceof ErrorResponse error) {
             messageLabel.setText(error.message());
         } else {
-            messageLabel.setText("Phan hoi dang nhap khong hop le!");
+            messageLabel.setText("Phản hồi đăng nhập không hợp lệ!");
         }
     }
 
@@ -75,7 +75,7 @@ public class LoginController {
             stage.setTitle("Auction System - Dashboard");
             stage.show();
         } catch (IOException e) {
-            messageLabel.setText("Loi: Khong the tai man hinh Dashboard!");
+            messageLabel.setText("Lỗi: Không thể tải màn hình hợp lệ!");
             e.printStackTrace();
         }
     }
@@ -91,7 +91,7 @@ public class LoginController {
             stage.setTitle("Auction System - Dang ky");
             stage.show();
         } catch (IOException e) {
-            messageLabel.setText("Khong the tai man hinh dang ky!");
+            messageLabel.setText("Không thể tải màn hình đăng ký!");
             e.printStackTrace();
         }
     }
