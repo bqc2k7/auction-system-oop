@@ -12,6 +12,9 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
+import javafx.application.Platform;
 import javafx.stage.Stage;
 
 import java.io.IOException;
@@ -59,6 +62,8 @@ public class DashboardController {
   private ListView<String> bidHistoryListView;
   @FXML
   private TextField bidAmountField;
+  @FXML
+  private TextField maxPriceField;
 
   @FXML
   public void initialize() {
@@ -90,5 +95,47 @@ public class DashboardController {
     } catch (IOException e) {
       e.printStackTrace();
     }
+  }
+
+  @FXML
+  private void onAutoBidClicked() {
+    try {
+        double maxPrice = Double.parseDouble(maxPriceField.getText());
+        // TODO: Lấy ID của cuộc đấu giá đang xem hiện tại. Giả sử biến đó là currentAuctionId.
+        // Long currentAuctionId = currentAuction.getId();
+        
+        System.out.println("Chuẩn bị gửi SetAutoBidRequest với Max Price: " + maxPrice);
+        // TODO: Gửi request thông qua đối tượng Client
+        // client.sendRequest(new SetAutoBidRequest(currentAuctionId, maxPrice));
+        
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Thành công");
+        alert.setHeaderText(null);
+        alert.setContentText("Đã gửi yêu cầu Auto-bid với giá tối đa: " + maxPrice);
+        alert.showAndWait();
+        
+    } catch (NumberFormatException e) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Lỗi");
+        alert.setHeaderText("Sai định dạng");
+        alert.setContentText("Vui lòng nhập một số hợp lệ cho giá tối đa.");
+        alert.showAndWait();
+    }
+  }
+
+  // Hàm này sẽ được gọi từ luồng nhận Network khi có gói tin AutoBidOutbidResponse
+  public void handleAutoBidOutbidResponse(double currentPrice) {
+      Platform.runLater(() -> {
+          Alert alert = new Alert(Alert.AlertType.WARNING);
+          alert.setTitle("Thông báo Auto-bid");
+          alert.setHeaderText("Đã có người trả giá cao hơn!");
+          alert.setContentText("Giá hiện tại (" + currentPrice + ") đã vượt qua mức giá tối đa bạn cài đặt. Bạn có muốn đặt lại Auto-bid không?");
+          
+          alert.showAndWait().ifPresent(response -> {
+              if (response == ButtonType.OK) {
+                  maxPriceField.requestFocus();
+              }
+          });
+      });
   }
 }
