@@ -40,7 +40,10 @@ import javafx.stage.Stage;
 import java.io.IOException;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class DashboardController {
 
@@ -78,6 +81,7 @@ public class DashboardController {
     private String currentRole;
     private Client client;
     private Auction selectedAuction;
+    private final Map<Long, String> auctionDisplayIds = new HashMap<>();
 
     @FXML
     public void initialize() {
@@ -186,6 +190,7 @@ public class DashboardController {
         if (response instanceof GetAuctionsResponse getAuctionsResponse) {
             List<AuctionSummary> auctionSummaries = new ArrayList<>(getAuctionsResponse.auctions());
             allAuctionSummaries = auctionSummaries;
+            rebuildAuctionDisplayIds(auctionSummaries);
             applyLocalFilters();
         } else if (response instanceof ErrorResponse error) {
             showError(error.message());
@@ -195,6 +200,23 @@ public class DashboardController {
     }
 
     private List<AuctionSummary> allAuctionSummaries = new ArrayList<>();
+
+    private void rebuildAuctionDisplayIds(List<AuctionSummary> auctionSummaries) {
+        auctionDisplayIds.clear();
+        if (auctionSummaries == null || auctionSummaries.isEmpty()) {
+            return;
+        }
+
+        List<Auction> sortedAuctions = auctionSummaries.stream()
+                .map(AuctionSummary::auction)
+                .filter(auction -> auction != null && auction.getId() != null)
+                .sorted(Comparator.comparing(Auction::getId))
+                .toList();
+
+        for (int index = 0; index < sortedAuctions.size(); index++) {
+            auctionDisplayIds.put(sortedAuctions.get(index).getId(), String.valueOf(index + 1));
+        }
+    }
 
     private void applyLocalFilters() {
         if (allAuctionSummaries == null) {
@@ -222,7 +244,7 @@ public class DashboardController {
 
         Item item = MainApp.getCachedItem(auction.getItemId());
         String itemName = item != null ? item.getName().toLowerCase() : "";
-        String auctionId = auction.getId() == null ? "" : auction.getId().toString();
+        String auctionId = getAuctionDisplayId(auction).toLowerCase();
         String itemId = auction.getItemId() == null ? "" : auction.getItemId().toString();
 
         return itemName.contains(query) || auctionId.contains(query) || itemId.contains(query);
@@ -240,7 +262,7 @@ public class DashboardController {
                     : auction.getEndTime().format(DateTimeFormatter.ofPattern("HH:mm dd/MM"));
 
             rows.add(new AuctionRow(
-                    auction.getId() == null ? "N/A" : auction.getId().toString(),
+                    getAuctionDisplayId(auction),
                     itemName,
                     String.format("%.0f", summary.currentAmount()),
                     formatLeader(summary),
@@ -308,6 +330,13 @@ public class DashboardController {
         return minStep > 0 ? String.format("%.0f VND", minStep) : "N/A";
     }
 
+    private String getAuctionDisplayId(Auction auction) {
+        if (auction == null || auction.getId() == null) {
+            return "N/A";
+        }
+        return auctionDisplayIds.getOrDefault(auction.getId(), "N/A");
+    }
+
     private String formatLeader(AuctionSummary summary) {
         if (summary.highestBidderName() != null && !summary.highestBidderName().isBlank()) {
             return summary.highestBidderName();
@@ -334,7 +363,7 @@ public class DashboardController {
         if (response instanceof BidUpdateResponse update) {
             Platform.runLater(() -> {
                 if (selectedAuction != null && selectedAuction.getId().equals(update.getAuctionId())) {
-                    showInfo("Cập nhật đấu giá", "Auction #" + update.getAuctionId()
+                    showInfo("Cập nhật đấu giá", "Auction #" + getAuctionDisplayId(selectedAuction)
                             + " có giá mới: " + update.getNewPrice() + " VND");
                 }
                 loadAuctionList();
