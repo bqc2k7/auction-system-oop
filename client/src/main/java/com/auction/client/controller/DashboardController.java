@@ -9,6 +9,8 @@ import com.auction.network.dto.BidUpdateResponse;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.GetAuctionsRequest;
 import com.auction.network.dto.GetAuctionsResponse;
+import com.auction.network.dto.GetItemsRequest;
+import com.auction.network.dto.GetItemsResponse;
 import com.auction.network.dto.PlaceBidRequest;
 import com.auction.network.dto.SuccessResponse;
 import com.auction.network.dto.WatchAuctionRequest;
@@ -126,7 +128,7 @@ public class DashboardController {
             adminPanel.setManaged(true);
         }
 
-        loadAuctionList();
+        loadItemList();
     }
 
     private void hideAllPanels() {
@@ -141,6 +143,28 @@ public class DashboardController {
         if (adminPanel != null) {
             adminPanel.setVisible(false);
             adminPanel.setManaged(false);
+        }
+    }
+
+    private void loadItemList() {
+        if (client == null || !client.isConnected()) {
+            showError("Client khong kha dung!");
+            return;
+        }
+
+        client.sendRequestWithTimeout(new GetItemsRequest(), response -> {
+            Platform.runLater(() -> handleGetItemsResponse(response));
+        }, TIMEOUT_SECONDS);
+    }
+
+    private void handleGetItemsResponse(Object response) {
+        if (response instanceof GetItemsResponse getItemsResponse) {
+            MainApp.replaceCachedItems(getItemsResponse.items());
+            loadAuctionList();
+        } else if (response instanceof ErrorResponse error) {
+            showError(error.message());
+        } else {
+            showError("Phan hoi danh sach san pham khong hop le!");
         }
     }
 
@@ -269,8 +293,7 @@ public class DashboardController {
     }
 
     private double getMinStep(Auction auction) {
-        Double cachedMinStep = MainApp.getAuctionMinStep(auction.getId());
-        return cachedMinStep == null ? 0.0 : cachedMinStep;
+        return auction.getMinStep();
     }
 
     private String formatMinStep(Auction auction) {
@@ -326,7 +349,7 @@ public class DashboardController {
             Parent root = loader.load();
 
             CreateItemDialogController controller = loader.getController();
-            controller.setOnSuccessCallback(this::loadAuctionList);
+            controller.setOnSuccessCallback(this::loadItemList);
 
             Stage dialogStage = new Stage();
             dialogStage.setTitle("Tao san pham moi");
@@ -382,15 +405,8 @@ public class DashboardController {
 
         try {
             double amount = Double.parseDouble(bidAmount);
-            double currentPrice = getCurrentPrice(selectedAuction);
-            double minStep = getMinStep(selectedAuction);
-            double minimumBid = minStep > 0 ? currentPrice + minStep : currentPrice;
-            if (amount <= currentPrice || amount < minimumBid) {
-                if (minStep > 0) {
-                    showError("Gia dat toi thieu la " + String.format("%.0f VND", minimumBid));
-                    return;
-                }
-                showError("Gia dat phai lon hon gia hien tai!");
+            if (amount <= 0) {
+                showError("Gia dat phai lon hon 0!");
                 return;
             }
 

@@ -72,7 +72,8 @@ public class AuctionServiceImpl implements AuctionService {
 
   @Override
   public Auction createAuction(Long itemId, LocalDateTime startTime,
-                               LocalDateTime endTime) {
+                               LocalDateTime endTime,
+                               double minStep) {
     if (itemService == null) {
       throw new ValidationException("Item service is required");
     }
@@ -80,6 +81,9 @@ public class AuctionServiceImpl implements AuctionService {
     boolean itemExists = itemService.getItemById(itemId).isPresent();
 
     AuctionValidator.validateCreateAuction(itemId, itemExists, startTime, endTime);
+    if (minStep <= 0) {
+      throw new ValidationException("Minimum step must be greater than 0");
+    }
 
     Item item = itemService.getItemById(itemId)
         .orElseThrow(() -> new ValidationException("Item not found: " + itemId));
@@ -91,7 +95,8 @@ public class AuctionServiceImpl implements AuctionService {
         .orElse(0L) + 1L;
 
     // Scheduled auctions should not be bid-able before startTime.
-    Auction auction = new Auction(newId, itemId, item.getStartingPrice(), startTime, endTime, AuctionStatus.OPEN);
+    Auction auction = new Auction(newId, itemId, item.getStartingPrice(), minStep,
+        startTime, endTime, AuctionStatus.OPEN);
 
     manager.addAuction(auction);
 

@@ -10,7 +10,6 @@ import javafx.stage.Stage;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 public class MainApp extends Application {
 
@@ -21,7 +20,6 @@ public class MainApp extends Application {
     private static Client globalClient;
     private static User currentUser;
     private static final Map<Long, Item> CREATED_ITEMS = new LinkedHashMap<>();
-    private static final Map<Long, Double> AUCTION_MIN_STEPS = new ConcurrentHashMap<>();
 
     @Override
     public void start(Stage stage) throws Exception {
@@ -65,21 +63,20 @@ public class MainApp extends Application {
         }
     }
 
+    public static void replaceCachedItems(Collection<Item> items) {
+        CREATED_ITEMS.clear();
+        if (items != null) {
+            for (Item item : items) {
+                cacheItem(item);
+            }
+        }
+    }
+
     public static Item getCachedItem(Long id) {
         return CREATED_ITEMS.get(id);
     }
 
     public static Collection<Item> getCachedItems() {
         return CREATED_ITEMS.values();
-    }
-
-    public static void cacheAuctionMinStep(Long auctionId, double minStep) {
-        if (auctionId != null && minStep > 0) {
-            AUCTION_MIN_STEPS.put(auctionId, minStep);
-        }
-    }
-
-    public static Double getAuctionMinStep(Long auctionId) {
-        return AUCTION_MIN_STEPS.get(auctionId);
     }
 }

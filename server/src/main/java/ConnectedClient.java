@@ -12,6 +12,8 @@ import com.auction.network.dto.CreateItemResponse;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.GetAuctionsRequest;
 import com.auction.network.dto.GetAuctionsResponse;
+import com.auction.network.dto.GetItemsRequest;
+import com.auction.network.dto.GetItemsResponse;
 import com.auction.network.dto.LoginRequest;
 import com.auction.network.dto.LoginResponse;
 import com.auction.network.dto.PlaceBidRequest;
@@ -135,8 +137,10 @@ public class ConnectedClient implements AuctionObserver {
                 handleCreateAuction(request);
             } else if (req instanceof WatchAuctionRequest request) {
                 handleWatchAuction(request);
-            } else if (req instanceof GetAuctionsRequest request) {
+            } else if (req instanceof GetAuctionsRequest) {
                 handleGetAuctions();
+            } else if (req instanceof GetItemsRequest) {
+                handleGetItems();
             } else {
                 String message = "Unhandled request type: " + req.getClass().getSimpleName();
                 System.out.println(message);
@@ -226,8 +230,9 @@ public class ConnectedClient implements AuctionObserver {
         Long itemId = request.getItemId();
         LocalDateTime startTime = request.getStartTime();
         LocalDateTime endTime = request.getEndTime();
+        double minStep = request.getMinStep();
 
-        Auction createdAuction = auctionService.createAuction(itemId, startTime, endTime);
+        Auction createdAuction = auctionService.createAuction(itemId, startTime, endTime, minStep);
         try {
             sendResponse(new CreateAuctionResponse(createdAuction));
         } catch (IOException e) {
@@ -241,6 +246,15 @@ public class ConnectedClient implements AuctionObserver {
             sendResponse(new GetAuctionsResponse(auctions));
         } catch (IOException e) {
             System.err.println("Failed to send get auctions response");
+        }
+    }
+
+    private void handleGetItems() {
+        Collection<Item> items = itemService.getAllItems();
+        try {
+            sendResponse(new GetItemsResponse(items));
+        } catch (IOException e) {
+            System.err.println("Failed to send get items response");
         }
     }
 

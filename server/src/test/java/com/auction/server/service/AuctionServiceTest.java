@@ -163,6 +163,21 @@ public class AuctionServiceTest {
   }
 
   @Test
+  void testPlaceBidThrowsInvalidBidExceptionWhenBelowMinStep() {
+    Auction auction = new Auction(3L, 999L, 1000.0, 200.0,
+        LocalDateTime.now().minusHours(1),
+        LocalDateTime.now().plusHours(1),
+        AuctionStatus.RUNNING);
+    fakeRepo.seed(auction);
+    AuctionManager.getInstance().upsertAuction(auction);
+
+    assertThrows(InvalidBidException.class, () ->
+            auctionService.placeBid(3L, 99L, 1100.0),
+        "Phải ném InvalidBidException khi bid không đạt current + minStep"
+    );
+  }
+
+  @Test
   void testPlaceBidSuccess() {
     assertDoesNotThrow(() ->
             auctionService.placeBid(ID1, 99L, 1500.0),
@@ -192,7 +207,7 @@ public class AuctionServiceTest {
     LocalDateTime endTime = LocalDateTime.now().plusHours(4);
 
     Auction createdAuction = assertDoesNotThrow(() ->
-            auctionService.createAuction(NEW_ITEM_ID, startTime, endTime),
+            auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, 50.0),
         "Không được ném exception khi tạo auction hợp lệ"
     );
 
@@ -202,6 +217,8 @@ public class AuctionServiceTest {
         "Auction mới phải có id đúng");
     assertEquals(NEW_ITEM_ID, fetchedAuction.getItemId(),
         "Auction mới phải có itemId đúng");
+    assertEquals(50.0, fetchedAuction.getMinStep(), 0.001,
+        "Auction mới phải lưu minStep đúng");
     assertEquals(AuctionStatus.OPEN, fetchedAuction.getStatus(),
         "Auction mới tạo với startTime tương lai phải ở trạng thái OPEN");
   }
@@ -225,11 +242,11 @@ public class AuctionServiceTest {
     LocalDateTime secondEndTime = LocalDateTime.now().plusHours(4);
 
     Auction first = assertDoesNotThrow(() ->
-            auctionService.createAuction(NEW_ITEM_ID, firstStartTime, firstEndTime),
+            auctionService.createAuction(NEW_ITEM_ID, firstStartTime, firstEndTime, 50.0),
         "Tạo auction đầu tiên hợp lệ không được ném exception"
     );
     Auction second = assertDoesNotThrow(() ->
-            auctionService.createAuction(NEW_ITEM_ID, secondStartTime, secondEndTime),
+            auctionService.createAuction(NEW_ITEM_ID, secondStartTime, secondEndTime, 50.0),
         "Tạo auction thứ hai hợp lệ không được ném exception"
     );
 
@@ -283,7 +300,7 @@ public class AuctionServiceTest {
     LocalDateTime startTime = LocalDateTime.now().minusHours(1);
     LocalDateTime endTime = LocalDateTime.now().plusHours(2);
     assertThrows(ValidationException.class, () ->
-            auctionService.createAuction(NEW_ITEM_ID, startTime, endTime)
+            auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, 50.0)
     );
   }
 
@@ -292,7 +309,7 @@ public class AuctionServiceTest {
     LocalDateTime startTime = LocalDateTime.now().plusHours(2);
     LocalDateTime endTime = LocalDateTime.now().plusHours(1);
     assertThrows(ValidationException.class, () ->
-            auctionService.createAuction(NEW_ITEM_ID, startTime, endTime)
+            auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, 50.0)
     );
   }
 
@@ -302,6 +319,6 @@ public class AuctionServiceTest {
     LocalDateTime endTime = LocalDateTime.now().plusHours(3);
 
     assertThrows(ValidationException.class, () ->
-        auctionService.createAuction(5000L, startTime, endTime));
+        auctionService.createAuction(5000L, startTime, endTime, 50.0));
   }
 }

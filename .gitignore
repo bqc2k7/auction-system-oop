@@ -44,6 +44,7 @@ buildNumber.properties
 # Claude Code
 .claude/
 CLAUDE.md
+AGENTS.md
 
 # Ignore specific report files
 checkstyle-result.xml

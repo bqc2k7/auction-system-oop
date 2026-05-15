@@ -14,6 +14,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
 import javafx.stage.Stage;
 
 import java.time.LocalDateTime;
@@ -64,6 +65,9 @@ public class CreateAuctionDialogController {
         itemComboBox.setEditable(true);
         itemComboBox.setPromptText("Nhap itemId hoac chon item vua tao");
         minStepField.setPromptText("Nhap buoc nhay toi thieu");
+        enableSpinnerEditing(durationSpinner);
+        enableSpinnerEditing(startHourSpinner);
+        enableSpinnerEditing(startMinuteSpinner);
         loadCachedItems();
         itemComboBox.setOnAction(event -> updateStartPriceDisplay());
     }
@@ -130,10 +134,10 @@ public class CreateAuctionDialogController {
 
         LocalDateTime startTime = buildStartTime();
         LocalDateTime endTime = startTime.plusMinutes(duration);
-        CreateAuctionRequest request = new CreateAuctionRequest(itemId, startTime, endTime);
+        CreateAuctionRequest request = new CreateAuctionRequest(itemId, startTime, endTime, minStep);
 
         client.sendRequestWithTimeout(request, response -> {
-            Platform.runLater(() -> handleCreateAuctionResponse(response, minStep));
+            Platform.runLater(() -> handleCreateAuctionResponse(response));
         }, TIMEOUT_SECONDS);
     }
 
@@ -149,11 +153,8 @@ public class CreateAuctionDialogController {
         return selected;
     }
 
-    private void handleCreateAuctionResponse(Object response, double minStep) {
-        if (response instanceof CreateAuctionResponse createAuctionResponse) {
-            if (createAuctionResponse.auction() != null && createAuctionResponse.auction().getId() != null) {
-                MainApp.cacheAuctionMinStep(createAuctionResponse.auction().getId(), minStep);
-            }
+    private void handleCreateAuctionResponse(Object response) {
+        if (response instanceof CreateAuctionResponse) {
             if (onSuccessCallback != null) {
                 onSuccessCallback.run();
             }
@@ -193,6 +194,17 @@ public class CreateAuctionDialogController {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    private void enableSpinnerEditing(Spinner<Integer> spinner) {
+        spinner.setEditable(true);
+        spinner.getEditor().setTextFormatter(new TextFormatter<>(change ->
+                change.getControlNewText().matches("\\d*") ? change : null));
+        spinner.getEditor().focusedProperty().addListener((obs, oldValue, newValue) -> {
+            if (!newValue) {
+                spinner.increment(0);
+            }
+        });
     }
 
     @FXML

@@ -9,11 +9,13 @@ public class CreateAuctionRequest implements Serializable {
     private final Long itemId;
     private final LocalDateTime startTime;
     private final LocalDateTime endTime;
+    private final double minStep;
 
-    public CreateAuctionRequest(Long itemId, LocalDateTime startTime, LocalDateTime endTime) {
+    public CreateAuctionRequest(Long itemId, LocalDateTime startTime, LocalDateTime endTime, double minStep) {
         this.itemId = itemId;
         this.startTime = startTime;
         this.endTime = endTime;
+        this.minStep = minStep;
     }
 
 
@@ -27,5 +29,9 @@ public class CreateAuctionRequest implements Serializable {
 
     public LocalDateTime getEndTime() {
         return endTime;
+    }
+
+    public double getMinStep() {
+        return minStep;
     }
 }

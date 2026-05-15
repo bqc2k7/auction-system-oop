@@ -18,6 +18,7 @@ public class Auction implements Serializable {
   private Long id;
   private Long itemId; // FIX DESIGN
   private double startingPrice;
+  private double minStep;
   private LocalDateTime startTime;
   private LocalDateTime endTime;
   private AuctionStatus status;
@@ -32,14 +33,20 @@ public class Auction implements Serializable {
 
   public Auction(Long id, Long itemId, LocalDateTime startTime,
                  LocalDateTime endTime, AuctionStatus status) {
-    this(id, itemId, 0.0, startTime, endTime, status);
+    this(id, itemId, 0.0, 0.0, startTime, endTime, status);
   }
 
   public Auction(Long id, Long itemId, double startingPrice, LocalDateTime startTime,
                  LocalDateTime endTime, AuctionStatus status) {
+    this(id, itemId, startingPrice, 0.0, startTime, endTime, status);
+  }
+
+  public Auction(Long id, Long itemId, double startingPrice, double minStep, LocalDateTime startTime,
+                 LocalDateTime endTime, AuctionStatus status) {
     this.id = id;
     this.itemId = itemId;
     this.startingPrice = startingPrice;
+    this.minStep = minStep;
     this.startTime = startTime;
     this.endTime = endTime;
     this.status = status;
@@ -58,6 +65,7 @@ public class Auction implements Serializable {
       this.id = other.id;
       this.itemId = other.itemId;
       this.startingPrice = other.startingPrice;
+      this.minStep = other.minStep;
       this.startTime = other.startTime;
       this.endTime = other.endTime;
       this.status = other.status;
@@ -81,8 +89,9 @@ public class Auction implements Serializable {
 
     double currentMax = (highestBid == null) ? startingPrice : highestBid.getAmount();
 
-    if (bid.getAmount() <= currentMax) {
-      throw new InvalidBidException("Giá đặt phải lớn hơn giá cao nhất hiện tại (" + currentMax + ")");
+    double minimumBid = currentMax + minStep;
+    if (bid.getAmount() <= currentMax || bid.getAmount() < minimumBid) {
+      throw new InvalidBidException("Giá đặt tối thiểu là " + minimumBid);
     }
 
     Bid newBid = new Bid(bid); //defensive copy
@@ -104,6 +113,10 @@ public class Auction implements Serializable {
 
   public double getStartingPrice() {
     return startingPrice;
+  }
+
+  public double getMinStep() {
+    return minStep;
   }
 
   public AuctionStatus getStatus() {
