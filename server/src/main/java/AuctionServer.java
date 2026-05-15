@@ -14,6 +14,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -21,10 +22,12 @@ public class AuctionServer {
     public static final int PORT = AppConstant.SERVER_PORT;
     private static final int THREAD_POOL_SIZE = 50;
     private static final int SHUTDOWN_TIMEOUT_SECONDS = 5;
+    private static final int STATUS_REFRESH_INTERVAL_SECONDS = 1;
 
     private ServerSocket server;
     private final AtomicInteger clientIdCounter = new AtomicInteger(0);
     private final ExecutorService threadPool = Executors.newFixedThreadPool(THREAD_POOL_SIZE);
+    private final ScheduledExecutorService statusRefreshExecutor = Executors.newSingleThreadScheduledExecutor();
 
     private AuctionService auctionService;
     private UserService userService;
@@ -43,6 +46,12 @@ public class AuctionServer {
             server = new ServerSocket(PORT);
             System.out.println("Auction Server Is Ready At Port: " + PORT);
             running = true;
+            statusRefreshExecutor.scheduleAtFixedRate(
+                    () -> auctionService.getAllAuctions(),
+                    STATUS_REFRESH_INTERVAL_SECONDS,
+                    STATUS_REFRESH_INTERVAL_SECONDS,
+                    TimeUnit.SECONDS
+            );
             while (running) {
                 initConnection();
             }
@@ -63,6 +72,10 @@ public class AuctionServer {
             }
         } catch (IOException e) {
             System.err.println("Error closing server socket: " + e.getMessage());
+        }
+
+        if (statusRefreshExecutor != null && !statusRefreshExecutor.isShutdown()) {
+            statusRefreshExecutor.shutdownNow();
         }
 
         if (threadPool != null && !threadPool.isShutdown()) {

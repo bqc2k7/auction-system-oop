@@ -66,6 +66,17 @@ public class AuctionServiceImpl implements AuctionService {
     }
   }
 
+  @Override
+  public void notifyAuctionUpdated(Long auctionId, String eventType) {
+    for (AuctionObserver observer : observers) {
+      try {
+        observer.onAuctionUpdated(auctionId, eventType);
+      } catch (Exception e) {
+        System.out.println("[Cảnh báo] Lỗi khi gửi thông báo cập nhật auction: " + e.getMessage());
+      }
+    }
+  }
+
   // =========================
   // CREATE
   // =========================
@@ -113,6 +124,7 @@ public class AuctionServiceImpl implements AuctionService {
     manager.addAuction(auction);
 
     auctionRepository.save(manager.getAllAuctions());
+    notifyAuctionUpdated(auction.getId(), "CREATED");
     return new Auction(auction);
   }
 
@@ -173,6 +185,7 @@ public class AuctionServiceImpl implements AuctionService {
 
       if (oldStatus != auction.getStatus()) {
         changed = true;
+        notifyAuctionUpdated(auction.getId(), "STATUS_CHANGED");
       }
     }
 
@@ -234,6 +247,7 @@ public class AuctionServiceImpl implements AuctionService {
       auctionRepository.save(
           manager.getAllAuctions()
       );
+      notifyAuctionUpdated(auction.getId(), "STATUS_CHANGED");
     }
 
     return new Auction(auction); // defensive copy

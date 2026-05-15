@@ -8,6 +8,12 @@ public interface AuctionObserver {
   void onBidPlaced(Long auctionId, Long bidderId, double newPrice);
 
   /**
+   * Hàm này sẽ được gọi khi có thay đổi tổng quát trên phiên đấu giá
+   * như tạo mới hoặc đổi trạng thái.
+   */
+  void onAuctionUpdated(Long auctionId, String eventType);
+
+  /**
    * Kiểm tra xem Observer này có đang theo dõi phiên đấu giá này không.
    */
   boolean isWatching(Long auctionId);

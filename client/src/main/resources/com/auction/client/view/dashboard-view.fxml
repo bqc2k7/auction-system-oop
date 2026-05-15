@@ -56,7 +56,8 @@
                   <Region HBox.hgrow="ALWAYS" />
                   <TextField fx:id="searchField" onAction="#handleSearch" prefWidth="250.0" promptText="Tìm kiếm sản phẩm..." />
                   <ComboBox fx:id="statusFilterComboBox" prefWidth="150.0" promptText="Trạng thái" />
-                  <Button mnemonicParsing="false" text="Tìm kiếm" />
+                  <Button mnemonicParsing="false" onAction="#handleSearch" text="Tìm kiếm" />
+                  <Button mnemonicParsing="false" onAction="#handleRefreshAuctions" text="Làm mới" />
                </children>
             </HBox>
          </children>
@@ -126,7 +127,7 @@
                            <font><Font name="System Bold" size="12.0" /></font>
                         </Label>
                         <Label text="Giá hiện tại:" GridPane.rowIndex="1" />
-                        <Label fx:id="totalBidsLabel" text="0 VNĐ" textFill="RED" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                        <Label fx:id="currentPriceDetailLabel" text="0 VNĐ" textFill="RED" GridPane.columnIndex="1" GridPane.rowIndex="1">
                            <font><Font name="System Bold" size="12.0" /></font>
                         </Label>
                         <Label text="Bước nhảy tối thiểu: " GridPane.rowIndex="2" />
@@ -136,12 +137,13 @@
 
                   <Separator prefWidth="200.0" />
 
+                  <Label text="Lịch sử đặt giá">
+                     <font><Font name="System Bold" size="12.0" /></font>
+                  </Label>
+                  <ListView fx:id="bidHistoryListView" prefHeight="120.0" />
+
                   <VBox fx:id="bidderPanel" spacing="10.0">
                      <children>
-                        <Label text="Lịch sử đặt giá">
-                           <font><Font name="System Bold" size="12.0" /></font>
-                        </Label>
-                        <ListView fx:id="bidHistoryListView" prefHeight="120.0" />
                         <HBox spacing="10.0">
                            <children>
                               <TextField fx:id="bidAmountField" prefHeight="35.0" promptText="Nhập số tiền..." HBox.hgrow="ALWAYS" />

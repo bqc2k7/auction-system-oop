@@ -6,6 +6,7 @@ import com.auction.model.Auction;
 import com.auction.model.Bid;
 import com.auction.model.Item;
 import com.auction.network.dto.AuctionSummary;
+import com.auction.network.dto.AuctionUpdateResponse;
 import com.auction.network.dto.BidUpdateResponse;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.GetAuctionsRequest;
@@ -63,7 +64,7 @@ public class DashboardController {
     @FXML private Label detailProductName;
     @FXML private Label detailDescription;
     @FXML private Label startPriceLabel;
-    @FXML private Label totalBidsLabel;
+    @FXML private Label currentPriceDetailLabel;
     @FXML private Label minStepDetailLabel;
 
     @FXML private VBox bidderPanel;
@@ -268,7 +269,7 @@ public class DashboardController {
         }
 
         startPriceLabel.setText(String.format("%.0f VND", selectedAuction.getStartingPrice()));
-        totalBidsLabel.setText(String.format("%.0f VND", getCurrentPrice(selectedAuction)));
+        currentPriceDetailLabel.setText(String.format("%.0f VND", getCurrentPrice(selectedAuction)));
         if (minStepDetailLabel != null) {
             minStepDetailLabel.setText(formatMinStep(selectedAuction));
         }
@@ -338,6 +339,8 @@ public class DashboardController {
                 }
                 loadAuctionList();
             });
+        } else if (response instanceof AuctionUpdateResponse) {
+            Platform.runLater(this::loadItemList);
         }
     }
 
@@ -454,6 +457,11 @@ public class DashboardController {
     @FXML
     private void handleSearch(ActionEvent event) {
         applyLocalFilters();
+    }
+
+    @FXML
+    private void handleRefreshAuctions(ActionEvent event) {
+        loadAuctionList();
     }
 
     private void showInfo(String title, String message) {

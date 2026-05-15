@@ -4,6 +4,7 @@ import com.auction.model.Bidder;
 import com.auction.model.Item;
 import com.auction.model.Seller;
 import com.auction.model.User;
+import com.auction.network.dto.AuctionUpdateResponse;
 import com.auction.network.dto.BidUpdateResponse;
 import com.auction.network.dto.CreateAuctionRequest;
 import com.auction.network.dto.CreateAuctionResponse;
@@ -325,6 +326,16 @@ public class ConnectedClient implements AuctionObserver {
             sendResponse(new BidUpdateResponse(auctionId, bidderId, newPrice));
         } catch (IOException e) {
             System.err.println("Failed to notify Client " + clientId + ". Removing from observers.");
+            auctionService.removeObserver(this);
+        }
+    }
+
+    @Override
+    public void onAuctionUpdated(Long auctionId, String eventType) {
+        try {
+            sendResponse(new AuctionUpdateResponse(auctionId, eventType));
+        } catch (IOException e) {
+            System.err.println("Failed to notify auction update for Client " + clientId + ". Removing from observers.");
             auctionService.removeObserver(this);
         }
     }

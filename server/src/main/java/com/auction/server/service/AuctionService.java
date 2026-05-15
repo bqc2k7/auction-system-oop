@@ -22,6 +22,8 @@ public interface AuctionService {
 
   void removeObserver(AuctionObserver observer);
 
+  void notifyAuctionUpdated(Long auctionId, String eventType);
+
   Auction getAuctionById(Long id); // READ (single item)
 
   void updateAuction(Long id, LocalDateTime start, LocalDateTime end);
