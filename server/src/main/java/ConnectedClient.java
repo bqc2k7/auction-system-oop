@@ -1,27 +1,12 @@
-import com.auction.model.Admin;
-import com.auction.model.Auction;
-import com.auction.model.Bidder;
-import com.auction.model.Item;
-import com.auction.model.Seller;
-import com.auction.model.User;
-import com.auction.network.dto.BidUpdateResponse;
-import com.auction.network.dto.CreateAuctionRequest;
-import com.auction.network.dto.CreateItemRequest;
-import com.auction.network.dto.CreateItemResponse;
-import com.auction.network.dto.ErrorResponse;
-import com.auction.network.dto.GetAuctionsRequest;
-import com.auction.network.dto.GetAuctionsResponse;
-import com.auction.network.dto.LoginRequest;
-import com.auction.network.dto.LoginResponse;
-import com.auction.network.dto.PlaceBidRequest;
-import com.auction.network.dto.RegisterRequest;
-import com.auction.network.dto.SuccessResponse;
-import com.auction.network.dto.WatchAuctionRequest;
+import com.auction.model.*;
+import com.auction.network.dto.*;
+import com.auction.server.manager.AutoBidManager;
 import com.auction.server.service.AuctionObserver;
 import com.auction.server.service.AuctionService;
 import com.auction.server.service.ItemService;
 import com.auction.server.service.UserService;
 import com.auction.exception.ValidationException;
+import com.auction.server.validator.AuctionValidator;
 
 import java.io.BufferedInputStream;
 import java.io.IOException;
@@ -136,6 +121,8 @@ public class ConnectedClient implements AuctionObserver {
                 handleWatchAuction(request);
             } else if (req instanceof GetAuctionsRequest request) {
                 handleGetAuctions();
+            } else if (req instanceof SetAutoBidRequest request) {
+                handleSetAutoBid(request);
             } else {
                 String message = "Unhandled request type: " + req.getClass().getSimpleName();
                 System.out.println(message);
@@ -264,6 +251,23 @@ public class ConnectedClient implements AuctionObserver {
             sendResponse(new SuccessResponse("Bid placed successfully"));
         } catch (IOException e) {
             System.err.println("Failed to send place bid response");
+        }
+    }
+
+    private void handleSetAutoBid(SetAutoBidRequest request) {
+        requireRole("BIDDER");
+
+        Auction auction = auctionService.getAuctionById(request.getAuctionId());
+        AuctionValidator.validateSetAutoBid(auction, request.getMaxAmount());
+
+        AutoBid autoBid = new AutoBid(currentUser.getId(), request.getAuctionId(), request.getMaxAmount());
+
+        AutoBidManager.getInstance().addAutoBids(autoBid);
+
+        try {
+            sendResponse(new SuccessResponse("Auto-bid đã được thiết lập: Max $" + request.getMaxAmount()));
+        } catch (IOException e) {
+            System.out.println("Failed to send SetAutoBid response");
         }
     }
 
