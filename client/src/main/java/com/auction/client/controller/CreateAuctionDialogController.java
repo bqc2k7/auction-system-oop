@@ -147,6 +147,11 @@ public class CreateAuctionDialogController {
         }
 
         LocalDateTime startTime = buildStartTime();
+        if (startTime == null) {
+            errorLabel.setText("Thời gian bắt đầu phải ở tương lai!");
+            return;
+        }
+
         LocalDateTime endTime = startTime.plusMinutes(duration);
         CreateAuctionRequest request = new CreateAuctionRequest(itemId, startTime, endTime, minStep);
 
@@ -162,7 +167,7 @@ public class CreateAuctionDialogController {
                 .withSecond(0)
                 .withNano(0);
         if (selected.isBefore(now)) {
-            return now.minusSeconds(1);
+            return null;
         }
         return selected;
     }
