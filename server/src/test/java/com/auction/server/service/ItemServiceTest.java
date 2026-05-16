@@ -123,6 +123,18 @@ public class ItemServiceTest {
   }
 
   @Test
+  void testDeleteItemForOwnerSuccess() {
+    itemService.deleteItemForOwner(item1.getId(), item1.getOwnerId());
+
+    assertTrue(itemService.getItemById(item1.getId()).isEmpty());
+  }
+
+  @Test
+  void testDeleteItemForOtherOwnerThrowsException() {
+    assertThrows(ValidationException.class, () -> itemService.deleteItemForOwner(item1.getId(), 999L));
+  }
+
+  @Test
   void testDeleteItemWithExistingAuctionThrowsException() {
     AuctionManager.getInstance().upsertAuction(new Auction(99L, item1.getId(), item1.getStartingPrice(),
         LocalDateTime.now().plusHours(1), LocalDateTime.now().plusHours(2), AuctionStatus.OPEN));
@@ -140,6 +152,33 @@ public class ItemServiceTest {
     assertTrue(found.isPresent());
     assertEquals("Book", found.get().getName());
     assertEquals(500, found.get().getStartingPrice());
+  }
+
+  @Test
+  void testUpdateItemForOwnerSuccess() {
+    Item updated = new Art(item1.getId(), "Book", "Learn Java", 500, item1.getOwnerId());
+    itemService.updateItemForOwner(item1.getId(), updated, item1.getOwnerId());
+
+    Optional<Item> found = itemService.getItemById(item1.getId());
+
+    assertTrue(found.isPresent());
+    assertEquals("Book", found.get().getName());
+  }
+
+  @Test
+  void testUpdateItemForOtherOwnerThrowsException() {
+    Item updated = new Art(item1.getId(), "Book", "Learn Java", 500, item1.getOwnerId());
+
+    assertThrows(ValidationException.class, () -> itemService.updateItemForOwner(item1.getId(), updated, 999L));
+  }
+
+  @Test
+  void testUpdateItemWithExistingAuctionThrowsException() {
+    AuctionManager.getInstance().upsertAuction(new Auction(99L, item1.getId(), item1.getStartingPrice(),
+        LocalDateTime.now().plusHours(1), LocalDateTime.now().plusHours(2), AuctionStatus.OPEN));
+    Item updated = new Art(item1.getId(), "Book", "Learn Java", 500, item1.getOwnerId());
+
+    assertThrows(ValidationException.class, () -> itemService.updateItem(item1.getId(), updated));
   }
 
   @Test

@@ -111,6 +111,11 @@ public class AuctionServiceImpl implements AuctionService {
       throw new ValidationException("Unauthorized: item does not belong to seller");
     }
 
+    if (manager.getAllAuctions().stream()
+        .anyMatch(auction -> itemId.equals(auction.getItemId()))) {
+      throw new ValidationException("Item already has an auction");
+    }
+
     long newId = manager.getAllAuctions().stream()
         .map(Auction::getId)
         .filter(existingId -> existingId != null)
@@ -266,13 +271,77 @@ public class AuctionServiceImpl implements AuctionService {
     AuctionValidator.validateAuctionExists(auction, id);
 
     synchronized (auction) {
+      auction.refreshStatus();
       AuctionValidator.validateUpdateAuction(auction, start, end);
 
       auction.setStartTime(start);
       auction.setEndTime(end);
 
+      auctionRepository.save(manager.getAllAuctions());
+      notifyAuctionUpdated(auction.getId(), "UPDATED");
+    }
+  }
+
+  @Override
+  public void updateAuction(Long id, LocalDateTime start, LocalDateTime end, double minStep,
+                            Long userId, String role) {
+    AuctionValidator.validateId(id);
+
+    Auction auction = manager.getAuction(id);
+
+    AuctionValidator.validateAuctionExists(auction, id);
+
+    synchronized (auction) {
+      auction.refreshStatus();
+      AuctionValidator.validateUpdateAuction(auction, start, end);
+      validateAuctionOwner(auction, userId, role);
+      if (minStep <= 0) {
+        throw new ValidationException("Minimum step must be greater than 0");
+      }
+
+      auction.setStartTime(start);
+      auction.setEndTime(end);
+      auction.setMinStep(minStep);
+
       // persist change
       auctionRepository.save(manager.getAllAuctions());
+      notifyAuctionUpdated(auction.getId(), "UPDATED");
+    }
+  }
+
+  @Override
+  public void deleteAuction(Long id, Long userId, String role) {
+    AuctionValidator.validateId(id);
+
+    Auction auction = manager.getAuction(id);
+    AuctionValidator.validateAuctionExists(auction, id);
+
+    synchronized (auction) {
+      auction.refreshStatus();
+      if (auction.getStatus() != AuctionStatus.OPEN) {
+        throw new ValidationException("Cannot delete auction once started");
+      }
+      validateAuctionOwner(auction, userId, role);
+      manager.removeAuction(id);
+      auctionRepository.save(manager.getAllAuctions());
+      notifyAuctionUpdated(id, "DELETED");
+    }
+  }
+
+  private void validateAuctionOwner(Auction auction, Long userId, String role) {
+    if ("ADMIN".equals(role)) {
+      return;
+    }
+    if (!"SELLER".equals(role)) {
+      throw new ValidationException("Unauthorized: seller role required");
+    }
+    if (itemService == null) {
+      throw new ValidationException("Item service is required");
+    }
+    Item item = itemService.getItemById(auction.getItemId())
+        .orElseThrow(() -> new ValidationException("Item not found: " + auction.getItemId()));
+    if (userId == null || !userId.equals(item.getOwnerId())) {
+      throw new ValidationException("Unauthorized: auction item does not belong to seller");
     }
   }
 }

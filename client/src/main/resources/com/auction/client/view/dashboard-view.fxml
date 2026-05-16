@@ -158,6 +158,8 @@
                         <Label text="Công cụ Người bán" textFill="#2e8b57">
                            <font><Font name="System Bold" size="14.0" /></font>
                         </Label>
+                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleManageItems" style="-fx-background-color: #e8f5e9; -fx-cursor: hand;" text="Quản lý sản phẩm đã tạo" />
+                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleManageAuctions" style="-fx-background-color: #e3f2fd; -fx-cursor: hand;" text="Quản lý Auction đã tạo" />
                         <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleCreateItem" style="-fx-background-color: #90ee90; -fx-cursor: hand;" text="Thêm sản phẩm mới" />
                         <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleCreateAuction" style="-fx-background-color: #87ceeb; -fx-cursor: hand;" text="Tạo phiên đấu giá" />
                      </children>

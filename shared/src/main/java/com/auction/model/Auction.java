@@ -152,6 +152,10 @@ public class Auction implements Serializable {
     this.endTime = endTime;
   }
 
+  public synchronized void setMinStep(double minStep) {
+    this.minStep = minStep;
+  }
+
   @Override
   public boolean equals(Object o) {
     if (this == o) {

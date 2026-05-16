@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox prefHeight="560.0" prefWidth="760.0" spacing="10.0" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.SellerItemManagementController">
+   <padding>
+      <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
+   </padding>
+   <children>
+      <Label text="Quản lý sản phẩm đã tạo">
+         <font><Font name="System Bold" size="16.0" /></font>
+      </Label>
+      <TableView fx:id="itemTable" VBox.vgrow="ALWAYS">
+         <columns>
+            <TableColumn fx:id="idColumn" prefWidth="70.0" text="ID" />
+            <TableColumn fx:id="nameColumn" prefWidth="220.0" text="Tên sản phẩm" />
+            <TableColumn fx:id="typeColumn" prefWidth="130.0" text="Loại" />
+            <TableColumn fx:id="priceColumn" prefWidth="130.0" text="Giá khởi điểm" />
+            <TableColumn fx:id="lockColumn" prefWidth="180.0" text="Trạng thái" />
+         </columns>
+      </TableView>
+      <GridPane hgap="10.0" vgap="8.0">
+         <children>
+            <Label text="Loại" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+            <ComboBox fx:id="typeComboBox" prefWidth="180.0" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+            <Label text="Tên" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+            <TextField fx:id="nameField" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+            <Label text="Giá" GridPane.columnIndex="0" GridPane.rowIndex="2" />
+            <TextField fx:id="priceField" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+            <Label text="Mô tả" GridPane.columnIndex="0" GridPane.rowIndex="3" />
+            <TextArea fx:id="descriptionArea" prefRowCount="3" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+         </children>
+      </GridPane>
+      <HBox alignment="CENTER_RIGHT" spacing="8.0">
+         <children>
+            <Label fx:id="messageLabel" textFill="#b00020" HBox.hgrow="ALWAYS" />
+            <Button fx:id="saveButton" mnemonicParsing="false" onAction="#handleSave" text="Lưu thay đổi" />
+            <Button fx:id="deleteButton" mnemonicParsing="false" onAction="#handleDelete" style="-fx-background-color: #ffdddd;" text="Xóa" />
+         </children>
+      </HBox>
+   </children>
+</VBox>

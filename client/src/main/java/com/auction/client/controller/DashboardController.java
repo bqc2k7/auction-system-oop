@@ -42,8 +42,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class DashboardController {
 
@@ -420,6 +422,7 @@ public class DashboardController {
 
             CreateAuctionDialogController controller = loader.getController();
             controller.setCurrentUsername(currentUsername);
+            controller.setAssignedItemIds(getAssignedItemIds());
             controller.setOnSuccessCallback(this::loadAuctionList);
 
             Stage dialogStage = new Stage();
@@ -430,6 +433,66 @@ public class DashboardController {
             dialogStage.showAndWait();
         } catch (IOException e) {
             showError("Lỗi tải dialog tạo phiên đấu giá!");
+            e.printStackTrace();
+        }
+    }
+
+    private Set<Long> getAssignedItemIds() {
+        Set<Long> assignedItemIds = new HashSet<>();
+        for (AuctionSummary summary : allAuctionSummaries) {
+            if (summary.auction() != null && summary.auction().getItemId() != null) {
+                assignedItemIds.add(summary.auction().getItemId());
+            }
+        }
+        return assignedItemIds;
+    }
+
+    @FXML
+    private void handleManageItems(ActionEvent event) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/com/auction/client/view/seller-item-management-dialog.fxml"));
+            Parent root = loader.load();
+
+            SellerItemManagementController controller = loader.getController();
+            controller.setup(MainApp.getCachedItems(), getAssignedItemIds(), this::loadItemList);
+
+            Stage dialogStage = new Stage();
+            dialogStage.setTitle("Quan ly san pham");
+            dialogStage.initModality(Modality.WINDOW_MODAL);
+            dialogStage.initOwner(((Node) event.getSource()).getScene().getWindow());
+            dialogStage.setScene(new Scene(root));
+            dialogStage.showAndWait();
+        } catch (IOException e) {
+            showError("Loi tai man hinh quan ly san pham!");
+            e.printStackTrace();
+        }
+    }
+
+    @FXML
+    private void handleManageAuctions(ActionEvent event) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/com/auction/client/view/seller-auction-management-dialog.fxml"));
+            Parent root = loader.load();
+
+            SellerAuctionManagementController controller = loader.getController();
+            Set<Long> sellerItemIds = new HashSet<>();
+            for (Item item : MainApp.getCachedItems()) {
+                if (item.getId() != null) {
+                    sellerItemIds.add(item.getId());
+                }
+            }
+            controller.setup(allAuctionSummaries, sellerItemIds, this::loadItemList);
+
+            Stage dialogStage = new Stage();
+            dialogStage.setTitle("Quan ly Auction");
+            dialogStage.initModality(Modality.WINDOW_MODAL);
+            dialogStage.initOwner(((Node) event.getSource()).getScene().getWindow());
+            dialogStage.setScene(new Scene(root));
+            dialogStage.showAndWait();
+        } catch (IOException e) {
+            showError("Loi tai man hinh quan ly Auction!");
             e.printStackTrace();
         }
     }

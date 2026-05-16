@@ -22,4 +22,8 @@ public interface ItemService {
 
   //Update one item at a time
   void updateItem(Long id, Item updatedItem);
+
+  void updateItemForOwner(Long id, Item updatedItem, Long ownerId);
+
+  void deleteItemForOwner(Long id, Long ownerId);
 }

@@ -113,8 +113,25 @@ public class ItemServiceImpl implements ItemService {
   }
 
   @Override
+  public synchronized void deleteItemForOwner(Long id, Long ownerId) {
+    Item item = items.get(id);
+    if (item == null) {
+      throw new ValidationException("Item not found");
+    }
+    if (ownerId == null || !ownerId.equals(item.getOwnerId())) {
+      throw new ValidationException("Unauthorized: item does not belong to seller");
+    }
+    deleteItem(id);
+  }
+
+  @Override
   public synchronized void updateItem(Long id, Item updatedItem) {
     ItemValidator.validateUpdate(id, updatedItem);
+
+    if (AuctionManager.getInstance().getAllAuctions().stream()
+        .anyMatch(auction -> id.equals(auction.getItemId()))) {
+      throw new ValidationException("Cannot update item with existing auction");
+    }
 
     Item old = items.replace(id, updatedItem);
 
@@ -123,5 +140,20 @@ public class ItemServiceImpl implements ItemService {
     }
 
     repo.save(items.values());
+  }
+
+  @Override
+  public synchronized void updateItemForOwner(Long id, Item updatedItem, Long ownerId) {
+    Item old = items.get(id);
+    if (old == null) {
+      throw new ValidationException("Item not found");
+    }
+    if (ownerId == null || !ownerId.equals(old.getOwnerId())) {
+      throw new ValidationException("Unauthorized: item does not belong to seller");
+    }
+    if (!ownerId.equals(updatedItem.getOwnerId())) {
+      throw new ValidationException("Item owner cannot be changed");
+    }
+    updateItem(id, updatedItem);
   }
 }

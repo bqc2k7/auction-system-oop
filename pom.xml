@@ -20,6 +20,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- Phiên bản tập trung, dễ nâng cấp sau này -->
         <checkstyle.plugin.version>3.3.1</checkstyle.plugin.version>
+        <compiler.plugin.version>3.11.0</compiler.plugin.version>
         <surefire.plugin.version>3.2.5</surefire.plugin.version>
     </properties>
 
@@ -32,6 +33,14 @@
                      Bắt buộc khai báo để JUnit 5 chạy đúng với mvn test
                      (Maven mặc định dùng JUnit 4, cần plugin v3+ cho JUnit 5)
                      ============================================================ -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>${compiler.plugin.version}</version>
+                    <configuration>
+                        <release>${maven.compiler.release}</release>
+                    </configuration>
+                </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>

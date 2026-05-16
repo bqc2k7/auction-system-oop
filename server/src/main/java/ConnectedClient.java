@@ -1,15 +1,20 @@
 import com.auction.model.Admin;
+import com.auction.model.Art;
 import com.auction.model.Auction;
 import com.auction.model.Bidder;
+import com.auction.model.Electronics;
 import com.auction.model.Item;
 import com.auction.model.Seller;
 import com.auction.model.User;
+import com.auction.model.Vehicle;
 import com.auction.network.dto.AuctionUpdateResponse;
 import com.auction.network.dto.BidUpdateResponse;
 import com.auction.network.dto.CreateAuctionRequest;
 import com.auction.network.dto.CreateAuctionResponse;
 import com.auction.network.dto.CreateItemRequest;
 import com.auction.network.dto.CreateItemResponse;
+import com.auction.network.dto.DeleteAuctionRequest;
+import com.auction.network.dto.DeleteItemRequest;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.AuctionSummary;
 import com.auction.network.dto.GetAuctionsRequest;
@@ -21,6 +26,8 @@ import com.auction.network.dto.LoginResponse;
 import com.auction.network.dto.PlaceBidRequest;
 import com.auction.network.dto.RegisterRequest;
 import com.auction.network.dto.SuccessResponse;
+import com.auction.network.dto.UpdateAuctionRequest;
+import com.auction.network.dto.UpdateItemRequest;
 import com.auction.network.dto.WatchAuctionRequest;
 import com.auction.server.service.AuctionObserver;
 import com.auction.server.service.AuctionService;
@@ -140,6 +147,14 @@ public class ConnectedClient implements AuctionObserver {
                 handleCreateItem(request);
             } else if (req instanceof CreateAuctionRequest request) {
                 handleCreateAuction(request);
+            } else if (req instanceof UpdateItemRequest request) {
+                handleUpdateItem(request);
+            } else if (req instanceof DeleteItemRequest request) {
+                handleDeleteItem(request);
+            } else if (req instanceof UpdateAuctionRequest request) {
+                handleUpdateAuction(request);
+            } else if (req instanceof DeleteAuctionRequest request) {
+                handleDeleteAuction(request);
             } else if (req instanceof WatchAuctionRequest request) {
                 handleWatchAuction(request);
             } else if (req instanceof GetAuctionsRequest) {
@@ -250,6 +265,74 @@ public class ConnectedClient implements AuctionObserver {
         } catch (IOException e) {
             System.err.println("Failed to send create auction response");
         }
+    }
+
+    private void handleUpdateItem(UpdateItemRequest request) {
+        requireRole("SELLER");
+        Item updatedItem = buildItem(
+                request.getItemId(),
+                request.getType(),
+                request.getName(),
+                request.getDescription(),
+                request.getStartingPrice(),
+                currentUser.getId()
+        );
+        itemService.updateItemForOwner(request.getItemId(), updatedItem, currentUser.getId());
+        try {
+            sendResponse(new SuccessResponse("Item updated successfully"));
+        } catch (IOException e) {
+            System.err.println("Failed to send update item response");
+        }
+    }
+
+    private void handleDeleteItem(DeleteItemRequest request) {
+        requireRole("SELLER");
+        itemService.deleteItemForOwner(request.getItemId(), currentUser.getId());
+        try {
+            sendResponse(new SuccessResponse("Item deleted successfully"));
+        } catch (IOException e) {
+            System.err.println("Failed to send delete item response");
+        }
+    }
+
+    private void handleUpdateAuction(UpdateAuctionRequest request) {
+        requireAnyRole("ADMIN", "SELLER");
+        auctionService.updateAuction(
+                request.getAuctionId(),
+                request.getStartTime(),
+                request.getEndTime(),
+                request.getMinStep(),
+                currentUser.getId(),
+                currentUser.getRole()
+        );
+        try {
+            sendResponse(new SuccessResponse("Auction updated successfully"));
+        } catch (IOException e) {
+            System.err.println("Failed to send update auction response");
+        }
+    }
+
+    private void handleDeleteAuction(DeleteAuctionRequest request) {
+        requireAnyRole("ADMIN", "SELLER");
+        auctionService.deleteAuction(request.getAuctionId(), currentUser.getId(), currentUser.getRole());
+        try {
+            sendResponse(new SuccessResponse("Auction deleted successfully"));
+        } catch (IOException e) {
+            System.err.println("Failed to send delete auction response");
+        }
+    }
+
+    private Item buildItem(Long itemId, String type, String name, String description,
+                           double startingPrice, Long ownerId) {
+        if (type == null) {
+            throw new ValidationException("Item type cannot be null");
+        }
+        return switch (type.trim().toUpperCase()) {
+            case "ART" -> new Art(itemId, name, description, startingPrice, ownerId);
+            case "ELECTRONICS" -> new Electronics(itemId, name, description, startingPrice, ownerId);
+            case "VEHICLE" -> new Vehicle(itemId, name, description, startingPrice, ownerId);
+            default -> throw new ValidationException("Invalid item type: " + type);
+        };
     }
 
     private void handleGetAuctions() {

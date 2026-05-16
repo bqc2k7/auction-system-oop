@@ -28,5 +28,10 @@ public interface AuctionService {
 
   void updateAuction(Long id, LocalDateTime start, LocalDateTime end);
 
+  void updateAuction(Long id, LocalDateTime start, LocalDateTime end, double minStep,
+                     Long userId, String role);
+
+  void deleteAuction(Long id, Long userId, String role);
+
   void payAuction(Long auctionId, Long bidderId);
 }
