@@ -29,6 +29,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -37,10 +38,10 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
-import javafx.scene.control.Button;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 import java.io.IOException;
 import java.time.format.DateTimeFormatter;
@@ -397,7 +398,7 @@ public class DashboardController {
         if (response instanceof BidUpdateResponse) {
             Platform.runLater(this::loadAuctionList);
         } else if (response instanceof AutoBidOutbidResponse outbid) {
-            handleAutoBidOutbidResponse(outbid.getCurrentPrice());
+            handleAutoBidOutbidResponse(outbid.getAuctionId(), outbid.getCurrentPrice());
         } else if (response instanceof AuctionUpdateResponse) {
             Platform.runLater(this::loadItemList);
         }
@@ -653,22 +654,27 @@ public class DashboardController {
         }
     }
 
-    public void handleAutoBidOutbidResponse(double currentPrice) {
+    public void handleAutoBidOutbidResponse(Long outbidAuctionId, double currentPrice) {
         Platform.runLater(() -> {
-            if (selectedAuction == null) {
-                return;
+            // Lấy thông tin giá max cũ trước khi xóa
+            Double oldMax = localAutoBids.get(outbidAuctionId);
+            String maxAmountStr = (oldMax != null) ? String.valueOf(oldMax) : "N/A";
+
+            // Lập tức xóa trạng thái Auto-bid ở bộ nhớ
+            localAutoBids.remove(outbidAuctionId);
+
+            // Nếu đang xem đúng auction bị outbid thì reset UI ngay
+            if (selectedAuction != null && selectedAuction.getId().equals(outbidAuctionId)) {
+                syncAutoBidUI();
+
+                double nextBid = currentPrice + selectedAuction.getMinStep();
+
+                // HACK: Dùng PauseTransition để chắc chắn JavaFX đã vẽ lại xong nút màu Vàng
+                // trước khi bị hộp thoại blocking (showAndWait) chặn đứng luồng vẽ.
+                PauseTransition delay = new PauseTransition(Duration.millis(UI_REFRESH_DELAY_MS));
+                delay.setOnFinished(event -> showOutbidDialog(outbidAuctionId, nextBid, maxAmountStr));
+                delay.play();
             }
-            double nextBid = currentPrice + selectedAuction.getMinStep();
-            Double maxAmount = localAutoBids.get(selectedAuction.getId());
-            String maxAmountStr = (maxAmount != null) ? String.valueOf(maxAmount) : "N/A";
-            Long auctionId = selectedAuction.getId();
-
-            // Lập tức xóa trạng thái Auto-bid ở Client và reset UI về trạng thái "Bật"
-            localAutoBids.remove(auctionId);
-            syncAutoBidUI();
-
-            // Dùng Platform.runLater để đảm bảo UI kịp vẽ lại nút "Bật" trước khi Popup hiện lên chặn luồng
-            Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
         });
     }
 
@@ -793,6 +799,10 @@ public class DashboardController {
 
         public Auction getAuction() {
             return auction;
+        }
+    }
+}
+           return auction;
         }
     }
 }

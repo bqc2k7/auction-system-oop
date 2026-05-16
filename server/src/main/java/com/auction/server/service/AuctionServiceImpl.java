@@ -420,7 +420,13 @@ public class AuctionServiceImpl implements AuctionService {
         return;
       } else {
         autoBidManager.removeAutoBid(auctionId, autoBid.getUserId());
-        notifyOutbid(auctionId, autoBid.getUserId(), currentPrice);
+
+        // CHỈ gửi thông báo nếu người này KHÔNG phải là người đang dẫn đầu
+        // Nếu họ đang dẫn đầu nhưng cạn tiền Auto-bid, thì chỉ âm thầm xóa lệnh Auto-bid đi.
+        Bid highest = auction.getHighestBid();
+        if (highest == null || !highest.getBidderId().equals(autoBid.getUserId())) {
+            notifyOutbid(auctionId, autoBid.getUserId(), currentPrice);
+        }
       }
     }
   }
