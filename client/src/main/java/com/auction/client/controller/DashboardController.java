@@ -109,6 +109,8 @@ public class DashboardController {
                 if (newVal != null) {
                     updateDetailPanel(newVal);
                     watchAuction(newVal.getAuction());
+                } else {
+                    clearDetailContext();
                 }
             });
         }
@@ -280,7 +282,12 @@ public class DashboardController {
     }
 
     private void restoreSelectedAuction(List<AuctionRow> rows) {
-        if (selectedAuctionId == null || auctionTable == null) {
+        if (auctionTable == null) {
+            return;
+        }
+        if (selectedAuctionId == null) {
+            auctionTable.getSelectionModel().clearSelection();
+            clearDetailContext();
             return;
         }
 
@@ -292,14 +299,19 @@ public class DashboardController {
                 return;
             }
         }
+
+        auctionTable.getSelectionModel().clearSelection();
+        clearDetailContext();
     }
 
     private void updateDetailPanel(AuctionRow row) {
-        selectedAuction = row.getAuction();
+        selectedAuction = row != null ? row.getAuction() : null;
         selectedAuctionId = selectedAuction != null ? selectedAuction.getId() : null;
         if (selectedAuction == null) {
+            clearDetailContext();
             return;
         }
+        watchedAuctionId = selectedAuctionId;
 
         Item item = MainApp.getCachedItem(selectedAuction.getItemId());
         if (item != null) {
@@ -317,6 +329,23 @@ public class DashboardController {
         }
         updateBidHistory(selectedAuction);
     }
+
+    private void clearDetailContext() {
+        selectedAuction = null;
+        selectedAuctionId = null;
+        watchedAuctionId = null;
+        detailProductName.setText("");
+        detailDescription.setText("");
+        startPriceLabel.setText("");
+        currentPriceDetailLabel.setText("");
+        if (minStepDetailLabel != null) {
+            minStepDetailLabel.setText("");
+        }
+        if (bidHistoryListView != null) {
+            bidHistoryListView.getItems().clear();
+        }
+    }
+
 
     private void updateBidHistory(Auction auction) {
         if (bidHistoryListView == null) {
