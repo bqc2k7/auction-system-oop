@@ -36,6 +36,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.Button;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
@@ -660,22 +661,35 @@ public class DashboardController {
             double nextBid = currentPrice + selectedAuction.getMinStep();
             Double maxAmount = localAutoBids.get(selectedAuction.getId());
             String maxAmountStr = (maxAmount != null) ? String.valueOf(maxAmount) : "N/A";
+            Long auctionId = selectedAuction.getId();
 
             // Lập tức xóa trạng thái Auto-bid ở Client và reset UI về trạng thái "Bật"
-            localAutoBids.remove(selectedAuction.getId());
+            localAutoBids.remove(auctionId);
             syncAutoBidUI();
 
-            Alert alert = new Alert(Alert.AlertType.WARNING);
-            alert.setTitle("Thông báo Auto-bid");
-            alert.setHeaderText("Cần nâng giá Auto-bid!");
-            alert.setContentText("Để tiếp tục dẫn đầu, mức giá tiếp theo cần đặt là " + nextBid + " VND,\n"
-                    + "nhưng mức này đã vượt quá giới hạn tối đa bạn cài đặt (" + maxAmountStr + " VND).\n\n"
-                    + "Bạn có muốn tiếp tục sử dụng Auto-bid với một mức giá tối đa mới không?");
+            TextInputDialog dialog = new TextInputDialog();
+            dialog.setTitle("Thông báo Auto-bid");
+            dialog.setHeaderText("Cần nâng giá Auto-bid!");
+            dialog.setContentText("Để tiếp tục dẫn đầu, mức giá tiếp theo cần đặt là " + nextBid + " VND,\n"
+                    + "nhưng mức này vượt quá giới hạn tối đa bạn cài đặt (" + maxAmountStr + " VND).\n\n"
+                    + "Nếu muốn tiếp tục, vui lòng nhập giá tối đa mới:");
 
-            alert.showAndWait().ifPresent(response -> {
-                if (response == ButtonType.OK) {
-                    // Chuyển con trỏ vào ô nhập để người dùng gõ giá mới
-                    maxPriceField.requestFocus();
+            dialog.showAndWait().ifPresent(newMaxStr -> {
+                try {
+                    double newMax = Double.parseDouble(newMaxStr.trim());
+                    client.sendRequestWithTimeout(new SetAutoBidRequest(auctionId, newMax), res -> {
+                        Platform.runLater(() -> {
+                            if (res instanceof SuccessResponse success) {
+                                showInfo("Thành công", success.message());
+                                localAutoBids.put(auctionId, newMax);
+                                syncAutoBidUI();
+                            } else if (res instanceof ErrorResponse error) {
+                                showError("Bật Auto-bid thất bại: " + error.message());
+                            }
+                        });
+                    }, TIMEOUT_SECONDS);
+                } catch (NumberFormatException e) {
+                    showError("Vui lòng nhập một số hợp lệ cho giá tối đa.");
                 }
             });
         });
