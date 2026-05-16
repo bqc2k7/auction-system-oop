@@ -358,12 +358,7 @@ public class ConnectedClient implements AuctionObserver {
     private void handleGetItems() {
         requireAnyRole("ADMIN", "SELLER", "BIDDER");
 
-        Collection<Item> items;
-        if ("SELLER".equals(currentUser.getRole())) {
-            items = itemService.getItemsByOwnerId(currentUser.getId());
-        } else {
-            items = itemService.getAllItems();
-        }
+        Collection<Item> items = itemService.getAllItems();
 
         try {
             sendResponse(new GetItemsResponse(items));
