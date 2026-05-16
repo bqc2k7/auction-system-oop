@@ -18,6 +18,7 @@ import com.auction.network.dto.PlaceBidRequest;
 import com.auction.network.dto.SetAutoBidRequest;
 import com.auction.network.dto.SuccessResponse;
 import com.auction.network.dto.WatchAuctionRequest;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -56,6 +57,7 @@ import java.util.Set;
 public class DashboardController {
 
     private static final int TIMEOUT_SECONDS = 10;
+    private static final int UI_REFRESH_DELAY_MS = 200;
 
     @FXML private Label userInfoLabel;
     @FXML private Label userRoleLabel;
@@ -799,10 +801,6 @@ public class DashboardController {
 
         public Auction getAuction() {
             return auction;
-        }
-    }
-}
-           return auction;
         }
     }
 }
