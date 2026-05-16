@@ -667,31 +667,46 @@ public class DashboardController {
             localAutoBids.remove(auctionId);
             syncAutoBidUI();
 
-            TextInputDialog dialog = new TextInputDialog();
-            dialog.setTitle("Thông báo Auto-bid");
-            dialog.setHeaderText("Cần nâng giá Auto-bid!");
-            dialog.setContentText("Để tiếp tục dẫn đầu, mức giá tiếp theo cần đặt là " + nextBid + " VND,\n"
-                    + "nhưng mức này vượt quá giới hạn tối đa bạn cài đặt (" + maxAmountStr + " VND).\n\n"
-                    + "Nếu muốn tiếp tục, vui lòng nhập giá tối đa mới:");
+            // Dùng Platform.runLater để đảm bảo UI kịp vẽ lại nút "Bật" trước khi Popup hiện lên chặn luồng
+            Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
+        });
+    }
 
-            dialog.showAndWait().ifPresent(newMaxStr -> {
-                try {
-                    double newMax = Double.parseDouble(newMaxStr.trim());
-                    client.sendRequestWithTimeout(new SetAutoBidRequest(auctionId, newMax), res -> {
-                        Platform.runLater(() -> {
-                            if (res instanceof SuccessResponse success) {
-                                showInfo("Thành công", success.message());
-                                localAutoBids.put(auctionId, newMax);
-                                syncAutoBidUI();
-                            } else if (res instanceof ErrorResponse error) {
-                                showError("Bật Auto-bid thất bại: " + error.message());
-                            }
-                        });
-                    }, TIMEOUT_SECONDS);
-                } catch (NumberFormatException e) {
-                    showError("Vui lòng nhập một số hợp lệ cho giá tối đa.");
-                }
-            });
+    private void showOutbidDialog(Long auctionId, double nextBid, String maxAmountStr) {
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.setTitle("Thông báo Auto-bid");
+        dialog.setHeaderText("Cần nâng giá Auto-bid!");
+        dialog.setContentText("Để tiếp tục dẫn đầu, mức giá tiếp theo cần đặt là " + nextBid + " VND,\n"
+                + "nhưng mức này vượt quá giới hạn tối đa bạn cài đặt (" + maxAmountStr + " VND).\n\n"
+                + "Nếu muốn tiếp tục, vui lòng nhập giá tối đa mới:");
+
+        dialog.showAndWait().ifPresent(newMaxStr -> {
+            if (newMaxStr == null || newMaxStr.trim().isEmpty()) {
+                showError("Vui lòng không để trống!");
+                // Hiển thị lại hộp thoại nếu nhập rỗng
+                Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
+                return;
+            }
+            try {
+                double newMax = Double.parseDouble(newMaxStr.trim());
+                client.sendRequestWithTimeout(new SetAutoBidRequest(auctionId, newMax), res -> {
+                    Platform.runLater(() -> {
+                        if (res instanceof SuccessResponse success) {
+                            showInfo("Thành công", success.message());
+                            localAutoBids.put(auctionId, newMax);
+                            syncAutoBidUI();
+                        } else if (res instanceof ErrorResponse error) {
+                            showError("Bật Auto-bid thất bại: " + error.message());
+                            // Hiển thị lại hộp thoại nếu lỗi từ server (VD: giá nhập vào vẫn nhỏ hơn giá hiện tại)
+                            Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
+                        }
+                    });
+                }, TIMEOUT_SECONDS);
+            } catch (NumberFormatException e) {
+                showError("Vui lòng nhập một số hợp lệ cho giá tối đa.");
+                // Hiển thị lại hộp thoại nếu nhập sai định dạng
+                Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
+            }
         });
     }
 
