@@ -21,7 +21,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -48,6 +47,7 @@ public class SellerAuctionManagementController {
 
     private Client client;
     private Runnable onChangedCallback;
+    private Set<Long> sellerItemIds;
 
     @FXML
     public void initialize() {
@@ -65,13 +65,64 @@ public class SellerAuctionManagementController {
 
     public void setup(Collection<AuctionSummary> summaries, Set<Long> sellerItemIds, Runnable onChangedCallback) {
         this.onChangedCallback = onChangedCallback;
+        this.sellerItemIds = Set.copyOf(sellerItemIds);
+        updateAuctionRows(summaries);
+    }
+
+    public void updateSummaries(Collection<AuctionSummary> summaries) {
+        updateAuctionRows(summaries);
+    }
+
+    public Long getSelectedAuctionId() {
+        AuctionRow selected = auctionTable.getSelectionModel().getSelectedItem();
+        return selected == null ? null : selected.auction().getId();
+    }
+
+    public void selectAuction(Long auctionId) {
+        if (auctionId == null) {
+            return;
+        }
+        for (AuctionRow row : auctionTable.getItems()) {
+            if (auctionId.equals(row.auction().getId())) {
+                auctionTable.getSelectionModel().select(row);
+                return;
+            }
+        }
+    }
+
+    public void clearSelection() {
+        auctionTable.getSelectionModel().clearSelection();
+    }
+
+    public boolean isShowingAuction(Long auctionId) {
+        return auctionId != null && auctionTable.getItems().stream()
+                .anyMatch(row -> auctionId.equals(row.auction().getId()));
+    }
+
+    private void updateAuctionRows(Collection<AuctionSummary> summaries) {
+        Long selectedId = null;
+        AuctionRow selected = auctionTable.getSelectionModel().getSelectedItem();
+        if (selected != null) {
+            selectedId = selected.auction().getId();
+        }
+
         auctionTable.setItems(FXCollections.observableArrayList(
                 summaries.stream()
                         .map(AuctionSummary::auction)
                         .filter(auction -> sellerItemIds.contains(auction.getItemId()))
+                        .peek(Auction::refreshStatus)
                         .map(AuctionRow::new)
                         .toList()
         ));
+        auctionTable.refresh();
+        if (selectedId != null) {
+            for (AuctionRow row : auctionTable.getItems()) {
+                if (selectedId.equals(row.auction().getId())) {
+                    auctionTable.getSelectionModel().select(row);
+                    return;
+                }
+            }
+        }
         if (!auctionTable.getItems().isEmpty()) {
             auctionTable.getSelectionModel().selectFirst();
         }
@@ -83,6 +134,7 @@ public class SellerAuctionManagementController {
             return;
         }
         Auction auction = row.auction();
+        auction.refreshStatus();
         startField.setText(formatTime(auction.getStartTime()));
         endField.setText(formatTime(auction.getEndTime()));
         minStepField.setText(String.format("%.0f", auction.getMinStep()));
@@ -91,6 +143,7 @@ public class SellerAuctionManagementController {
         messageLabel.setText(auction.getStatus() == AuctionStatus.OPEN
                 ? ""
                 : "Chỉ Auction OPEN mới được sửa/xóa.");
+        auctionTable.refresh();
     }
 
     @FXML

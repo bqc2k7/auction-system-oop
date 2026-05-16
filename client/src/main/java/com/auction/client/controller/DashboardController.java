@@ -84,6 +84,7 @@ public class DashboardController {
     private Auction selectedAuction;
     private Long selectedAuctionId;
     private Long watchedAuctionId;
+    private SellerAuctionManagementController sellerAuctionManagementController;
     private final Map<Long, String> auctionDisplayIds = new HashMap<>();
 
     @FXML
@@ -197,6 +198,7 @@ public class DashboardController {
             allAuctionSummaries = auctionSummaries;
             rebuildAuctionDisplayIds(auctionSummaries);
             applyLocalFilters();
+            syncSellerAuctionDialog(auctionSummaries);
         } else if (response instanceof ErrorResponse error) {
             showError(error.message());
         } else {
@@ -302,6 +304,20 @@ public class DashboardController {
 
         auctionTable.getSelectionModel().clearSelection();
         clearDetailContext();
+    }
+
+    private void syncSellerAuctionDialog(List<AuctionSummary> auctionSummaries) {
+        if (sellerAuctionManagementController == null) {
+            return;
+        }
+        Long selectedDialogAuctionId = sellerAuctionManagementController.getSelectedAuctionId();
+        sellerAuctionManagementController.updateSummaries(auctionSummaries);
+        if (selectedDialogAuctionId != null
+                && sellerAuctionManagementController.isShowingAuction(selectedDialogAuctionId)) {
+            sellerAuctionManagementController.selectAuction(selectedDialogAuctionId);
+        } else {
+            sellerAuctionManagementController.clearSelection();
+        }
     }
 
     private void updateDetailPanel(AuctionRow row) {
@@ -523,6 +539,7 @@ public class DashboardController {
             Parent root = loader.load();
 
             SellerAuctionManagementController controller = loader.getController();
+            sellerAuctionManagementController = controller;
             Set<Long> sellerItemIds = new HashSet<>();
             for (Item item : MainApp.getCachedItems()) {
                 if (item.getId() != null) {
@@ -536,6 +553,7 @@ public class DashboardController {
             dialogStage.initModality(Modality.WINDOW_MODAL);
             dialogStage.initOwner(((Node) event.getSource()).getScene().getWindow());
             dialogStage.setScene(new Scene(root));
+            dialogStage.setOnHidden(e -> sellerAuctionManagementController = null);
             dialogStage.showAndWait();
         } catch (IOException e) {
             showError("Loi tai man hinh quan ly Auction!");
