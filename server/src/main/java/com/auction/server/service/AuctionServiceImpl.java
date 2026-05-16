@@ -199,6 +199,9 @@ public class AuctionServiceImpl implements AuctionService {
       if (oldStatus != auction.getStatus()) {
         changed = true;
         notifyAuctionUpdated(auction.getId(), "STATUS_CHANGED");
+        if (auction.getStatus() == AuctionStatus.RUNNING) {
+          triggerAutoBids(auction.getId());
+        }
       }
     }
 
@@ -263,6 +266,9 @@ public class AuctionServiceImpl implements AuctionService {
           manager.getAllAuctions()
       );
       notifyAuctionUpdated(auction.getId(), "STATUS_CHANGED");
+      if (auction.getStatus() == AuctionStatus.RUNNING) {
+          triggerAutoBids(auction.getId());
+      }
     }
 
     return new Auction(auction); // defensive copy
