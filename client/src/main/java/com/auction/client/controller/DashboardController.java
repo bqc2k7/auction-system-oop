@@ -84,6 +84,7 @@ public class DashboardController {
     private Client client;
     private Auction selectedAuction;
     private Long selectedAuctionId;
+    private Long watchedAuctionId;
     private final Map<Long, String> auctionDisplayIds = new HashMap<>();
 
     @FXML
@@ -333,20 +334,6 @@ public class DashboardController {
         }
     }
 
-    private void applyBidUpdate(BidUpdateResponse update) {
-        if (selectedAuction == null || selectedAuction.getId() == null) {
-            return;
-        }
-        if (!selectedAuction.getId().equals(update.getAuctionId())) {
-            return;
-        }
-
-        currentPriceDetailLabel.setText(String.format("%.0f VND", update.getNewPrice()));
-        if (bidHistoryListView != null) {
-            bidHistoryListView.getItems().add("User " + update.getBidderId() + " - " + update.getNewPrice() + " VND");
-        }
-    }
-
     private double getCurrentPrice(Auction auction) {
         Bid highestBid = auction.getHighestBid();
         if (highestBid != null) {
@@ -385,20 +372,22 @@ public class DashboardController {
         if (client == null || !client.isConnected() || auction == null || auction.getId() == null) {
             return;
         }
+        if (auction.getId().equals(watchedAuctionId)) {
+            return;
+        }
 
         client.sendRequestWithTimeout(new WatchAuctionRequest(auction.getId()), response -> {
             if (response instanceof ErrorResponse error) {
                 Platform.runLater(() -> showError(error.message()));
+                return;
             }
+            watchedAuctionId = auction.getId();
         }, TIMEOUT_SECONDS);
     }
 
     private void handleServerPush(Object response) {
-        if (response instanceof BidUpdateResponse update) {
-            Platform.runLater(() -> {
-                applyBidUpdate(update);
-                loadAuctionList();
-            });
+        if (response instanceof BidUpdateResponse) {
+            Platform.runLater(this::loadAuctionList);
         } else if (response instanceof AuctionUpdateResponse) {
             Platform.runLater(this::loadItemList);
         }
