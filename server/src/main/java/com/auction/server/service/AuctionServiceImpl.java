@@ -385,21 +385,38 @@ public class AuctionServiceImpl implements AuctionService {
   private void processAutoBids(Long auctionId, Long lastBidderId, double currentPrice) {
     Collection<AutoBid> activeAutoBids = autoBidManager.getAutoBidsForAuction(auctionId);
     Auction auction = manager.getAuction(auctionId);
+    if (auction == null) {
+      return;
+    }
 
     for (AutoBid autoBid : activeAutoBids) {
       if (autoBid.getUserId().equals(lastBidderId)) {
-          continue;
+        continue;
       }
 
       // First check if they can just place the minimum required bid
-      double currentMax = (auction.getHighestBid() == null)
-          ? auction.getStartingPrice() : auction.getHighestBid().getAmount();
-      double minBid = currentMax + auction.getMinStep();
+      double currentMax;
+      double minimumRequiredBid;
 
-      if (minBid <= autoBid.getMaxAmount()) {
-        System.out.println("[Auto-bid] Hệ thống tự động đặt giá " + minBid
+      synchronized (auction) {
+        currentMax = (auction.getHighestBid() == null)
+            ? auction.getStartingPrice() : auction.getHighestBid().getAmount();
+
+        // If no bids yet, the first bid can be the starting price
+        minimumRequiredBid = (auction.getHighestBid() == null)
+            ? auction.getStartingPrice() : currentMax + auction.getMinStep();
+      }
+
+      if (minimumRequiredBid <= autoBid.getMaxAmount()) {
+        System.out.println("[Auto-bid] Hệ thống tự động đặt giá " + minimumRequiredBid
             + " cho User " + autoBid.getUserId());
-        placeBid(auctionId, autoBid.getUserId(), minBid);
+        try {
+          placeBid(auctionId, autoBid.getUserId(), minimumRequiredBid);
+        } catch (Exception e) {
+          // Isolate auto-bid failures so they don't affect the manual bidder
+          System.err.println("[Auto-bid Error] Lỗi khi tự động đặt giá cho User "
+              + autoBid.getUserId() + ": " + e.getMessage());
+        }
         return;
       } else {
         autoBidManager.removeAutoBid(auctionId, autoBid.getUserId());
