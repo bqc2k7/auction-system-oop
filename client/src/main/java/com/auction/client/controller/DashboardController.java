@@ -81,6 +81,7 @@ public class DashboardController {
     private String currentRole;
     private Client client;
     private Auction selectedAuction;
+    private Long selectedAuctionId;
     private final Map<Long, String> auctionDisplayIds = new HashMap<>();
 
     @FXML
@@ -273,10 +274,27 @@ public class DashboardController {
         }
 
         auctionTable.setItems(rows);
+        restoreSelectedAuction(rows);
+    }
+
+    private void restoreSelectedAuction(List<AuctionRow> rows) {
+        if (selectedAuctionId == null || auctionTable == null) {
+            return;
+        }
+
+        for (AuctionRow row : rows) {
+            Auction auction = row.getAuction();
+            if (auction != null && selectedAuctionId.equals(auction.getId())) {
+                auctionTable.getSelectionModel().select(row);
+                updateDetailPanel(row);
+                return;
+            }
+        }
     }
 
     private void updateDetailPanel(AuctionRow row) {
         selectedAuction = row.getAuction();
+        selectedAuctionId = selectedAuction != null ? selectedAuction.getId() : null;
         if (selectedAuction == null) {
             return;
         }
@@ -310,6 +328,20 @@ public class DashboardController {
 
         for (Bid bid : auction.getBids()) {
             bidHistoryListView.getItems().add("User " + bid.getBidderId() + " - " + bid.getAmount() + " VND");
+        }
+    }
+
+    private void applyBidUpdate(BidUpdateResponse update) {
+        if (selectedAuction == null || selectedAuction.getId() == null) {
+            return;
+        }
+        if (!selectedAuction.getId().equals(update.getAuctionId())) {
+            return;
+        }
+
+        currentPriceDetailLabel.setText(String.format("%.0f VND", update.getNewPrice()));
+        if (bidHistoryListView != null) {
+            bidHistoryListView.getItems().add("User " + update.getBidderId() + " - " + update.getNewPrice() + " VND");
         }
     }
 
@@ -362,10 +394,7 @@ public class DashboardController {
     private void handleServerPush(Object response) {
         if (response instanceof BidUpdateResponse update) {
             Platform.runLater(() -> {
-                if (selectedAuction != null && selectedAuction.getId().equals(update.getAuctionId())) {
-                    showInfo("Cập nhật đấu giá", "Auction #" + getAuctionDisplayId(selectedAuction)
-                            + " có giá mới: " + update.getNewPrice() + " VND");
-                }
+                applyBidUpdate(update);
                 loadAuctionList();
             });
         } else if (response instanceof AuctionUpdateResponse) {
@@ -468,7 +497,6 @@ public class DashboardController {
 
     private void handlePlaceBidResponse(Object response) {
         if (response instanceof SuccessResponse success) {
-            showInfo("Thành công", success.message());
             bidAmountField.clear();
             loadAuctionList();
         } else if (response instanceof ErrorResponse error) {
@@ -491,14 +519,6 @@ public class DashboardController {
     @FXML
     private void handleRefreshAuctions(ActionEvent event) {
         loadAuctionList();
-    }
-
-    private void showInfo(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
     }
 
     private void showError(String message) {
