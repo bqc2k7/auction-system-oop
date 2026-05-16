@@ -12,12 +12,14 @@ public abstract class Item implements Serializable {
   private final String name;
   private final String description;
   private final double startingPrice;
+  private final Long ownerId;
 
-  public Item(Long id, String name, String description, double startingPrice) {
+  public Item(Long id, String name, String description, double startingPrice, Long ownerId) {
     this.id = id;
     this.name = name;
     this.description = description;
     this.startingPrice = startingPrice;
+    this.ownerId = ownerId;
   }
 
   public Item(Item other) {
@@ -28,6 +30,7 @@ public abstract class Item implements Serializable {
     this.name = other.name;
     this.description = other.description;
     this.startingPrice = other.startingPrice;
+    this.ownerId = other.ownerId;
   }
 
   // ===== ABSTRACT =====
@@ -47,6 +50,10 @@ public abstract class Item implements Serializable {
 
   public double getStartingPrice() {
     return startingPrice;
+  }
+
+  public Long getOwnerId() {
+    return ownerId;
   }
 
   @Override

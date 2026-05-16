@@ -19,6 +19,8 @@ import javafx.stage.Stage;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
 
 public class CreateAuctionDialogController {
 
@@ -41,6 +43,7 @@ public class CreateAuctionDialogController {
 
     private Client client;
     private Runnable onSuccessCallback;
+    private final Set<Long> assignedItemIds = new HashSet<>();
 
     @FXML
     public void initialize() {
@@ -62,9 +65,9 @@ public class CreateAuctionDialogController {
                 LocalDateTime.now().getMinute()
         ));
 
-        itemComboBox.setEditable(true);
-        itemComboBox.setPromptText("Nhap itemId hoac chon item vua tao");
-        minStepField.setPromptText("Nhap buoc nhay toi thieu");
+        itemComboBox.setEditable(false);
+        itemComboBox.setPromptText("Chọn sản phẩm chưa gán Auction");
+        minStepField.setPromptText("Nhập bước nhảy tối thiểu");
         enableSpinnerEditing(durationSpinner);
         enableSpinnerEditing(startHourSpinner);
         enableSpinnerEditing(startMinuteSpinner);
@@ -76,6 +79,14 @@ public class CreateAuctionDialogController {
         // Server authorizes by login session, so username is not needed in the request.
     }
 
+    public void setAssignedItemIds(Set<Long> assignedIds) {
+        assignedItemIds.clear();
+        if (assignedIds != null) {
+            assignedItemIds.addAll(assignedIds);
+        }
+        loadCachedItems();
+    }
+
     public void setOnSuccessCallback(Runnable callback) {
         this.onSuccessCallback = callback;
     }
@@ -84,14 +95,17 @@ public class CreateAuctionDialogController {
         Collection<Item> cachedItems = MainApp.getCachedItems();
         itemComboBox.getItems().clear();
         for (Item item : cachedItems) {
-            itemComboBox.getItems().add(item.getId() + " - " + item.getName());
+            if (!assignedItemIds.contains(item.getId())) {
+                itemComboBox.getItems().add(item.getId() + " - " + item.getName());
+            }
         }
 
         if (!itemComboBox.getItems().isEmpty()) {
             itemComboBox.setValue(itemComboBox.getItems().get(0));
             updateStartPriceDisplay();
         } else {
-            startPriceLabel.setText("Chọn sản phẩm để xem giá khởi điểm");
+            itemComboBox.setValue(null);
+            startPriceLabel.setText("Không có sản phẩm chưa gán Auction");
         }
     }
 
@@ -103,7 +117,7 @@ public class CreateAuctionDialogController {
         } else if (itemId != null) {
             startPriceLabel.setText("Item #" + itemId + " (chưa có chi tiết trong Client)");
         } else {
-            startPriceLabel.setText("Nhập item id hợp lệ");
+            startPriceLabel.setText("Chọn item hợp lệ");
         }
     }
 
@@ -111,7 +125,7 @@ public class CreateAuctionDialogController {
     private void handleSubmit(ActionEvent event) {
         Long itemId = parseSelectedItemId();
         if (itemId == null) {
-            errorLabel.setText("Vui lòng chọn ItemId hợp lệ!");
+            errorLabel.setText("Vui lòng chọn Item chưa gán Auction!");
             return;
         }
 
@@ -122,7 +136,7 @@ public class CreateAuctionDialogController {
 
         int duration = durationSpinner.getValue();
         if (duration <= 0) {
-            errorLabel.setText("Thoi gian phai lon hon 0!");
+            errorLabel.setText("Thời gian phải lớn hơn 0!");
             return;
         }
 
@@ -180,10 +194,7 @@ public class CreateAuctionDialogController {
     }
 
     private Long parseSelectedItemId() {
-        String selectedItem = itemComboBox.getEditor().getText();
-        if (selectedItem == null || selectedItem.trim().isEmpty()) {
-            selectedItem = itemComboBox.getValue();
-        }
+        String selectedItem = itemComboBox.getValue();
         if (selectedItem == null || selectedItem.trim().isEmpty()) {
             return null;
         }

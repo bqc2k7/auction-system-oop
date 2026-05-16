@@ -5,6 +5,8 @@ import com.auction.client.MainApp;
 import com.auction.model.Auction;
 import com.auction.model.Bid;
 import com.auction.model.Item;
+import com.auction.network.dto.AuctionSummary;
+import com.auction.network.dto.AuctionUpdateResponse;
 import com.auction.network.dto.AutoBidOutbidResponse;
 import com.auction.network.dto.BidUpdateResponse;
 import com.auction.network.dto.ErrorResponse;
@@ -42,9 +44,12 @@ import javafx.stage.Stage;
 import java.io.IOException;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.HashMap;
+import java.util.Set;
 
 public class DashboardController {
 
@@ -59,6 +64,7 @@ public class DashboardController {
     @FXML private TableColumn<AuctionRow, String> idColumn;
     @FXML private TableColumn<AuctionRow, String> nameColumn;
     @FXML private TableColumn<AuctionRow, String> currentPriceColumn;
+    @FXML private TableColumn<AuctionRow, String> leaderColumn;
     @FXML private TableColumn<AuctionRow, String> minStepColumn;
     @FXML private TableColumn<AuctionRow, String> timeColumn;
     @FXML private TableColumn<AuctionRow, String> statusColumn;
@@ -67,7 +73,7 @@ public class DashboardController {
     @FXML private Label detailProductName;
     @FXML private Label detailDescription;
     @FXML private Label startPriceLabel;
-    @FXML private Label totalBidsLabel;
+    @FXML private Label currentPriceDetailLabel;
     @FXML private Label minStepDetailLabel;
 
     @FXML private VBox bidderPanel;
@@ -82,9 +88,11 @@ public class DashboardController {
     private String currentUsername;
     private String currentRole;
     private Client client;
-    private List<Auction> allAuctions = new ArrayList<>();
     private Auction selectedAuction;
     private final Map<Long, Double> localAutoBids = new HashMap<>();
+    private Long selectedAuctionId;
+    private Long watchedAuctionId;
+    private final Map<Long, String> auctionDisplayIds = new HashMap<>();
 
     @FXML
     public void initialize() {
@@ -99,6 +107,7 @@ public class DashboardController {
         idColumn.setCellValueFactory(cellData -> cellData.getValue().idProperty());
         nameColumn.setCellValueFactory(cellData -> cellData.getValue().nameProperty());
         currentPriceColumn.setCellValueFactory(cellData -> cellData.getValue().currentPriceProperty());
+        leaderColumn.setCellValueFactory(cellData -> cellData.getValue().leaderProperty());
         minStepColumn.setCellValueFactory(cellData -> cellData.getValue().minStepProperty());
         timeColumn.setCellValueFactory(cellData -> cellData.getValue().timeProperty());
         statusColumn.setCellValueFactory(cellData -> cellData.getValue().statusProperty());
@@ -190,7 +199,9 @@ public class DashboardController {
 
     private void handleGetAuctionsResponse(Object response) {
         if (response instanceof GetAuctionsResponse getAuctionsResponse) {
-            allAuctions = new ArrayList<>(getAuctionsResponse.auctions());
+            List<AuctionSummary> auctionSummaries = new ArrayList<>(getAuctionsResponse.auctions());
+            allAuctionSummaries = auctionSummaries;
+            rebuildAuctionDisplayIds(auctionSummaries);
             applyLocalFilters();
         } else if (response instanceof ErrorResponse error) {
             showError(error.message());
@@ -199,8 +210,27 @@ public class DashboardController {
         }
     }
 
+    private List<AuctionSummary> allAuctionSummaries = new ArrayList<>();
+
+    private void rebuildAuctionDisplayIds(List<AuctionSummary> auctionSummaries) {
+        auctionDisplayIds.clear();
+        if (auctionSummaries == null || auctionSummaries.isEmpty()) {
+            return;
+        }
+
+        List<Auction> sortedAuctions = auctionSummaries.stream()
+                .map(AuctionSummary::auction)
+                .filter(auction -> auction != null && auction.getId() != null)
+                .sorted(Comparator.comparing(Auction::getId))
+                .toList();
+
+        for (int index = 0; index < sortedAuctions.size(); index++) {
+            auctionDisplayIds.put(sortedAuctions.get(index).getId(), String.valueOf(index + 1));
+        }
+    }
+
     private void applyLocalFilters() {
-        if (allAuctions == null) {
+        if (allAuctionSummaries == null) {
             updateTableView(List.of());
             return;
         }
@@ -208,11 +238,11 @@ public class DashboardController {
         String query = searchField == null ? "" : searchField.getText().trim().toLowerCase();
         String status = statusFilterComboBox == null ? "ALL" : statusFilterComboBox.getValue();
 
-        List<Auction> filtered = allAuctions.stream()
-                .filter(auction -> status == null
+        List<AuctionSummary> filtered = allAuctionSummaries.stream()
+                .filter(summary -> status == null
                         || "ALL".equals(status)
-                        || auction.getStatus().toString().equalsIgnoreCase(status))
-                .filter(auction -> matchesSearch(auction, query))
+                        || summary.auction().getStatus().toString().equalsIgnoreCase(status))
+                .filter(summary -> matchesSearch(summary.auction(), query))
                 .toList();
 
         updateTableView(filtered);
@@ -225,16 +255,17 @@ public class DashboardController {
 
         Item item = MainApp.getCachedItem(auction.getItemId());
         String itemName = item != null ? item.getName().toLowerCase() : "";
-        String auctionId = auction.getId() == null ? "" : auction.getId().toString();
+        String auctionId = getAuctionDisplayId(auction).toLowerCase();
         String itemId = auction.getItemId() == null ? "" : auction.getItemId().toString();
 
         return itemName.contains(query) || auctionId.contains(query) || itemId.contains(query);
     }
 
-    private void updateTableView(List<Auction> auctions) {
+    private void updateTableView(List<AuctionSummary> auctionSummaries) {
         ObservableList<AuctionRow> rows = FXCollections.observableArrayList();
 
-        for (Auction auction : auctions) {
+        for (AuctionSummary summary : auctionSummaries) {
+            Auction auction = summary.auction();
             Item item = MainApp.getCachedItem(auction.getItemId());
             String itemName = item != null ? item.getName() : "Item #" + auction.getItemId();
             String timeText = auction.getEndTime() == null
@@ -242,21 +273,38 @@ public class DashboardController {
                     : auction.getEndTime().format(DateTimeFormatter.ofPattern("HH:mm dd/MM"));
 
             rows.add(new AuctionRow(
-                    auction.getId() == null ? "N/A" : auction.getId().toString(),
+                    getAuctionDisplayId(auction),
                     itemName,
-                    String.format("%.0f", getCurrentPrice(auction)),
+                    String.format("%.0f", summary.currentAmount()),
+                    formatLeader(summary),
                     formatMinStep(auction),
                     timeText,
-                    auction.getStatus().toString(),
                     auction
             ));
         }
 
         auctionTable.setItems(rows);
+        restoreSelectedAuction(rows);
+    }
+
+    private void restoreSelectedAuction(List<AuctionRow> rows) {
+        if (selectedAuctionId == null || auctionTable == null) {
+            return;
+        }
+
+        for (AuctionRow row : rows) {
+            Auction auction = row.getAuction();
+            if (auction != null && selectedAuctionId.equals(auction.getId())) {
+                auctionTable.getSelectionModel().select(row);
+                updateDetailPanel(row);
+                return;
+            }
+        }
     }
 
     private void updateDetailPanel(AuctionRow row) {
         selectedAuction = row.getAuction();
+        selectedAuctionId = selectedAuction != null ? selectedAuction.getId() : null;
         if (selectedAuction == null) {
             return;
         }
@@ -271,7 +319,7 @@ public class DashboardController {
         }
 
         startPriceLabel.setText(String.format("%.0f VND", selectedAuction.getStartingPrice()));
-        totalBidsLabel.setText(String.format("%.0f VND", getCurrentPrice(selectedAuction)));
+        currentPriceDetailLabel.setText(String.format("%.0f VND", getCurrentPrice(selectedAuction)));
         if (minStepDetailLabel != null) {
             minStepDetailLabel.setText(formatMinStep(selectedAuction));
         }
@@ -310,29 +358,47 @@ public class DashboardController {
         return minStep > 0 ? String.format("%.0f VND", minStep) : "N/A";
     }
 
+    private String getAuctionDisplayId(Auction auction) {
+        if (auction == null || auction.getId() == null) {
+            return "N/A";
+        }
+        return auctionDisplayIds.getOrDefault(auction.getId(), "N/A");
+    }
+
+    private String formatLeader(AuctionSummary summary) {
+        if (summary.highestBidderName() != null && !summary.highestBidderName().isBlank()) {
+            return summary.highestBidderName();
+        }
+        if (summary.highestBidderId() != null) {
+            return "User " + summary.highestBidderId();
+        }
+        return "--";
+    }
+
     private void watchAuction(Auction auction) {
         if (client == null || !client.isConnected() || auction == null || auction.getId() == null) {
+            return;
+        }
+        if (auction.getId().equals(watchedAuctionId)) {
             return;
         }
 
         client.sendRequestWithTimeout(new WatchAuctionRequest(auction.getId()), response -> {
             if (response instanceof ErrorResponse error) {
                 Platform.runLater(() -> showError(error.message()));
+                return;
             }
+            watchedAuctionId = auction.getId();
         }, TIMEOUT_SECONDS);
     }
 
     private void handleServerPush(Object response) {
-        if (response instanceof BidUpdateResponse update) {
-            Platform.runLater(() -> {
-                if (selectedAuction != null && selectedAuction.getId().equals(update.getAuctionId())) {
-                    showInfo("Cập nhật đấu giá", "Auction #" + update.getAuctionId()
-                            + " có giá mới: " + update.getNewPrice() + " VND");
-                }
-                loadAuctionList();
-            });
+        if (response instanceof BidUpdateResponse) {
+            Platform.runLater(this::loadAuctionList);
         } else if (response instanceof AutoBidOutbidResponse outbid) {
             handleAutoBidOutbidResponse(outbid.getCurrentPrice());
+        } else if (response instanceof AuctionUpdateResponse) {
+            Platform.runLater(this::loadItemList);
         }
     }
 
@@ -383,6 +449,7 @@ public class DashboardController {
 
             CreateAuctionDialogController controller = loader.getController();
             controller.setCurrentUsername(currentUsername);
+            controller.setAssignedItemIds(getAssignedItemIds());
             controller.setOnSuccessCallback(this::loadAuctionList);
 
             Stage dialogStage = new Stage();
@@ -393,6 +460,66 @@ public class DashboardController {
             dialogStage.showAndWait();
         } catch (IOException e) {
             showError("Lỗi tải dialog tạo phiên đấu giá!");
+            e.printStackTrace();
+        }
+    }
+
+    private Set<Long> getAssignedItemIds() {
+        Set<Long> assignedItemIds = new HashSet<>();
+        for (AuctionSummary summary : allAuctionSummaries) {
+            if (summary.auction() != null && summary.auction().getItemId() != null) {
+                assignedItemIds.add(summary.auction().getItemId());
+            }
+        }
+        return assignedItemIds;
+    }
+
+    @FXML
+    private void handleManageItems(ActionEvent event) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/com/auction/client/view/seller-item-management-dialog.fxml"));
+            Parent root = loader.load();
+
+            SellerItemManagementController controller = loader.getController();
+            controller.setup(MainApp.getCachedItems(), getAssignedItemIds(), this::loadItemList);
+
+            Stage dialogStage = new Stage();
+            dialogStage.setTitle("Quan ly san pham");
+            dialogStage.initModality(Modality.WINDOW_MODAL);
+            dialogStage.initOwner(((Node) event.getSource()).getScene().getWindow());
+            dialogStage.setScene(new Scene(root));
+            dialogStage.showAndWait();
+        } catch (IOException e) {
+            showError("Loi tai man hinh quan ly san pham!");
+            e.printStackTrace();
+        }
+    }
+
+    @FXML
+    private void handleManageAuctions(ActionEvent event) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/com/auction/client/view/seller-auction-management-dialog.fxml"));
+            Parent root = loader.load();
+
+            SellerAuctionManagementController controller = loader.getController();
+            Set<Long> sellerItemIds = new HashSet<>();
+            for (Item item : MainApp.getCachedItems()) {
+                if (item.getId() != null) {
+                    sellerItemIds.add(item.getId());
+                }
+            }
+            controller.setup(allAuctionSummaries, sellerItemIds, this::loadItemList);
+
+            Stage dialogStage = new Stage();
+            dialogStage.setTitle("Quan ly Auction");
+            dialogStage.initModality(Modality.WINDOW_MODAL);
+            dialogStage.initOwner(((Node) event.getSource()).getScene().getWindow());
+            dialogStage.setScene(new Scene(root));
+            dialogStage.showAndWait();
+        } catch (IOException e) {
+            showError("Loi tai man hinh quan ly Auction!");
             e.printStackTrace();
         }
     }
@@ -431,7 +558,6 @@ public class DashboardController {
 
     private void handlePlaceBidResponse(Object response) {
         if (response instanceof SuccessResponse success) {
-            showInfo("Thành công", success.message());
             bidAmountField.clear();
             loadAuctionList();
         } else if (response instanceof ErrorResponse error) {
@@ -560,12 +686,9 @@ public class DashboardController {
         applyLocalFilters();
     }
 
-    private void showInfo(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+    @FXML
+    private void handleRefreshAuctions(ActionEvent event) {
+        loadAuctionList();
     }
 
     private void showError(String message) {
@@ -576,23 +699,33 @@ public class DashboardController {
         alert.showAndWait();
     }
 
+    private void showInfo(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
     public static class AuctionRow {
         private final SimpleStringProperty id;
         private final SimpleStringProperty name;
         private final SimpleStringProperty currentPrice;
+        private final SimpleStringProperty leader;
         private final SimpleStringProperty minStep;
         private final SimpleStringProperty time;
         private final SimpleStringProperty status;
         private final Auction auction;
 
         public AuctionRow(String id, String name, String currentPrice,
-                          String minStep, String time, String status, Auction auction) {
+                          String leader, String minStep, String time, Auction auction) {
             this.id = new SimpleStringProperty(id);
             this.name = new SimpleStringProperty(name);
             this.currentPrice = new SimpleStringProperty(currentPrice);
+            this.leader = new SimpleStringProperty(leader);
             this.minStep = new SimpleStringProperty(minStep);
             this.time = new SimpleStringProperty(time);
-            this.status = new SimpleStringProperty(status);
+            this.status = new SimpleStringProperty(auction.getStatus().toString());
             this.auction = auction;
         }
 
@@ -606,6 +739,10 @@ public class DashboardController {
 
         public SimpleStringProperty currentPriceProperty() {
             return currentPrice;
+        }
+
+        public SimpleStringProperty leaderProperty() {
+            return leader;
         }
 
         public SimpleStringProperty minStepProperty() {

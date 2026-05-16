@@ -8,7 +8,9 @@ import java.util.Collection;
 public interface AuctionService {
   Auction createAuction(Long itemId, LocalDateTime startTime,
                         LocalDateTime endTime,
-                        double minStep);
+                        double minStep,
+                        Long creatorUserId,
+                        String creatorRole);
 
   void placeBid(Long auctionId, Long userId, double bidPrice);
 
@@ -20,9 +22,16 @@ public interface AuctionService {
 
   void removeObserver(AuctionObserver observer);
 
+  void notifyAuctionUpdated(Long auctionId, String eventType);
+
   Auction getAuctionById(Long id); // READ (single item)
 
   void updateAuction(Long id, LocalDateTime start, LocalDateTime end);
+
+  void updateAuction(Long id, LocalDateTime start, LocalDateTime end, double minStep,
+                     Long userId, String role);
+
+  void deleteAuction(Long id, Long userId, String role);
 
   void payAuction(Long auctionId, Long bidderId);
 }
