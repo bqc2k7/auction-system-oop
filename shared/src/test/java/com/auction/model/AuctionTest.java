@@ -88,14 +88,15 @@ public class AuctionTest {
   }
 
   @Test
-  public void testFirstBidMustBeHigherThanStartingPrice() {
+  public void testFirstBidCanEqualStartingPrice() {
     Auction newAuction = new Auction(3L, 102L, 100.0,
         LocalDateTime.now().minusMinutes(1),
         LocalDateTime.now().plusHours(1), AuctionStatus.RUNNING);
 
-    Bid lowOpeningBid = new Bid(3L, 3L, 2L, 99.0, LocalDateTime.now());
+    Bid openingBid = new Bid(3L, 3L, 2L, 100.0, LocalDateTime.now());
+    newAuction.addBid(openingBid);
 
-    assertThrows(InvalidBidException.class, () -> newAuction.addBid(lowOpeningBid));
+    assertEquals(1, newAuction.getBids().size());
   }
 
   @Test
@@ -104,7 +105,10 @@ public class AuctionTest {
         LocalDateTime.now().minusMinutes(1),
         LocalDateTime.now().plusHours(1), AuctionStatus.RUNNING);
 
-    Bid lowBid = new Bid(4L, 4L, 2L, 119.0, LocalDateTime.now());
+    Bid openingBid = new Bid(4L, 4L, 2L, 100.0, LocalDateTime.now());
+    newAuction.addBid(openingBid);
+
+    Bid lowBid = new Bid(5L, 4L, 3L, 119.0, LocalDateTime.now());
     InvalidBidException exception = assertThrows(InvalidBidException.class,
         () -> newAuction.addBid(lowBid));
 

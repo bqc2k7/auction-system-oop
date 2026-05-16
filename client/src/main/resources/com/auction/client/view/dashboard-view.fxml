@@ -84,7 +84,6 @@
                   <TableColumn fx:id="minStepColumn" prefWidth="121.6" text="Bước nhảy tối thiểu" />
                   <TableColumn fx:id="timeColumn" prefWidth="107.2" text="Thời gian" />
                   <TableColumn fx:id="statusColumn" prefWidth="102.4" text="Trạng thái" />
-                  <TableColumn fx:id="actionColumn" prefWidth="81.6" text="Hành động" />
                </columns>
             </TableView>
          </children>

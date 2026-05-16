@@ -87,11 +87,16 @@ public class Auction implements Serializable {
       throw new AuctionClosedException("Auction is not running");
     }
 
-    double currentMax = (highestBid == null) ? startingPrice : highestBid.getAmount();
-
-    double minimumBid = currentMax + minStep;
-    if (bid.getAmount() <= currentMax || bid.getAmount() < minimumBid) {
-      throw new InvalidBidException("Giá đặt tối thiểu là " + minimumBid);
+    if (highestBid == null) {
+      if (bid.getAmount() < startingPrice) {
+        throw new InvalidBidException("Giá đặt tối thiểu là " + startingPrice);
+      }
+    } else {
+      double currentMax = highestBid.getAmount();
+      double minimumBid = currentMax + minStep;
+      if (bid.getAmount() <= currentMax || bid.getAmount() < minimumBid) {
+        throw new InvalidBidException("Giá đặt tối thiểu là " + minimumBid);
+      }
     }
 
     Bid newBid = new Bid(bid); //defensive copy

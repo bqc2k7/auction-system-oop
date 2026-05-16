@@ -64,7 +64,6 @@ public class DashboardController {
     @FXML private TableColumn<AuctionRow, String> minStepColumn;
     @FXML private TableColumn<AuctionRow, String> timeColumn;
     @FXML private TableColumn<AuctionRow, String> statusColumn;
-    @FXML private TableColumn<AuctionRow, String> actionColumn;
 
     @FXML private Label detailProductName;
     @FXML private Label detailDescription;
@@ -536,6 +535,14 @@ public class DashboardController {
             double amount = Double.parseDouble(bidAmount);
             if (amount <= 0) {
                 showError("Gia dat phai lon hon 0!");
+                return;
+            }
+
+            double minimumBid = selectedAuction.getHighestBid() == null
+                    ? selectedAuction.getStartingPrice()
+                    : getCurrentPrice(selectedAuction) + getMinStep(selectedAuction);
+            if (amount < minimumBid) {
+                showError(String.format("Gia dat toi thieu la %.0f VND!", minimumBid));
                 return;
             }
 
