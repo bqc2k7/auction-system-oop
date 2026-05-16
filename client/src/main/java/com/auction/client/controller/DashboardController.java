@@ -423,7 +423,7 @@ public class DashboardController {
 
     @FXML
     private void handleLogout(ActionEvent event) {
-        MainApp.setCurrentUser(null);
+        MainApp.resetClientSession();
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/auction/client/view/login-view.fxml"));
             Parent root = loader.load();

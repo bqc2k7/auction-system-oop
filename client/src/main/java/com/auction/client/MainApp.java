@@ -79,4 +79,13 @@ public class MainApp extends Application {
     public static Collection<Item> getCachedItems() {
         return CREATED_ITEMS.values();
     }
+
+    public static void resetClientSession() {
+        if (globalClient != null) {
+            globalClient.close();
+        }
+        globalClient = new Client();
+        currentUser = null;
+        CREATED_ITEMS.clear();
+    }
 }
