@@ -661,6 +661,10 @@ public class DashboardController {
             Double maxAmount = localAutoBids.get(selectedAuction.getId());
             String maxAmountStr = (maxAmount != null) ? String.valueOf(maxAmount) : "N/A";
 
+            // Lập tức xóa trạng thái Auto-bid ở Client và reset UI về trạng thái "Bật"
+            localAutoBids.remove(selectedAuction.getId());
+            syncAutoBidUI();
+
             Alert alert = new Alert(Alert.AlertType.WARNING);
             alert.setTitle("Thông báo Auto-bid");
             alert.setHeaderText("Cần nâng giá Auto-bid!");
@@ -670,13 +674,8 @@ public class DashboardController {
 
             alert.showAndWait().ifPresent(response -> {
                 if (response == ButtonType.OK) {
-                    // Họ muốn đặt lại, chỉ cần bỏ Disable và focus
-                    maxPriceField.setDisable(false);
+                    // Chuyển con trỏ vào ô nhập để người dùng gõ giá mới
                     maxPriceField.requestFocus();
-                } else {
-                    // Nếu họ bấm Cancel hoặc đóng, thì xóa khỏi map
-                    localAutoBids.remove(selectedAuction.getId());
-                    syncAutoBidUI();
                 }
             });
         });
