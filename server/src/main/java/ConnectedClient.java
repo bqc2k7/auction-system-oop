@@ -426,6 +426,9 @@ public class ConnectedClient implements AuctionObserver {
         } catch (IOException e) {
             System.out.println("Failed to send SetAutoBid response");
         }
+
+        // Trigger auto-bid immediately upon setup to ensure the user gets the leading position if possible
+        auctionService.triggerAutoBids(request.getAuctionId());
     }
 
     @Override

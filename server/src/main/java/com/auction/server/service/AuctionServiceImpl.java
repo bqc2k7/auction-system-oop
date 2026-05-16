@@ -17,7 +17,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 import com.auction.server.validator.AuctionValidator;
-import com.auction.util.BidIncrementUtil;
 
 public class AuctionServiceImpl implements AuctionService {
   private final AuctionManager manager = AuctionManager.getInstance();
@@ -356,21 +355,45 @@ public class AuctionServiceImpl implements AuctionService {
     }
   }
 
+  @Override
+  public void triggerAutoBids(Long auctionId) {
+    Auction auction = manager.getAuction(auctionId);
+    if (auction == null) {
+      return;
+    }
+
+    synchronized (auction) {
+      auction.refreshStatus();
+      if (auction.getStatus() != AuctionStatus.RUNNING) {
+        return;
+      }
+    }
+
+    Bid highestBid = auction.getHighestBid();
+    Long lastBidderId = (highestBid != null) ? highestBid.getBidderId() : null;
+    double currentPrice = (highestBid != null) ? highestBid.getAmount() : auction.getStartingPrice();
+
+    processAutoBids(auctionId, lastBidderId, currentPrice);
+  }
+
   private void processAutoBids(Long auctionId, Long lastBidderId, double currentPrice) {
     Collection<AutoBid> activeAutoBids = autoBidManager.getAutoBidsForAuction(auctionId);
+    Auction auction = manager.getAuction(auctionId);
 
     for (AutoBid autoBid : activeAutoBids) {
       if (autoBid.getUserId().equals(lastBidderId)) {
           continue;
       }
 
-      double increment = BidIncrementUtil.calculateIncrement(currentPrice);
-      double nextBid = currentPrice + increment;
+      // First check if they can just place the minimum required bid
+      double currentMax = (auction.getHighestBid() == null)
+          ? auction.getStartingPrice() : auction.getHighestBid().getAmount();
+      double minBid = currentMax + auction.getMinStep();
 
-      if (nextBid <= autoBid.getMaxAmount()) {
-        System.out.println("[Auto-bid] Hệ thống tự động đặt giá " + nextBid + " cho User " + autoBid.getUserId());
-
-        placeBid(auctionId, autoBid.getUserId(), nextBid);
+      if (minBid <= autoBid.getMaxAmount()) {
+        System.out.println("[Auto-bid] Hệ thống tự động đặt giá " + minBid
+            + " cho User " + autoBid.getUserId());
+        placeBid(auctionId, autoBid.getUserId(), minBid);
         return;
       } else {
         notifyOutbid(auctionId, autoBid.getUserId(), currentPrice);
