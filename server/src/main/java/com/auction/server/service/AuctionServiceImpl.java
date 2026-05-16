@@ -396,6 +396,7 @@ public class AuctionServiceImpl implements AuctionService {
         placeBid(auctionId, autoBid.getUserId(), minBid);
         return;
       } else {
+        autoBidManager.removeAutoBid(auctionId, autoBid.getUserId());
         notifyOutbid(auctionId, autoBid.getUserId(), currentPrice);
       }
     }

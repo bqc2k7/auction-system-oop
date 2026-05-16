@@ -654,11 +654,19 @@ public class DashboardController {
 
     public void handleAutoBidOutbidResponse(double currentPrice) {
         Platform.runLater(() -> {
+            if (selectedAuction == null) {
+                return;
+            }
+            double nextBid = currentPrice + selectedAuction.getMinStep();
+            Double maxAmount = localAutoBids.get(selectedAuction.getId());
+            String maxAmountStr = (maxAmount != null) ? String.valueOf(maxAmount) : "N/A";
+
             Alert alert = new Alert(Alert.AlertType.WARNING);
             alert.setTitle("Thông báo Auto-bid");
-            alert.setHeaderText("Đã có người trả giá cao hơn!");
-            alert.setContentText("Giá hiện tại (" + currentPrice + ") đã vượt qua mức giá tối đa bạn cài đặt.\n"
-                    + "Bạn có muốn đặt lại Auto-bid không?");
+            alert.setHeaderText("Cần nâng giá Auto-bid!");
+            alert.setContentText("Để tiếp tục dẫn đầu, mức giá tiếp theo cần đặt là " + nextBid + " VND,\n"
+                    + "nhưng mức này đã vượt quá giới hạn tối đa bạn cài đặt (" + maxAmountStr + " VND).\n\n"
+                    + "Bạn có muốn tiếp tục sử dụng Auto-bid với một mức giá tối đa mới không?");
 
             alert.showAndWait().ifPresent(response -> {
                 if (response == ButtonType.OK) {
@@ -667,10 +675,8 @@ public class DashboardController {
                     maxPriceField.requestFocus();
                 } else {
                     // Nếu họ bấm Cancel hoặc đóng, thì xóa khỏi map
-                    if (selectedAuction != null) {
-                        localAutoBids.remove(selectedAuction.getId());
-                        syncAutoBidUI();
-                    }
+                    localAutoBids.remove(selectedAuction.getId());
+                    syncAutoBidUI();
                 }
             });
         });
