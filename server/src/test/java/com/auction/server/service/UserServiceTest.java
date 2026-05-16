@@ -122,6 +122,7 @@ public class UserServiceTest {
     userService.register(new Bidder(username, PASSWORD, EMAIL, ADDRESS));
 
     User createdUser = userService.login(username, PASSWORD);
+    userService.releaseSession(createdUser.getId());
     userService.deleteUser(createdUser.getId());
 
     assertThrows(AuthenticationException.class,
@@ -136,6 +137,7 @@ public class UserServiceTest {
     userService.register(new Bidder(username, PASSWORD, EMAIL, ADDRESS));
 
     User createdUser = userService.login(username, PASSWORD);
+    userService.releaseSession(createdUser.getId());
     userService.updateUser(createdUser.getId(), newUsername, newPassword, "new@example.com", "Da Nang");
 
     assertThrows(AuthenticationException.class,
@@ -152,10 +154,28 @@ public class UserServiceTest {
     userService.register(new Seller(username, PASSWORD, EMAIL, ADDRESS));
 
     User createdUser = userService.login(username, PASSWORD);
+    userService.releaseSession(createdUser.getId());
     userService.updateUser(createdUser.getId(), username, newPassword, EMAIL, "Ho Chi Minh");
 
     User updatedUser = userService.login(username, newPassword);
     assertEquals("SELLER", updatedUser.getRole());
+  }
+
+  @Test
+  void testLoginRejectsSecondConcurrentSessionForSameUser() {
+    String username = uniqueUsername();
+    userService.register(new Bidder(username, PASSWORD, EMAIL, ADDRESS));
+
+    User firstSessionUser = userService.login(username, PASSWORD);
+
+    assertThrows(AuthenticationException.class,
+        () -> userService.login(username, PASSWORD),
+        "Cùng một tài khoản không được đăng nhập đồng thời ở hai phiên");
+
+    userService.releaseSession(firstSessionUser.getId());
+
+    User secondSessionUser = userService.login(username, PASSWORD);
+    assertEquals(firstSessionUser.getId(), secondSessionUser.getId());
   }
 }
 

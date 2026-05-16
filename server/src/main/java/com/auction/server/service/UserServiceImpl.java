@@ -19,6 +19,7 @@ public class UserServiceImpl implements UserService {
 
   private final Map<Long, User> users;
   private final Map<String, User> usernameIndex;
+  private final Map<Long, Boolean> activeSessions;
 
   // ✅ LỖI NGHIÊM TRỌNG ĐÃ SỬA: Phải khai báo bằng Interface (UserRepository), KHÔNG khai báo bằng Impl
   private final UserRepository repo;
@@ -28,6 +29,7 @@ public class UserServiceImpl implements UserService {
 
     users = new ConcurrentHashMap<>(repo.load());
     usernameIndex = new ConcurrentHashMap<>();
+    activeSessions = new ConcurrentHashMap<>();
 
     for (User u : users.values()) {
       usernameIndex.put(u.getUsername().toLowerCase(), u);
@@ -63,7 +65,7 @@ public class UserServiceImpl implements UserService {
   }
 
   @Override
-  public User login(String username, String password) {
+  public synchronized User login(String username, String password) {
     UserValidator.validateLogin(username, password);
 
     User user = usernameIndex.get(username.toLowerCase());
@@ -76,7 +78,19 @@ public class UserServiceImpl implements UserService {
       throw new AuthenticationException("Sai mật khẩu!");
     }
 
+    if (activeSessions.containsKey(user.getId())) {
+      throw new AuthenticationException("Tài khoản này đang được đăng nhập ở phiên khác!");
+    }
+
+    activeSessions.put(user.getId(), Boolean.TRUE);
     return user; // Nếu vượt qua hết các chốt chặn thì trả về user
+  }
+
+  @Override
+  public void releaseSession(Long userId) {
+    if (userId != null) {
+      activeSessions.remove(userId);
+    }
   }
 
   // =========================

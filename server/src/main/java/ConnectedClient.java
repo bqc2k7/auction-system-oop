@@ -423,9 +423,17 @@ public class ConnectedClient implements AuctionObserver {
         }
     }
 
+    private void releaseCurrentUserSession() {
+        if (currentUser != null) {
+            userService.releaseSession(currentUser.getId());
+            currentUser = null;
+        }
+    }
+
     public void close() {
         try {
             auctionService.removeObserver(this);
+            releaseCurrentUserSession();
             // Cần đóng Stream trước, Socket sau để tránh rò rỉ bộ nhớ hoặc SocketException
             if (out != null) {
                 out.close();
