@@ -1,6 +1,7 @@
 package com.auction.client;
 
 import com.auction.network.dto.AuctionUpdateResponse;
+import com.auction.network.dto.AutoBidOutbidResponse;
 import com.auction.network.dto.BidUpdateResponse;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.SuccessResponse;
@@ -83,7 +84,9 @@ public class Client {
     }
 
     private void handleResponse(Object response) {
-        if (response instanceof BidUpdateResponse || response instanceof AuctionUpdateResponse) {
+        if (response instanceof BidUpdateResponse
+            || response instanceof AuctionUpdateResponse
+            || response instanceof AutoBidOutbidResponse) {
             notifyListener(response);
             return;
         }
