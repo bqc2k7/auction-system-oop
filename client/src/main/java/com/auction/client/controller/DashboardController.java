@@ -509,6 +509,16 @@ public class DashboardController {
         return assignedItemIds;
     }
 
+    private List<Item> getOwnedCachedItems() {
+        if (MainApp.getCurrentUser() == null || MainApp.getCurrentUser().getId() == null) {
+            return List.of();
+        }
+        Long currentUserId = MainApp.getCurrentUser().getId();
+        return MainApp.getCachedItems().stream()
+                .filter(item -> currentUserId.equals(item.getOwnerId()))
+                .toList();
+    }
+
     @FXML
     private void handleManageItems(ActionEvent event) {
         try {
@@ -517,7 +527,7 @@ public class DashboardController {
             Parent root = loader.load();
 
             SellerItemManagementController controller = loader.getController();
-            controller.setup(MainApp.getCachedItems(), getAssignedItemIds(), this::loadItemList);
+            controller.setup(getOwnedCachedItems(), getAssignedItemIds(), this::loadItemList);
 
             Stage dialogStage = new Stage();
             dialogStage.setTitle("Quan ly san pham");
@@ -541,7 +551,7 @@ public class DashboardController {
             SellerAuctionManagementController controller = loader.getController();
             sellerAuctionManagementController = controller;
             Set<Long> sellerItemIds = new HashSet<>();
-            for (Item item : MainApp.getCachedItems()) {
+            for (Item item : getOwnedCachedItems()) {
                 if (item.getId() != null) {
                     sellerItemIds.add(item.getId());
                 }

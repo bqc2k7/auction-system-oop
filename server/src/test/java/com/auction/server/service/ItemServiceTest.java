@@ -103,6 +103,16 @@ public class ItemServiceTest {
   }
 
   @Test
+  void testGetItemsByOwnerIdStillFiltersAfterReload() {
+    itemService = new ItemServiceImpl(fakeRepo);
+
+    List<Item> ownedItems = itemService.getItemsByOwnerId(20L);
+
+    assertEquals(1, ownedItems.size());
+    assertEquals(item1.getId(), ownedItems.get(0).getId());
+  }
+
+  @Test
   void testGetItemsByOwnerIdReturnsEmptyWhenOwnerNotFound() {
     List<Item> ownedItems = itemService.getItemsByOwnerId(999L);
 
@@ -202,6 +212,27 @@ public class ItemServiceTest {
   void testAddItemInvalidTypeThrowsException() {
     assertThrows(ValidationException.class,
         () -> itemService.addItem("InvalidType", "name", "desc", 100, 10L));
+  }
+
+  @Test
+  void testUpdateItemForOwnerCannotChangeOwner() {
+    Item updated = new Art(item1.getId(), "Book", "Learn Java", 500, 999L);
+
+    assertThrows(ValidationException.class,
+        () -> itemService.updateItemForOwner(item1.getId(), updated, item1.getOwnerId()));
+  }
+
+  @Test
+  void testConstructorRemovesLegacyItemsWithoutOwner() {
+    FakeItemRepository repo = new FakeItemRepository();
+    repo.store.put(1L, new Art(1L, "Legacy", "No owner", 100));
+    repo.store.put(2L, new Art(2L, "Owned", "Has owner", 100, 10L));
+
+    ItemService loadedService = new ItemServiceImpl(repo);
+
+    assertTrue(loadedService.getItemById(1L).isEmpty());
+    assertTrue(loadedService.getItemById(2L).isPresent());
+    assertEquals(1, repo.store.size());
   }
 
   @Test

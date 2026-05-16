@@ -93,8 +93,15 @@ public class CreateAuctionDialogController {
 
     private void loadCachedItems() {
         Collection<Item> cachedItems = MainApp.getCachedItems();
+        Long currentUserId = MainApp.getCurrentUser() == null ? null : MainApp.getCurrentUser().getId();
         itemComboBox.getItems().clear();
         for (Item item : cachedItems) {
+            if (item.getId() == null) {
+                continue;
+            }
+            if (currentUserId == null || !currentUserId.equals(item.getOwnerId())) {
+                continue;
+            }
             if (!assignedItemIds.contains(item.getId())) {
                 itemComboBox.getItems().add(item.getId() + " - " + item.getName());
             }
