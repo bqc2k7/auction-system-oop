@@ -188,6 +188,7 @@ public class AuctionServiceTest {
         LocalDateTime.now().minusHours(1),
         LocalDateTime.now().plusHours(1),
         AuctionStatus.RUNNING);
+    auction.addBid(new Bid(1L, 3L, 88L, 1000.0, LocalDateTime.now()));
     fakeRepo.seed(auction);
     AuctionManager.getInstance().upsertAuction(auction);
 
