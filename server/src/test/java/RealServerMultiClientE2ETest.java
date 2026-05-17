@@ -6,6 +6,7 @@ import com.auction.model.Electronics;
 import com.auction.model.Item;
 import com.auction.model.User;
 import com.auction.network.dto.BidUpdateResponse;
+import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.LoginRequest;
 import com.auction.network.dto.LoginResponse;
 import com.auction.network.dto.PlaceBidRequest;
@@ -36,6 +37,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class RealServerMultiClientE2ETest {
   private static final Long AUCTION_ID = 2L;
@@ -113,6 +115,31 @@ class RealServerMultiClientE2ETest {
     assertEquals(1100.0, updateForNoWatchClient.getNewPrice(), 0.001);
   }
 
+  @Test
+  void shouldRejectSecondSocketLoginForSameAccount() throws Exception {
+    connectWithoutWatch("bidder101", "secret101");
+    TestClient secondClient = connectRaw();
+
+    Object secondLoginResponse = secondClient.request(new LoginRequest("bidder101", "secret101"));
+
+    ErrorResponse errorResponse = assertInstanceOf(ErrorResponse.class, secondLoginResponse);
+    assertNotNull(errorResponse.message());
+    assertTrue(errorResponse.message().toLowerCase().contains("đăng nhập")
+        || errorResponse.message().toLowerCase().contains("phiên")
+        || errorResponse.message().toLowerCase().contains("session"));
+  }
+
+  @Test
+  void shouldAllowLoginAgainAfterFirstSocketDisconnects() throws Exception {
+    TestClient firstClient = connectWithoutWatch("bidder101", "secret101");
+    firstClient.close();
+
+    TestClient secondClient = connectRaw();
+    Object reloginResponse = secondClient.request(new LoginRequest("bidder101", "secret101"));
+
+    assertInstanceOf(LoginResponse.class, reloginResponse);
+  }
+
   private TestClient connectAndWatch(String username, String password) throws Exception {
     return connectAndWatchAuction(username, password, AUCTION_ID);
   }
@@ -129,10 +156,15 @@ class RealServerMultiClientE2ETest {
   }
 
   private TestClient connectAndLogin(String username, String password) throws Exception {
-    TestClient client = new TestClient(server.getLocalPort());
-    clients.add(client);
+    TestClient client = connectRaw();
     Object loginResponse = client.request(new LoginRequest(username, password));
     assertInstanceOf(LoginResponse.class, loginResponse);
+    return client;
+  }
+
+  private TestClient connectRaw() throws Exception {
+    TestClient client = new TestClient(server.getLocalPort());
+    clients.add(client);
     return client;
   }
 

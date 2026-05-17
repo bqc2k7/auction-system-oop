@@ -179,6 +179,23 @@ class ConnectedClientTest {
     assertEquals(1600.0, secondBidUpdate.getNewPrice(), 0.001);
   }
 
+  @Test
+  void testCloseReleasesCurrentUserSessionExactlyOnce() throws Exception {
+    FakeUserService userService = new FakeUserService();
+    Harness harness = newHarness(new FakeAuctionService(), userService, new FakeItemService());
+
+    harness.clientOut.writeObject(new LoginRequest("bidder", "secret"));
+    harness.clientOut.flush();
+    Object loginResponse = harness.clientIn.readObject();
+    assertInstanceOf(LoginResponse.class, loginResponse);
+
+    harness.connectedClient.close();
+    harness.connectedClient.close();
+
+    assertEquals(1, userService.releaseSessionCallCount);
+    assertEquals(1L, userService.lastReleasedSessionUserId);
+  }
+
   private Harness newHarness(FakeAuctionService auctionService,
                              FakeUserService userService,
                              FakeItemService itemService) throws Exception {
@@ -289,6 +306,8 @@ class ConnectedClientTest {
 
   private static class FakeUserService implements UserService {
     private User user = new Bidder(1L, "bidder", "secret", "b@x.com", "HN");
+    private int releaseSessionCallCount;
+    private Long lastReleasedSessionUserId;
 
     @Override
     public void register(User user) {
@@ -302,6 +321,8 @@ class ConnectedClientTest {
 
     @Override
     public void releaseSession(Long userId) {
+      releaseSessionCallCount++;
+      lastReleasedSessionUserId = userId;
     }
 
     @Override
