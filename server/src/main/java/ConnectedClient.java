@@ -408,9 +408,6 @@ public class ConnectedClient implements AuctionObserver {
 
     @Override
     public void onBidPlaced(Long auctionId, Long bidderId, double newPrice) {
-        if (!isWatching(auctionId)) {
-            return;
-        }
         try {
             sendResponse(new BidUpdateResponse(auctionId, bidderId, newPrice));
         } catch (IOException e) {
