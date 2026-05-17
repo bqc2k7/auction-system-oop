@@ -238,6 +238,7 @@ public class DashboardController {
         String status = statusFilterComboBox == null ? "ALL" : statusFilterComboBox.getValue();
 
         List<AuctionSummary> filtered = allAuctionSummaries.stream()
+                .filter(summary -> summary != null && summary.auction() != null)
                 .filter(summary -> status == null
                         || "ALL".equals(status)
                         || summary.auction().getStatus().toString().equalsIgnoreCase(status))

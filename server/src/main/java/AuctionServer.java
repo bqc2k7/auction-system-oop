@@ -4,8 +4,11 @@ import com.auction.server.service.ItemService;
 import com.auction.server.service.ItemServiceImpl;
 import com.auction.server.service.UserService;
 import com.auction.server.service.UserServiceImpl;
+import com.auction.server.repository.AuctionRepository;
 import com.auction.server.repository.AuctionRepositoryImpl;
+import com.auction.server.repository.ItemRepository;
 import com.auction.server.repository.ItemRepositoryImpl;
+import com.auction.server.repository.UserRepository;
 import com.auction.server.repository.UserRepositoryImpl;
 import com.auction.util.AppConstant;
 
@@ -33,18 +36,32 @@ public class AuctionServer {
     private UserService userService;
     private ItemService itemService;
 
+    private final int port;
     private volatile boolean running = false;
 
     public AuctionServer() {
-        this.itemService = new ItemServiceImpl(new ItemRepositoryImpl());
-        this.auctionService = new AuctionServiceImpl(new AuctionRepositoryImpl(), itemService);
-        this.userService = new UserServiceImpl(new UserRepositoryImpl());
+        this(
+            PORT,
+            new AuctionRepositoryImpl(),
+            new ItemRepositoryImpl(),
+            new UserRepositoryImpl()
+        );
+    }
+
+    public AuctionServer(int port,
+                         AuctionRepository auctionRepository,
+                         ItemRepository itemRepository,
+                         UserRepository userRepository) {
+        this.port = port;
+        this.itemService = new ItemServiceImpl(itemRepository);
+        this.auctionService = new AuctionServiceImpl(auctionRepository, itemService);
+        this.userService = new UserServiceImpl(userRepository);
     }
 
     public void start() {
         try {
-            server = new ServerSocket(PORT);
-            System.out.println("Auction Server Is Ready At Port: " + PORT);
+            server = new ServerSocket(port);
+            System.out.println("Auction Server Is Ready At Port: " + server.getLocalPort());
             running = true;
             statusRefreshExecutor.scheduleAtFixedRate(
                     () -> auctionService.getAllAuctions(),
@@ -62,6 +79,13 @@ public class AuctionServer {
                 System.out.println("Server socket closed.");
             }
         }
+    }
+
+    public int getLocalPort() {
+        if (server == null) {
+            return port;
+        }
+        return server.getLocalPort();
     }
 
     public void stop() {
