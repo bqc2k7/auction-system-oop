@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 import com.auction.server.validator.AuctionValidator;
+import com.auction.util.BidIncrementUtil;
 
 public class AuctionServiceImpl implements AuctionService {
   private final AuctionManager manager = AuctionManager.getInstance();
@@ -69,9 +70,9 @@ public class AuctionServiceImpl implements AuctionService {
     }
   }
 
-  private void notifyOutbid(Long auctionId, Long userId, double currentPrice) {
+  private void notifyOutbid(Long auctionId, Long userId, double currentPrice, boolean isLeader) {
     for (AuctionObserver observer : observers) {
-      observer.onAutoBidOutbid(auctionId, userId, currentPrice);
+      observer.onAutoBidOutbid(auctionId, userId, currentPrice, isLeader);
     }
   }
 
@@ -385,16 +386,13 @@ public class AuctionServiceImpl implements AuctionService {
   private void processAutoBids(Long auctionId, Long lastBidderId, double currentPrice) {
     Collection<AutoBid> activeAutoBids = autoBidManager.getAutoBidsForAuction(auctionId);
     Auction auction = manager.getAuction(auctionId);
-    if (auction == null) {
+    if (auction == null || activeAutoBids.isEmpty()) {
       return;
     }
 
+    // Evaluate exhaustion for all active autobids
+    java.util.List<AutoBid> exhaustedBids = new java.util.ArrayList<>();
     for (AutoBid autoBid : activeAutoBids) {
-      if (autoBid.getUserId().equals(lastBidderId)) {
-        continue;
-      }
-
-      // First check if they can just place the minimum required bid
       double currentMax;
       double minimumRequiredBid;
 
@@ -402,32 +400,56 @@ public class AuctionServiceImpl implements AuctionService {
         currentMax = (auction.getHighestBid() == null)
             ? auction.getStartingPrice() : auction.getHighestBid().getAmount();
 
-        // If no bids yet, the first bid can be the starting price
-        minimumRequiredBid = (auction.getHighestBid() == null)
-            ? auction.getStartingPrice() : currentMax + auction.getMinStep();
+        double dynamicIncrement = BidIncrementUtil.calculateIncrement(currentMax);
+        double actualStep = Math.max(dynamicIncrement, auction.getMinStep());
+
+        // The first bid must also be currentMax + actualStep according to Auction.addBid logic
+        minimumRequiredBid = currentMax + actualStep;
       }
 
-      if (minimumRequiredBid <= autoBid.getMaxAmount()) {
-        System.out.println("[Auto-bid] Hệ thống tự động đặt giá " + minimumRequiredBid
-            + " cho User " + autoBid.getUserId());
-        try {
-          placeBid(auctionId, autoBid.getUserId(), minimumRequiredBid);
-        } catch (Exception e) {
-          // Isolate auto-bid failures so they don't affect the manual bidder
-          System.err.println("[Auto-bid Error] Lỗi khi tự động đặt giá cho User "
-              + autoBid.getUserId() + ": " + e.getMessage());
-        }
-        return;
-      } else {
-        autoBidManager.removeAutoBid(auctionId, autoBid.getUserId());
-
-        // CHỈ gửi thông báo nếu người này KHÔNG phải là người đang dẫn đầu
-        // Nếu họ đang dẫn đầu nhưng cạn tiền Auto-bid, thì chỉ âm thầm xóa lệnh Auto-bid đi.
-        Bid highest = auction.getHighestBid();
-        if (highest == null || !highest.getBidderId().equals(autoBid.getUserId())) {
-            notifyOutbid(auctionId, autoBid.getUserId(), currentPrice);
-        }
+      if (minimumRequiredBid > autoBid.getMaxAmount()) {
+        exhaustedBids.add(autoBid);
       }
     }
-  }
-}
+
+    // Remove and notify exhausted bids
+    for (AutoBid autoBid : exhaustedBids) {
+      autoBidManager.removeAutoBid(auctionId, autoBid.getUserId());
+      // Always notify so the client resets the UI.
+      // The client will distinguish if they are the leader to show an appropriate message.
+      Bid highest = auction.getHighestBid();
+      boolean isLeader = highest != null && highest.getBidderId().equals(autoBid.getUserId());
+      notifyOutbid(auctionId, autoBid.getUserId(), currentPrice, isLeader);
+    }
+
+    // Place bid for the first eligible user
+    for (AutoBid autoBid : activeAutoBids) {
+      if (exhaustedBids.contains(autoBid)) {
+          continue;
+      }
+      if (autoBid.getUserId().equals(lastBidderId)) {
+          continue;
+      }
+
+      double currentMax;
+      double minimumRequiredBid;
+
+      synchronized (auction) {
+        currentMax = (auction.getHighestBid() == null)
+            ? auction.getStartingPrice() : auction.getHighestBid().getAmount();
+        double dynamicIncrement = BidIncrementUtil.calculateIncrement(currentMax);
+        double actualStep = Math.max(dynamicIncrement, auction.getMinStep());
+        minimumRequiredBid = currentMax + actualStep;
+      }
+
+      System.out.println("[Auto-bid] Hệ thống tự động đặt giá " + minimumRequiredBid
+          + " cho User " + autoBid.getUserId());
+      try {
+        placeBid(auctionId, autoBid.getUserId(), minimumRequiredBid);
+      } catch (Exception e) {
+        System.err.println("[Auto-bid Error] Lỗi khi tự động đặt giá cho User "
+            + autoBid.getUserId() + ": " + e.getMessage());
+      }
+      return; // Only one bid per recursive step
+    }
+  }}

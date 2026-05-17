@@ -7,7 +7,7 @@ public interface AuctionObserver {
    */
   void onBidPlaced(Long auctionId, Long bidderId, double newPrice);
 
-  void onAutoBidOutbid(Long auctionId, Long userId, double currentPrice);
+  void onAutoBidOutbid(Long auctionId, Long userId, double currentPrice, boolean isLeader);
 
   /**
    * Hàm này sẽ được gọi khi có thay đổi tổng quát trên phiên đấu giá

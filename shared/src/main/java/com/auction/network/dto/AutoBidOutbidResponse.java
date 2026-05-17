@@ -7,10 +7,12 @@ public class AutoBidOutbidResponse implements Serializable {
 
     private final Long auctionId;
     private final double currentPrice;
+    private final boolean isLeader;
 
-    public AutoBidOutbidResponse(Long auctionId, double currentPrice) {
+    public AutoBidOutbidResponse(Long auctionId, double currentPrice, boolean isLeader) {
         this.auctionId = auctionId;
         this.currentPrice = currentPrice;
+        this.isLeader = isLeader;
     }
 
     public Long getAuctionId() {
@@ -19,5 +21,9 @@ public class AutoBidOutbidResponse implements Serializable {
 
     public double getCurrentPrice() {
         return currentPrice;
+    }
+
+    public boolean isLeader() {
+        return isLeader;
     }
 }

@@ -18,6 +18,7 @@ import com.auction.network.dto.PlaceBidRequest;
 import com.auction.network.dto.SetAutoBidRequest;
 import com.auction.network.dto.SuccessResponse;
 import com.auction.network.dto.WatchAuctionRequest;
+import com.auction.util.BidIncrementUtil;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
@@ -400,7 +401,7 @@ public class DashboardController {
         if (response instanceof BidUpdateResponse) {
             Platform.runLater(this::loadAuctionList);
         } else if (response instanceof AutoBidOutbidResponse outbid) {
-            handleAutoBidOutbidResponse(outbid.getAuctionId(), outbid.getCurrentPrice());
+            handleAutoBidOutbidResponse(outbid.getAuctionId(), outbid.getCurrentPrice(), outbid.isLeader());
         } else if (response instanceof AuctionUpdateResponse) {
             Platform.runLater(this::loadItemList);
         }
@@ -614,9 +615,9 @@ public class DashboardController {
                     client.sendRequestWithTimeout(new SetAutoBidRequest(auctionId, 0.0), response -> {
                         Platform.runLater(() -> {
                             if (response instanceof SuccessResponse success) {
-                                showInfo("Thành công", success.message());
                                 localAutoBids.remove(auctionId);
                                 syncAutoBidUI();
+                                showInfo("Thành công", success.message());
                             } else if (response instanceof ErrorResponse error) {
                                 showError("Tắt Auto-bid thất bại: " + error.message());
                             }
@@ -640,9 +641,29 @@ public class DashboardController {
                         client.sendRequestWithTimeout(new SetAutoBidRequest(auctionId, maxPrice), response -> {
                             Platform.runLater(() -> {
                                 if (response instanceof SuccessResponse success) {
-                                    showInfo("Thành công", success.message());
-                                    localAutoBids.put(auctionId, maxPrice);
-                                    syncAutoBidUI();
+                                    if ("SILENT_SUCCESS".equals(success.message())) {
+                                        return; // Do nothing, AutoBidOutbidResponse will handle the UI
+                                    }
+
+                                    // CHỐNG RACE CONDITION:
+                                    // Chỉ lưu vào localAutoBids và hiện nút Đỏ NẾU
+                                    // giá hiện tại + bước nhảy vẫn còn trong tầm Max Price
+                                    // (Tránh trường hợp vừa bấm Bật đã bị Outbid làm nút nhảy loạn xạ)
+                                    double currentPrice = (selectedAuction != null)
+                                            ? getCurrentPrice(selectedAuction) : 0;
+                                    double step = (selectedAuction != null) ? getMinStep(selectedAuction) : 0;
+
+                                    // Nếu giá hiện tại vẫn cho phép chúng ta dẫn đầu (hoặc đang dẫn đầu)
+                                    boolean isLeader = selectedAuction != null
+                                            && selectedAuction.getHighestBid() != null
+                                            && selectedAuction.getHighestBid().getBidderId()
+                                                .equals(MainApp.getCurrentUser().getId());
+
+                                    if (currentPrice + step <= maxPrice || isLeader) {
+                                        localAutoBids.put(auctionId, maxPrice);
+                                        syncAutoBidUI();
+                                    }
+                                    // Bỏ showInfo để tránh blocking luồng JavaFX gây lỗi Race Condition
                                 } else if (response instanceof ErrorResponse error) {
                                     showError("Bật Auto-bid thất bại: " + error.message());
                                 }
@@ -656,64 +677,96 @@ public class DashboardController {
         }
     }
 
-    public void handleAutoBidOutbidResponse(Long outbidAuctionId, double currentPrice) {
+    private boolean safeIdEquals(Object id1, Object id2) {
+        if (id1 == null || id2 == null) {
+            return false;
+        }
+        return String.valueOf(id1).equals(String.valueOf(id2));
+    }
+
+    public void handleAutoBidOutbidResponse(Long outbidAuctionId, double currentPrice, boolean isLeader) {
+        System.out.println("[Client] Received AutoBidOutbidResponse for Auction: " + outbidAuctionId);
         Platform.runLater(() -> {
             // Lấy thông tin giá max cũ trước khi xóa
-            Double oldMax = localAutoBids.get(outbidAuctionId);
+            Double oldMax = null;
+            for (Map.Entry<Long, Double> entry : localAutoBids.entrySet()) {
+                if (safeIdEquals(entry.getKey(), outbidAuctionId)) {
+                    oldMax = entry.getValue();
+                    break;
+                }
+            }
             String maxAmountStr = (oldMax != null) ? String.valueOf(oldMax) : "N/A";
 
-            // Lập tức xóa trạng thái Auto-bid ở bộ nhớ
-            localAutoBids.remove(outbidAuctionId);
+            // Lập tức xóa trạng thái Auto-bid ở bộ nhớ (dùng safeIdEquals để an toàn)
+            localAutoBids.keySet().removeIf(id -> safeIdEquals(id, outbidAuctionId));
 
             // Nếu đang xem đúng auction bị outbid thì reset UI ngay
-            if (selectedAuction != null && selectedAuction.getId().equals(outbidAuctionId)) {
+            if (selectedAuction != null && safeIdEquals(selectedAuction.getId(), outbidAuctionId)) {
                 syncAutoBidUI();
 
-                double nextBid = currentPrice + selectedAuction.getMinStep();
+                double dynamicIncrement = BidIncrementUtil.calculateIncrement(currentPrice);
+                double actualStep = Math.max(dynamicIncrement, selectedAuction.getMinStep());
+                double nextBid = currentPrice + actualStep;
 
+                System.out.println("[Client] Resetting UI and showing dialog for Auction: " + outbidAuctionId);
                 // HACK: Dùng PauseTransition để chắc chắn JavaFX đã vẽ lại xong nút màu Vàng
                 // trước khi bị hộp thoại blocking (showAndWait) chặn đứng luồng vẽ.
                 PauseTransition delay = new PauseTransition(Duration.millis(UI_REFRESH_DELAY_MS));
-                delay.setOnFinished(event -> showOutbidDialog(outbidAuctionId, nextBid, maxAmountStr));
+                delay.setOnFinished(event -> showOutbidDialog(outbidAuctionId, nextBid, maxAmountStr, isLeader));
                 delay.play();
+            } else {
+                System.out.println("[Client] Outbid auction is not currently selected. State cleared silently.");
             }
         });
     }
 
-    private void showOutbidDialog(Long auctionId, double nextBid, String maxAmountStr) {
+    private void showOutbidDialog(Long auctionId, double nextBid, String maxAmountStr, boolean isLeader) {
         TextInputDialog dialog = new TextInputDialog();
         dialog.setTitle("Thông báo Auto-bid");
-        dialog.setHeaderText("Cần nâng giá Auto-bid!");
-        dialog.setContentText("Để tiếp tục dẫn đầu, mức giá tiếp theo cần đặt là " + nextBid + " VND,\n"
-                + "nhưng mức này vượt quá giới hạn tối đa bạn cài đặt (" + maxAmountStr + " VND).\n\n"
-                + "Nếu muốn tiếp tục, vui lòng nhập giá tối đa mới:");
+        if (isLeader) {
+            dialog.setHeaderText("Auto-bid đã đạt giới hạn tối đa!");
+            dialog.setContentText("Bạn đang dẫn đầu phiên đấu giá, nhưng mức giá tiếp theo cần đặt ("
+                    + nextBid + " VND)\n"
+                    + "đã vượt quá giới hạn tối đa bạn cài đặt (" + maxAmountStr
+                    + " VND) nên Auto-bid đã tự động tắt.\n\n"
+                    + "Nếu muốn tiếp tục gia tăng giới hạn an toàn, vui lòng nhập giá tối đa mới:");
+        } else {
+            dialog.setHeaderText("Kết thúc Auto-bid!");
+            dialog.setContentText("Để tiếp tục dẫn đầu, mức giá tiếp theo cần đặt là " + nextBid + " VND,\n"
+                    + "nhưng mức này đã vượt quá giới hạn tối đa bạn cài đặt (" + maxAmountStr + " VND).\n\n"
+                    + "Nếu muốn tiếp tục, vui lòng nhập giá tối đa mới:");
+        }
 
         dialog.showAndWait().ifPresent(newMaxStr -> {
             if (newMaxStr == null || newMaxStr.trim().isEmpty()) {
-                showError("Vui lòng không để trống!");
+                showError("Vui lòng nhập giá!"); // Câu thông báo theo yêu cầu
                 // Hiển thị lại hộp thoại nếu nhập rỗng
-                Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
+                Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr, isLeader));
                 return;
             }
             try {
                 double newMax = Double.parseDouble(newMaxStr.trim());
+                if (newMax <= 0) {
+                    showError("Vui lòng nhập giá tối đa hợp lệ!");
+                    Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr, isLeader));
+                    return;
+                }
+
                 client.sendRequestWithTimeout(new SetAutoBidRequest(auctionId, newMax), res -> {
                     Platform.runLater(() -> {
                         if (res instanceof SuccessResponse success) {
-                            showInfo("Thành công", success.message());
                             localAutoBids.put(auctionId, newMax);
                             syncAutoBidUI();
+                            showInfo("Thành công", success.message());
                         } else if (res instanceof ErrorResponse error) {
                             showError("Bật Auto-bid thất bại: " + error.message());
-                            // Hiển thị lại hộp thoại nếu lỗi từ server (VD: giá nhập vào vẫn nhỏ hơn giá hiện tại)
-                            Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
+                            Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr, isLeader));
                         }
                     });
                 }, TIMEOUT_SECONDS);
             } catch (NumberFormatException e) {
                 showError("Vui lòng nhập một số hợp lệ cho giá tối đa.");
-                // Hiển thị lại hộp thoại nếu nhập sai định dạng
-                Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
+                Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr, isLeader));
             }
         });
     }

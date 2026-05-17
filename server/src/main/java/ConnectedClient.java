@@ -421,14 +421,28 @@ public class ConnectedClient implements AuctionObserver {
 
         AutoBidManager.getInstance().addAutoBids(autoBid);
 
+        // Trigger auto-bid immediately upon setup to ensure the user gets the leading position if possible
+        auctionService.triggerAutoBids(request.getAuctionId());
+
+        // Check if it's still active
+        boolean stillActive = false;
+        for (AutoBid activeBid : AutoBidManager.getInstance().getAutoBidsForAuction(request.getAuctionId())) {
+            if (activeBid.getUserId().equals(currentUser.getId())) {
+                stillActive = true;
+                break;
+            }
+        }
+
         try {
-            sendResponse(new SuccessResponse("Auto-bid đã được thiết lập: Max $" + request.getMaxAmount()));
+            if (stillActive) {
+                sendResponse(new SuccessResponse("Auto-bid đã được thiết lập: Max $" + request.getMaxAmount()));
+            } else {
+                // It was exhausted immediately. The client already got an AutoBidOutbidResponse.
+                sendResponse(new SuccessResponse("SILENT_SUCCESS"));
+            }
         } catch (IOException e) {
             System.out.println("Failed to send SetAutoBid response");
         }
-
-        // Trigger auto-bid immediately upon setup to ensure the user gets the leading position if possible
-        auctionService.triggerAutoBids(request.getAuctionId());
     }
 
     @Override
@@ -450,10 +464,11 @@ public class ConnectedClient implements AuctionObserver {
     }
 
     @Override
-    public void onAutoBidOutbid(Long auctionId, Long userId, double currentPrice) {
-        if (isAuthenticated() && currentUser.getId().equals(userId) && isWatching(auctionId)) {
+    public void onAutoBidOutbid(Long auctionId, Long userId, double currentPrice, boolean isLeader) {
+        if (isAuthenticated() && currentUser.getId().equals(userId)) {
+            System.out.println("[Server Notification] Sending AutoBidOutbid to User " + userId + " for Auction " + auctionId);
             try {
-                sendResponse(new AutoBidOutbidResponse(auctionId, currentPrice));
+                sendResponse(new AutoBidOutbidResponse(auctionId, currentPrice, isLeader));
             } catch (IOException e) {
                 System.out.println("Lỗi khi gửi thông báo Outbid cho Client " + clientId);
             }
