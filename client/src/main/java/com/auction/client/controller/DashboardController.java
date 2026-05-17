@@ -2,6 +2,7 @@ package com.auction.client.controller;
 
 import com.auction.client.Client;
 import com.auction.client.MainApp;
+import com.auction.client.MoneyFormatter;
 import com.auction.model.Auction;
 import com.auction.model.Bid;
 import com.auction.model.Item;
@@ -87,6 +88,7 @@ public class DashboardController {
     private boolean restoringAuctionSelection;
     private SellerAuctionManagementController sellerAuctionManagementController;
     private final Map<Long, String> auctionDisplayIds = new HashMap<>();
+    private Map<Long, String> selectedBidderNamesById = Map.of();
 
     @FXML
     public void initialize() {
@@ -272,7 +274,7 @@ public class DashboardController {
             rows.add(new AuctionRow(
                     getAuctionDisplayId(auction),
                     itemName,
-                    String.format("%.0f", summary.currentAmount()),
+                    MoneyFormatter.format(summary.currentAmount()),
                     formatLeader(summary),
                     formatMinStep(auction),
                     timeText,
@@ -350,11 +352,12 @@ public class DashboardController {
             detailDescription.setText("Client chưa có chi tiết Item này trong phiên hiện tại");
         }
 
-        startPriceLabel.setText(String.format("%.0f VND", selectedAuction.getStartingPrice()));
-        currentPriceDetailLabel.setText(String.format("%.0f VND", getCurrentPrice(selectedAuction)));
+        startPriceLabel.setText(MoneyFormatter.formatVnd(selectedAuction.getStartingPrice()));
+        currentPriceDetailLabel.setText(MoneyFormatter.formatVnd(getCurrentPrice(selectedAuction)));
         if (minStepDetailLabel != null) {
             minStepDetailLabel.setText(formatMinStep(selectedAuction));
         }
+        updateBidderNames(selectedAuction);
         updateBidHistory(selectedAuction);
     }
 
@@ -364,6 +367,7 @@ public class DashboardController {
         watchedAuctionId = null;
         detailProductName.setText("");
         detailDescription.setText("");
+        selectedBidderNamesById = Map.of();
         startPriceLabel.setText("");
         currentPriceDetailLabel.setText("");
         if (minStepDetailLabel != null) {
@@ -375,6 +379,16 @@ public class DashboardController {
     }
 
 
+    private void updateBidderNames(Auction auction) {
+        selectedBidderNamesById = allAuctionSummaries.stream()
+                .filter(summary -> summary.auction() != null
+                        && summary.auction().getId() != null
+                        && summary.auction().getId().equals(auction.getId()))
+                .findFirst()
+                .map(summary -> summary.bidderNamesById() == null ? Map.<Long, String>of() : summary.bidderNamesById())
+                .orElse(Map.of());
+    }
+
     private void updateBidHistory(Auction auction) {
         if (bidHistoryListView == null) {
             return;
@@ -385,9 +399,19 @@ public class DashboardController {
             return;
         }
 
-        for (Bid bid : auction.getBids()) {
-            bidHistoryListView.getItems().add("User " + bid.getBidderId() + " - " + bid.getAmount() + " VND");
+        auction.getBids().stream()
+                .sorted(Comparator.comparing(Bid::getTime, Comparator.nullsLast(Comparator.naturalOrder())).reversed())
+                .forEach(bid -> bidHistoryListView.getItems().add(
+                        formatBidderName(bid.getBidderId()) + " - " + MoneyFormatter.formatVnd(bid.getAmount())
+                ));
+    }
+
+    private String formatBidderName(Long bidderId) {
+        if (bidderId == null) {
+            return "User";
         }
+        String bidderName = selectedBidderNamesById.get(bidderId);
+        return bidderName != null && !bidderName.isBlank() ? bidderName : "User " + bidderId;
     }
 
     private double getCurrentPrice(Auction auction) {
@@ -404,7 +428,7 @@ public class DashboardController {
 
     private String formatMinStep(Auction auction) {
         double minStep = getMinStep(auction);
-        return minStep > 0 ? String.format("%.0f VND", minStep) : "N/A";
+        return minStep > 0 ? MoneyFormatter.formatVnd(minStep) : "N/A";
     }
 
     private String getAuctionDisplayId(Auction auction) {
@@ -621,7 +645,7 @@ public class DashboardController {
                     ? selectedAuction.getStartingPrice()
                     : getCurrentPrice(selectedAuction) + getMinStep(selectedAuction);
             if (amount < minimumBid) {
-                showError(String.format("Gia dat toi thieu la %.0f VND!", minimumBid));
+                showError("Gia dat toi thieu la " + MoneyFormatter.formatVnd(minimumBid) + "!");
                 return;
             }
 

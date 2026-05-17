@@ -2,6 +2,7 @@ package com.auction.client.controller;
 
 import com.auction.client.Client;
 import com.auction.client.MainApp;
+import com.auction.client.MoneyFormatter;
 import com.auction.model.Art;
 import com.auction.model.Electronics;
 import com.auction.model.Item;
@@ -85,7 +86,7 @@ public class SellerItemManagementController {
         Item item = row.item();
         typeComboBox.setValue(item.getItemType());
         nameField.setText(item.getName());
-        priceField.setText(String.format("%.0f", item.getStartingPrice()));
+        priceField.setText(MoneyFormatter.format(item.getStartingPrice()));
         descriptionArea.setText(item.getDescription());
 
         setFormDisabled(row.locked());
@@ -234,7 +235,7 @@ public class SellerItemManagementController {
         }
 
         public SimpleStringProperty priceProperty() {
-            return new SimpleStringProperty(String.format("%.0f", item.getStartingPrice()));
+            return new SimpleStringProperty(MoneyFormatter.format(item.getStartingPrice()));
         }
 
         public SimpleStringProperty lockProperty() {

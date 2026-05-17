@@ -2,6 +2,7 @@ package com.auction.client.controller;
 
 import com.auction.client.Client;
 import com.auction.client.MainApp;
+import com.auction.client.MoneyFormatter;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
 import com.auction.model.Item;
@@ -137,7 +138,7 @@ public class SellerAuctionManagementController {
         auction.refreshStatus();
         startField.setText(formatTime(auction.getStartTime()));
         endField.setText(formatTime(auction.getEndTime()));
-        minStepField.setText(String.format("%.0f", auction.getMinStep()));
+        minStepField.setText(MoneyFormatter.format(auction.getMinStep()));
 
         setFormDisabled(auction.getStatus() != AuctionStatus.OPEN);
         messageLabel.setText(auction.getStatus() == AuctionStatus.OPEN
@@ -300,7 +301,7 @@ public class SellerAuctionManagementController {
         }
 
         public SimpleStringProperty minStepProperty() {
-            return new SimpleStringProperty(String.format("%.0f", auction.getMinStep()));
+            return new SimpleStringProperty(MoneyFormatter.format(auction.getMinStep()));
         }
     }
 }

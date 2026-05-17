@@ -345,7 +345,18 @@ public class ConnectedClient implements AuctionObserver {
                     Long highestBidderId = highestBid == null ? null : highestBid.getBidderId();
                     String highestBidderName = highestBidderId == null ? null : usernamesById.get(highestBidderId);
                     double currentAmount = highestBid == null ? auction.getStartingPrice() : highestBid.getAmount();
-                    return new AuctionSummary(auction, highestBidderId, highestBidderName, currentAmount);
+                    Map<Long, String> bidderNamesById = auction.getBids().stream()
+                            .map(bid -> bid.getBidderId())
+                            .filter(id -> id != null && usernamesById.containsKey(id))
+                            .distinct()
+                            .collect(Collectors.toMap(id -> id, usernamesById::get, (left, right) -> left));
+                    return new AuctionSummary(
+                            auction,
+                            highestBidderId,
+                            highestBidderName,
+                            currentAmount,
+                            bidderNamesById
+                    );
                 })
                 .toList();
         try {

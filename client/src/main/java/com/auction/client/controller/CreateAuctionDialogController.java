@@ -2,6 +2,7 @@ package com.auction.client.controller;
 
 import com.auction.client.Client;
 import com.auction.client.MainApp;
+import com.auction.client.MoneyFormatter;
 import com.auction.model.Item;
 import com.auction.network.dto.CreateAuctionRequest;
 import com.auction.network.dto.CreateAuctionResponse;
@@ -120,7 +121,7 @@ public class CreateAuctionDialogController {
         Long itemId = parseSelectedItemId();
         Item item = MainApp.getCachedItem(itemId);
         if (item != null) {
-            startPriceLabel.setText(String.format("%.0f VND", item.getStartingPrice()));
+            startPriceLabel.setText(MoneyFormatter.formatVnd(item.getStartingPrice()));
         } else if (itemId != null) {
             startPriceLabel.setText("Item #" + itemId + " (chưa có chi tiết trong Client)");
         } else {
