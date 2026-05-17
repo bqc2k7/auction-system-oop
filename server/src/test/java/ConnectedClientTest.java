@@ -1,0 +1,294 @@
+import com.auction.model.Auction;
+import com.auction.model.Bidder;
+import com.auction.model.Electronics;
+import com.auction.model.Item;
+import com.auction.model.User;
+import com.auction.network.dto.BidUpdateResponse;
+import com.auction.network.dto.ErrorResponse;
+import com.auction.network.dto.GetItemsRequest;
+import com.auction.network.dto.GetItemsResponse;
+import com.auction.network.dto.LoginRequest;
+import com.auction.network.dto.LoginResponse;
+import com.auction.network.dto.SuccessResponse;
+import com.auction.network.dto.WatchAuctionRequest;
+import com.auction.server.service.AuctionObserver;
+import com.auction.server.service.AuctionService;
+import com.auction.server.service.ItemService;
+import com.auction.server.service.UserService;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ConnectedClientTest {
+
+  private final List<AutoCloseable> closeables = new ArrayList<>();
+
+  @AfterEach
+  void tearDown() throws Exception {
+    for (AutoCloseable closeable : closeables) {
+      closeable.close();
+    }
+    closeables.clear();
+  }
+
+  @Test
+  void testLoginThenGetItemsReturnsExpectedResponses() throws Exception {
+    FakeAuctionService auctionService = new FakeAuctionService();
+    FakeUserService userService = new FakeUserService();
+    FakeItemService itemService = new FakeItemService();
+    itemService.items = List.of(new Electronics(10L, "Laptop", "Gaming", 1000, 1L));
+
+    Harness harness = newHarness(auctionService, userService, itemService);
+
+    harness.clientOut.writeObject(new LoginRequest("bidder", "secret"));
+    harness.clientOut.flush();
+    Object loginResponse = harness.clientIn.readObject();
+
+    assertInstanceOf(LoginResponse.class, loginResponse);
+    LoginResponse typedLogin = (LoginResponse) loginResponse;
+    assertEquals("bidder", typedLogin.user().getUsername());
+
+    harness.clientOut.writeObject(new GetItemsRequest());
+    harness.clientOut.flush();
+    Object itemsResponse = harness.clientIn.readObject();
+
+    assertInstanceOf(GetItemsResponse.class, itemsResponse);
+    GetItemsResponse typedItems = (GetItemsResponse) itemsResponse;
+    assertEquals(1, typedItems.items().size());
+  }
+
+  @Test
+  void testGetItemsWithoutAuthenticationReturnsErrorResponse() throws Exception {
+    Harness harness = newHarness(new FakeAuctionService(), new FakeUserService(), new FakeItemService());
+
+    harness.clientOut.writeObject(new GetItemsRequest());
+    harness.clientOut.flush();
+
+    Object response = harness.clientIn.readObject();
+    assertInstanceOf(ErrorResponse.class, response);
+    ErrorResponse error = (ErrorResponse) response;
+    assertTrue(error.message().contains("Authentication required"));
+  }
+
+  @Test
+  void testWatchAuctionThenOnBidPlacedSendsBidUpdate() throws Exception {
+    FakeAuctionService auctionService = new FakeAuctionService();
+    Harness harness = newHarness(auctionService, new FakeUserService(), new FakeItemService());
+
+    harness.clientOut.writeObject(new WatchAuctionRequest(77L));
+    harness.clientOut.flush();
+    Object watchResponse = harness.clientIn.readObject();
+
+    assertInstanceOf(SuccessResponse.class, watchResponse);
+
+    harness.connectedClient.onBidPlaced(77L, 5L, 1500.0);
+    Object updateResponse = harness.clientIn.readObject();
+
+    assertInstanceOf(BidUpdateResponse.class, updateResponse);
+    BidUpdateResponse bidUpdate = (BidUpdateResponse) updateResponse;
+    assertEquals(77L, bidUpdate.getAuctionId());
+    assertEquals(5L, bidUpdate.getBidderId());
+    assertEquals(1500.0, bidUpdate.getNewPrice(), 0.001);
+
+    assertNotNull(auctionService.observer);
+  }
+
+  private Harness newHarness(FakeAuctionService auctionService,
+                             FakeUserService userService,
+                             FakeItemService itemService) throws Exception {
+    ServerSocket serverSocket = new ServerSocket(0);
+    closeables.add(serverSocket);
+
+    Socket clientSocket = new Socket("127.0.0.1", serverSocket.getLocalPort());
+    closeables.add(clientSocket);
+
+    Socket serverSideSocket = serverSocket.accept();
+    closeables.add(serverSideSocket);
+
+    ObjectOutputStream clientOut = new ObjectOutputStream(clientSocket.getOutputStream());
+    clientOut.flush();
+
+    ConnectedClient connectedClient = new ConnectedClient(
+        serverSideSocket,
+        1,
+        auctionService,
+        userService,
+        itemService
+    );
+    ObjectInputStream clientIn = new ObjectInputStream(clientSocket.getInputStream());
+
+    Thread thread = new Thread(connectedClient::readMessages);
+    thread.start();
+
+    closeables.add(() -> {
+      connectedClient.close();
+      thread.join(3000);
+    });
+
+    return new Harness(connectedClient, clientOut, clientIn);
+  }
+
+  private record Harness(ConnectedClient connectedClient,
+                         ObjectOutputStream clientOut,
+                         ObjectInputStream clientIn) {
+  }
+
+  private static class FakeAuctionService implements AuctionService {
+    private AuctionObserver observer;
+
+    @Override
+    public Auction createAuction(Long itemId, LocalDateTime startTime, LocalDateTime endTime,
+                                 double minStep, Long creatorUserId, String creatorRole) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public void placeBid(Long auctionId, Long userId, double bidPrice) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public void closeAuction(Long auctionId) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public Collection<Auction> getAllAuctions() {
+      return List.of();
+    }
+
+    @Override
+    public void addObserver(AuctionObserver observer) {
+      this.observer = observer;
+    }
+
+    @Override
+    public void removeObserver(AuctionObserver observer) {
+      if (this.observer == observer) {
+        this.observer = null;
+      }
+    }
+
+    @Override
+    public void notifyAuctionUpdated(Long auctionId, String eventType) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public Auction getAuctionById(Long id) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public void updateAuction(Long id, LocalDateTime start, LocalDateTime end) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public void updateAuction(Long id, LocalDateTime start, LocalDateTime end,
+                              double minStep, Long userId, String role) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public void deleteAuction(Long id, Long userId, String role) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public void payAuction(Long auctionId, Long bidderId) {
+      throw new UnsupportedOperationException();
+    }
+  }
+
+  private static class FakeUserService implements UserService {
+    private User user = new Bidder(1L, "bidder", "secret", "b@x.com", "HN");
+
+    @Override
+    public void register(User user) {
+      this.user = user;
+    }
+
+    @Override
+    public User login(String username, String password) {
+      return user;
+    }
+
+    @Override
+    public void releaseSession(Long userId) {
+    }
+
+    @Override
+    public void deleteUser(Long id) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public void updateUser(Long id, String name, String password, String email, String address) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public Collection<User> getAllUsers() {
+      return List.of(user);
+    }
+  }
+
+  private static class FakeItemService implements ItemService {
+    private List<Item> items = List.of();
+
+    @Override
+    public Item addItem(String type, String name, String description, double startingPrice, Long ownerId) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public Optional<Item> getItemById(Long id) {
+      return Optional.empty();
+    }
+
+    @Override
+    public List<Item> getAllItems() {
+      return items;
+    }
+
+    @Override
+    public List<Item> getItemsByOwnerId(Long ownerId) {
+      return List.of();
+    }
+
+    @Override
+    public void deleteItem(Long id) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public void updateItem(Long id, Item updatedItem) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public void updateItemForOwner(Long id, Item updatedItem, Long ownerId) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public void deleteItemForOwner(Long id, Long ownerId) {
+      throw new UnsupportedOperationException();
+    }
+  }
+}

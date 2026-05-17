@@ -335,6 +335,15 @@ public class AuctionServiceTest {
   }
 
   @Test
+  void testCreateAuctionEqualStartAndEndTimeThrowsException() {
+    LocalDateTime startTime = LocalDateTime.now().plusHours(2);
+
+    assertThrows(ValidationException.class, () ->
+            auctionService.createAuction(NEW_ITEM_ID, startTime, startTime, 50.0, 10L, "SELLER")
+    );
+  }
+
+  @Test
   void testCreateAuctionWithMissingItemThrowsException() {
     LocalDateTime startTime = LocalDateTime.now().plusHours(2);
     LocalDateTime endTime = LocalDateTime.now().plusHours(3);

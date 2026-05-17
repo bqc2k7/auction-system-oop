@@ -107,6 +107,8 @@
                         <configuration>
                             <includes>
                                 <include>com.auction.*</include>
+                                <include>ConnectedClient</include>
+                                <include>AuctionServer</include>
                             </includes>
                         </configuration>
                     </execution>

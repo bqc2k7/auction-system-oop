@@ -136,7 +136,7 @@ public final class AuctionValidator {
             );
         }
 
-        if (start.isAfter(end)) {
+        if (!start.isBefore(end)) {
             throw new ValidationException(
                 "Start time must be before end time"
             );
