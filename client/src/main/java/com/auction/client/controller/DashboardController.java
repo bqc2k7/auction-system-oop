@@ -84,6 +84,7 @@ public class DashboardController {
     private Auction selectedAuction;
     private Long selectedAuctionId;
     private Long watchedAuctionId;
+    private boolean restoringAuctionSelection;
     private SellerAuctionManagementController sellerAuctionManagementController;
     private final Map<Long, String> auctionDisplayIds = new HashMap<>();
 
@@ -110,7 +111,7 @@ public class DashboardController {
                 if (newVal != null) {
                     updateDetailPanel(newVal);
                     watchAuction(newVal.getAuction());
-                } else {
+                } else if (!restoringAuctionSelection) {
                     clearDetailContext();
                 }
             });
@@ -279,14 +280,23 @@ public class DashboardController {
             ));
         }
 
-        auctionTable.setItems(rows);
-        restoreSelectedAuction(rows);
+        // Guard cả setItems lẫn restore: setItems() trigger selection listener với newVal=null,
+        // nếu không có flag thì clearDetailContext() sẽ reset selectedAuctionId trước khi restore.
+        restoringAuctionSelection = true;
+        try {
+            auctionTable.setItems(rows);
+            restoreSelectedAuction(rows);
+        } finally {
+            restoringAuctionSelection = false;
+        }
     }
 
     private void restoreSelectedAuction(List<AuctionRow> rows) {
         if (auctionTable == null) {
             return;
         }
+        // Ghi chú: restoringAuctionSelection đã được set bởi updateTableView (caller),
+        // không cần quản lý flag ở đây nữa.
         if (selectedAuctionId == null) {
             auctionTable.getSelectionModel().clearSelection();
             clearDetailContext();
@@ -298,6 +308,9 @@ public class DashboardController {
             if (auction != null && selectedAuctionId.equals(auction.getId())) {
                 auctionTable.getSelectionModel().select(row);
                 updateDetailPanel(row);
+                // Đảm bảo watch vẫn còn hiệu lực sau khi rebuild table
+                // (watchAuction tự bỏ qua nếu đã watch auction này rồi)
+                watchAuction(auction);
                 return;
             }
         }
@@ -305,6 +318,7 @@ public class DashboardController {
         auctionTable.getSelectionModel().clearSelection();
         clearDetailContext();
     }
+
 
     private void syncSellerAuctionDialog(List<AuctionSummary> auctionSummaries) {
         if (sellerAuctionManagementController == null) {
@@ -327,8 +341,6 @@ public class DashboardController {
             clearDetailContext();
             return;
         }
-        watchedAuctionId = selectedAuctionId;
-
         Item item = MainApp.getCachedItem(selectedAuction.getItemId());
         if (item != null) {
             detailProductName.setText(item.getName());
@@ -431,9 +443,19 @@ public class DashboardController {
 
     private void handleServerPush(Object response) {
         if (response instanceof BidUpdateResponse) {
+            // Chỉ cần reload danh sách auction — items không thay đổi khi có bid mới.
+            // Gọi trực tiếp loadAuctionList() thay vì loadItemList() để tránh tạo chain
+            // 2 request (GetItems → GetAuctions) gây rối thứ tự pendingRequests queue.
             Platform.runLater(this::loadAuctionList);
-        } else if (response instanceof AuctionUpdateResponse) {
-            Platform.runLater(this::loadItemList);
+        } else if (response instanceof AuctionUpdateResponse auctionUpdate) {
+            String eventType = auctionUpdate.eventType();
+            if ("CREATED".equals(eventType) || "DELETED".equals(eventType)) {
+                // Auction mới tạo hoặc xoá → cần reload cả items lẫn auctions
+                Platform.runLater(this::loadItemList);
+            } else {
+                // STATUS_CHANGED, UPDATED → chỉ cần reload auctions
+                Platform.runLater(this::loadAuctionList);
+            }
         }
     }
 
@@ -612,9 +634,12 @@ public class DashboardController {
     }
 
     private void handlePlaceBidResponse(Object response) {
-        if (response instanceof SuccessResponse success) {
+        if (response instanceof SuccessResponse) {
             bidAmountField.clear();
-            loadAuctionList();
+            // KHÔNG gọi loadAuctionList() ở đây.
+            // Server sẽ push BidUpdateResponse đến tất cả client đang watch auction này
+            // (kể cả bidder vừa đặt giá), và handleServerPush() sẽ tự trigger refresh.
+            // Gọi thêm ở đây sẽ tạo double-refresh race condition làm rối pendingRequests queue.
         } else if (response instanceof ErrorResponse error) {
             showError("Đặt giá thất bại: " + error.message());
         } else {
