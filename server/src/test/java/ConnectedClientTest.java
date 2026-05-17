@@ -143,6 +143,42 @@ class ConnectedClientTest {
     assertEquals(2000.0, bidUpdate.getNewPrice(), 0.001);
   }
 
+  @Test
+  void testOnBidPlacedSendsGlobalUpdatesAfterWatchSwitch() throws Exception {
+    FakeAuctionService auctionService = new FakeAuctionService();
+    Harness harness = newHarness(auctionService, new FakeUserService(), new FakeItemService());
+
+    harness.clientOut.writeObject(new WatchAuctionRequest(77L));
+    harness.clientOut.flush();
+    Object firstWatchResponse = harness.clientIn.readObject();
+
+    assertInstanceOf(SuccessResponse.class, firstWatchResponse);
+
+    harness.clientOut.writeObject(new WatchAuctionRequest(88L));
+    harness.clientOut.flush();
+    Object secondWatchResponse = harness.clientIn.readObject();
+
+    assertInstanceOf(SuccessResponse.class, secondWatchResponse);
+
+    harness.connectedClient.onBidPlaced(77L, 5L, 1500.0);
+    Object firstUpdateResponse = harness.clientIn.readObject();
+
+    assertInstanceOf(BidUpdateResponse.class, firstUpdateResponse);
+    BidUpdateResponse firstBidUpdate = (BidUpdateResponse) firstUpdateResponse;
+    assertEquals(77L, firstBidUpdate.getAuctionId());
+    assertEquals(5L, firstBidUpdate.getBidderId());
+    assertEquals(1500.0, firstBidUpdate.getNewPrice(), 0.001);
+
+    harness.connectedClient.onBidPlaced(88L, 6L, 1600.0);
+    Object secondUpdateResponse = harness.clientIn.readObject();
+
+    assertInstanceOf(BidUpdateResponse.class, secondUpdateResponse);
+    BidUpdateResponse secondBidUpdate = (BidUpdateResponse) secondUpdateResponse;
+    assertEquals(88L, secondBidUpdate.getAuctionId());
+    assertEquals(6L, secondBidUpdate.getBidderId());
+    assertEquals(1600.0, secondBidUpdate.getNewPrice(), 0.001);
+  }
+
   private Harness newHarness(FakeAuctionService auctionService,
                              FakeUserService userService,
                              FakeItemService itemService) throws Exception {

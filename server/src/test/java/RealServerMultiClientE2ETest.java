@@ -92,14 +92,47 @@ class RealServerMultiClientE2ETest {
     assertEquals(103L, persistedAuction.getHighestBid().getBidderId());
   }
 
+  @Test
+  void shouldBroadcastBidUpdatesToConnectedClientsRegardlessOfWatchState() throws Exception {
+    TestClient watchingTargetAuction = connectAndWatch("bidder101", "secret101");
+    TestClient watchingDifferentAuction = connectAndWatchAuction("bidder102", "secret102", 999L);
+    TestClient noWatchClient = connectWithoutWatch("bidder103", "secret103");
+
+    watchingTargetAuction.placeBid(1100.0);
+
+    BidUpdateResponse updateForTargetWatcher = watchingTargetAuction.takeUpdate();
+    assertEquals(AUCTION_ID, updateForTargetWatcher.getAuctionId());
+    assertEquals(1100.0, updateForTargetWatcher.getNewPrice(), 0.001);
+
+    BidUpdateResponse updateForDifferentWatcher = watchingDifferentAuction.takeUpdate();
+    assertEquals(AUCTION_ID, updateForDifferentWatcher.getAuctionId());
+    assertEquals(1100.0, updateForDifferentWatcher.getNewPrice(), 0.001);
+
+    BidUpdateResponse updateForNoWatchClient = noWatchClient.takeUpdate();
+    assertEquals(AUCTION_ID, updateForNoWatchClient.getAuctionId());
+    assertEquals(1100.0, updateForNoWatchClient.getNewPrice(), 0.001);
+  }
+
   private TestClient connectAndWatch(String username, String password) throws Exception {
+    return connectAndWatchAuction(username, password, AUCTION_ID);
+  }
+
+  private TestClient connectAndWatchAuction(String username, String password, Long auctionIdToWatch) throws Exception {
+    TestClient client = connectAndLogin(username, password);
+    Object watchResponse = client.request(new WatchAuctionRequest(auctionIdToWatch));
+    assertInstanceOf(SuccessResponse.class, watchResponse);
+    return client;
+  }
+
+  private TestClient connectWithoutWatch(String username, String password) throws Exception {
+    return connectAndLogin(username, password);
+  }
+
+  private TestClient connectAndLogin(String username, String password) throws Exception {
     TestClient client = new TestClient(server.getLocalPort());
     clients.add(client);
     Object loginResponse = client.request(new LoginRequest(username, password));
     assertInstanceOf(LoginResponse.class, loginResponse);
-
-    Object watchResponse = client.request(new WatchAuctionRequest(AUCTION_ID));
-    assertInstanceOf(SuccessResponse.class, watchResponse);
     return client;
   }
 
