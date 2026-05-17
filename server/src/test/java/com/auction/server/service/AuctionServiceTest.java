@@ -27,6 +27,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -437,5 +438,191 @@ public class AuctionServiceTest {
         auctionService.updateAuction(auction.getId(), LocalDateTime.now().plusHours(4),
             LocalDateTime.now().plusHours(5), 75.0, 999L, "ADMIN"));
     assertDoesNotThrow(() -> auctionService.deleteAuction(auction.getId(), 999L, "ADMIN"));
+  }
+
+  @Test
+  void testConcurrentCreateAuctionDifferentItemsProduceUniqueIds() throws InterruptedException {
+    LocalDateTime start = LocalDateTime.now().plusDays(1);
+    LocalDateTime end = start.plusHours(2);
+
+    CountDownLatch readyLatch = new CountDownLatch(2);
+    CountDownLatch startLatch = new CountDownLatch(1);
+    CountDownLatch doneLatch = new CountDownLatch(2);
+    ExecutorService executor = Executors.newFixedThreadPool(2);
+
+    Auction[] createdAuctions = new Auction[2];
+    Throwable[] failures = new Throwable[2];
+
+    executor.submit(() -> {
+      try {
+        readyLatch.countDown();
+        startLatch.await();
+        createdAuctions[0] = auctionService.createAuction(NEW_ITEM_ID, start, end, 50.0, 10L, "SELLER");
+      } catch (Throwable t) {
+        failures[0] = t;
+      } finally {
+        doneLatch.countDown();
+      }
+    });
+
+    executor.submit(() -> {
+      try {
+        readyLatch.countDown();
+        startLatch.await();
+        createdAuctions[1] = auctionService.createAuction(SECOND_NEW_ITEM_ID, start, end, 50.0, 10L, "SELLER");
+      } catch (Throwable t) {
+        failures[1] = t;
+      } finally {
+        doneLatch.countDown();
+      }
+    });
+
+    assertTrue(readyLatch.await(5, TimeUnit.SECONDS), "Hai thread phải sẵn sàng trong 5 giây");
+    startLatch.countDown();
+    assertTrue(doneLatch.await(5, TimeUnit.SECONDS), "Hai thread phải hoàn thành trong 5 giây");
+    executor.shutdown();
+
+    assertEquals(null, failures[0], "Thread tạo auction item đầu tiên không được fail");
+    assertEquals(null, failures[1], "Thread tạo auction item thứ hai không được fail");
+    assertNotNull(createdAuctions[0], "Auction thứ nhất phải được tạo thành công");
+    assertNotNull(createdAuctions[1], "Auction thứ hai phải được tạo thành công");
+    assertTrue(!createdAuctions[0].getId().equals(createdAuctions[1].getId()),
+        "Hai auction tạo đồng thời cho item khác nhau phải có ID khác nhau");
+
+    Collection<Auction> allAuctions = AuctionManager.getInstance().getAllAuctions();
+    long newAuctionCount = allAuctions.stream()
+        .filter(auction -> NEW_ITEM_ID == auction.getItemId() || SECOND_NEW_ITEM_ID == auction.getItemId())
+        .count();
+    assertEquals(2L, newAuctionCount,
+        "Manager phải có đúng 2 auction mới cho hai item khác nhau");
+
+    long persistedNewAuctionCount = fakeRepo.load().values().stream()
+        .filter(auction -> NEW_ITEM_ID == auction.getItemId() || SECOND_NEW_ITEM_ID == auction.getItemId())
+        .count();
+    assertEquals(2L, persistedNewAuctionCount,
+        "Repository phải persist đúng 2 auction mới cho hai item khác nhau");
+  }
+
+  @Test
+  void testConcurrentCreateAuctionSameItemAllowsExactlyOneSuccess() throws InterruptedException {
+    LocalDateTime start = LocalDateTime.now().plusDays(1);
+    LocalDateTime end = start.plusHours(2);
+
+    CountDownLatch readyLatch = new CountDownLatch(2);
+    CountDownLatch startLatch = new CountDownLatch(1);
+    CountDownLatch doneLatch = new CountDownLatch(2);
+    ExecutorService executor = Executors.newFixedThreadPool(2);
+
+    Auction[] createdAuctions = new Auction[2];
+    Throwable[] failures = new Throwable[2];
+
+    executor.submit(() -> {
+      try {
+        readyLatch.countDown();
+        startLatch.await();
+        createdAuctions[0] = auctionService.createAuction(NEW_ITEM_ID, start, end, 50.0, 10L, "SELLER");
+      } catch (Throwable t) {
+        failures[0] = t;
+      } finally {
+        doneLatch.countDown();
+      }
+    });
+
+    executor.submit(() -> {
+      try {
+        readyLatch.countDown();
+        startLatch.await();
+        createdAuctions[1] = auctionService.createAuction(NEW_ITEM_ID, start, end, 50.0, 10L, "SELLER");
+      } catch (Throwable t) {
+        failures[1] = t;
+      } finally {
+        doneLatch.countDown();
+      }
+    });
+
+    assertTrue(readyLatch.await(5, TimeUnit.SECONDS), "Hai thread phải sẵn sàng trong 5 giây");
+    startLatch.countDown();
+    assertTrue(doneLatch.await(5, TimeUnit.SECONDS), "Hai thread phải hoàn thành trong 5 giây");
+    executor.shutdown();
+
+    int successCount = 0;
+    int failureCount = 0;
+    for (int i = 0; i < 2; i++) {
+      if (createdAuctions[i] != null) {
+        successCount++;
+      }
+      if (failures[i] != null) {
+        failureCount++;
+      }
+    }
+
+    assertEquals(1, successCount,
+        "Hai create cùng item phải chỉ có đúng một thread thành công");
+    assertEquals(1, failureCount,
+        "Hai create cùng item phải chỉ có đúng một thread thất bại");
+
+    Collection<Auction> allAuctions = AuctionManager.getInstance().getAllAuctions();
+    long createdForSameItem = allAuctions.stream()
+        .filter(auction -> NEW_ITEM_ID == auction.getItemId())
+        .count();
+    assertEquals(1L, createdForSameItem,
+        "Manager chỉ được giữ đúng 1 auction cho item tạo đồng thời");
+
+    long persistedForSameItem = fakeRepo.load().values().stream()
+        .filter(auction -> NEW_ITEM_ID == auction.getItemId())
+        .count();
+    assertEquals(1L, persistedForSameItem,
+        "Repository chỉ được persist đúng 1 auction cho item tạo đồng thời");
+  }
+
+  @Test
+  void testConcurrentCreateFinalPersistedStateMatchesManager() throws InterruptedException {
+    LocalDateTime start = LocalDateTime.now().plusDays(1);
+    LocalDateTime end = start.plusHours(2);
+
+    CountDownLatch readyLatch = new CountDownLatch(2);
+    CountDownLatch startLatch = new CountDownLatch(1);
+    CountDownLatch doneLatch = new CountDownLatch(2);
+    ExecutorService executor = Executors.newFixedThreadPool(2);
+
+    executor.submit(() -> {
+      try {
+        readyLatch.countDown();
+        startLatch.await();
+        auctionService.createAuction(NEW_ITEM_ID, start, end, 50.0, 10L, "SELLER");
+      } catch (Throwable ignored) {
+      } finally {
+        doneLatch.countDown();
+      }
+    });
+
+    executor.submit(() -> {
+      try {
+        readyLatch.countDown();
+        startLatch.await();
+        auctionService.createAuction(SECOND_NEW_ITEM_ID, start, end, 50.0, 10L, "SELLER");
+      } catch (Throwable ignored) {
+      } finally {
+        doneLatch.countDown();
+      }
+    });
+
+    assertTrue(readyLatch.await(5, TimeUnit.SECONDS), "Hai thread phải sẵn sàng trong 5 giây");
+    startLatch.countDown();
+    assertTrue(doneLatch.await(5, TimeUnit.SECONDS), "Hai thread phải hoàn thành trong 5 giây");
+    executor.shutdown();
+
+    Map<Long, Auction> persisted = fakeRepo.load();
+    Collection<Auction> inMemory = AuctionManager.getInstance().getAllAuctions();
+
+    assertEquals(inMemory.size(), persisted.size(),
+        "Số lượng auction persisted phải bằng số lượng auction trong manager sau concurrent create");
+
+    for (Auction auction : inMemory) {
+      assertTrue(persisted.containsKey(auction.getId()),
+          "Mỗi auction trong manager phải tồn tại trong persisted store");
+      assertEquals(auction.getItemId(), persisted.get(auction.getId()).getItemId(),
+          "ItemId persisted phải đồng bộ với manager cho từng auction");
+    }
   }
 }
