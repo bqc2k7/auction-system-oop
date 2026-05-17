@@ -16,7 +16,7 @@ public class Auction implements Serializable {
   private static final long serialVersionUID = 1L;
 
   private Long id;
-  private Long itemId; // FIX DESIGN
+  private Long itemId;
   private double startingPrice;
   private double minStep;
   private LocalDateTime startTime;
@@ -25,11 +25,11 @@ public class Auction implements Serializable {
 
   private final List<Bid> bids = new ArrayList<>();
 
-  // 🔹 New fields
-  private Bid highestBid;     // current leader (can change)
+  private Bid highestBid;
   private Long winnerId;    // final result (only set when closed)
 
-  public Auction() {}
+  public Auction() {
+  }
 
   public Auction(Long id, Long itemId, LocalDateTime startTime,
                  LocalDateTime endTime, AuctionStatus status) {
@@ -142,8 +142,9 @@ public class Auction implements Serializable {
         : new Bid(highestBid);
   }
 
-  public Long getWinnerId(){
-    return winnerId; }
+  public Long getWinnerId() {
+    return winnerId;
+  }
 
   public synchronized void setStatus(AuctionStatus status) {
     this.status = status;

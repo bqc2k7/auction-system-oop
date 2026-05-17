@@ -27,7 +27,7 @@ auction-system/
 ├── shared/ (Chứa code dùng chung cho cả Client và Server)
 │   ├── src/main/java/com/auction/
 │   │   ├── model/         # User (Admin, Bidder, Seller), Item, Auction, Bid
-│   │   ├── network/       # Request, Response, RequestType
+│   │   ├── network/       # DTO request/response objects
 │   │   ├── exception/     # AuctionClosedException, InvalidBidException...
 │   │   └── util/          # AppConstant (Đường dẫn file, hằng số)
 ├── server/ (Logic xử lý phía Server)

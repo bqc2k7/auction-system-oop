@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -134,6 +136,93 @@ public class AuctionTest {
     // Thử thanh toán bởi bidder 99L (không phải winner)
     assertThrows(ValidationException.class, () -> auction.markAsPaid(99L),
         "Chỉ winner mới được phép thanh toán");
+  }
+
+  @Test
+  public void testGetBidsReturnsDefensiveCopy() {
+    int originalSize = auction.getBids().size();
+
+    auction.getBids().clear();
+
+    assertEquals(originalSize, auction.getBids().size());
+  }
+
+  @Test
+  public void testCopyConstructorCreatesIndependentAuction() {
+    Auction copy = new Auction(auction);
+
+    copy.addBid(new Bid(2L, 1L, 2L, AMOUNT, LocalDateTime.now()));
+
+    assertNotSame(auction, copy);
+    assertEquals(1, auction.getBids().size());
+    assertEquals(2, copy.getBids().size());
+  }
+
+  @Test
+  public void testCopyConstructorRejectsNull() {
+    ValidationException exception = assertThrows(ValidationException.class,
+        () -> new Auction(null));
+
+    assertTrue(exception.getMessage().contains("Auction null"));
+  }
+
+  @Test
+  public void testExpiredAuctionClosesOnRefresh() {
+    Auction expired = new Auction(5L, 104L, 50.0,
+        LocalDateTime.now().minusHours(2),
+        LocalDateTime.now().minusHours(1), AuctionStatus.RUNNING);
+
+    expired.refreshStatus();
+
+    assertEquals(AuctionStatus.CANCELED, expired.getStatus());
+    assertNull(expired.getWinnerId());
+  }
+
+  @Test
+  public void testFutureAuctionRefreshesToOpen() {
+    Auction future = new Auction(6L, 105L, 50.0,
+        LocalDateTime.now().plusHours(1),
+        LocalDateTime.now().plusHours(2), AuctionStatus.RUNNING);
+
+    future.refreshStatus();
+
+    assertEquals(AuctionStatus.OPEN, future.getStatus());
+  }
+
+  @Test
+  public void testMarkAsPaidByWinnerSetsPaid() {
+    auction.close();
+
+    auction.markAsPaid(1L);
+
+    assertEquals(AuctionStatus.PAID, auction.getStatus());
+    assertEquals(1L, auction.getWinnerId());
+  }
+
+  @Test
+  public void testMarkAsPaidWithoutWinnerThrowsException() {
+    Auction emptyAuction = new Auction(7L, 106L, LocalDateTime.now(),
+        LocalDateTime.now().plusHours(1), AuctionStatus.RUNNING);
+
+    assertThrows(IllegalStateException.class, () -> emptyAuction.markAsPaid(1L));
+  }
+
+  @Test
+  public void testSettersAndEqualsHashCodeWork() {
+    Auction first = new Auction(8L, 107L, LocalDateTime.now(),
+        LocalDateTime.now().plusHours(1), AuctionStatus.OPEN);
+    Auction second = new Auction(8L, 108L, LocalDateTime.now(),
+        LocalDateTime.now().plusHours(2), AuctionStatus.OPEN);
+
+    first.setStartTime(LocalDateTime.now().minusMinutes(1));
+    first.setEndTime(LocalDateTime.now().plusMinutes(1));
+    first.setMinStep(5.0);
+    first.setStatus(AuctionStatus.RUNNING);
+
+    assertEquals(AuctionStatus.RUNNING, first.getStatus());
+    assertEquals(5.0, first.getMinStep());
+    assertEquals(first, second);
+    assertEquals(first.hashCode(), second.hashCode());
   }
 }
 
