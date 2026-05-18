@@ -102,6 +102,17 @@ public class AuctionTest {
   }
 
   @Test
+  public void testFirstBidBelowStartingPriceThrowsException() {
+    Auction newAuction = new Auction(3L, 102L, 100.0,
+        LocalDateTime.now().minusMinutes(1),
+        LocalDateTime.now().plusHours(1), AuctionStatus.RUNNING);
+
+    Bid lowBid = new Bid(3L, 3L, 2L, 99.0, LocalDateTime.now());
+
+    assertThrows(InvalidBidException.class, () -> newAuction.addBid(lowBid));
+  }
+
+  @Test
   public void testBidMustRespectMinStep() {
     Auction newAuction = new Auction(4L, 103L, 100.0, 20.0,
         LocalDateTime.now().minusMinutes(1),
@@ -115,6 +126,18 @@ public class AuctionTest {
         () -> newAuction.addBid(lowBid));
 
     assertTrue(exception.getMessage().contains("120.0"));
+  }
+
+  @Test
+  public void testSecondBidExactlyCurrentPlusMinStepPasses() {
+    Auction newAuction = new Auction(4L, 103L, 100.0, 20.0,
+        LocalDateTime.now().minusMinutes(1),
+        LocalDateTime.now().plusHours(1), AuctionStatus.RUNNING);
+
+    newAuction.addBid(new Bid(4L, 4L, 2L, 100.0, LocalDateTime.now()));
+    newAuction.addBid(new Bid(5L, 4L, 3L, 120.0, LocalDateTime.now()));
+
+    assertEquals(2, newAuction.getBids().size());
   }
 
   @Test

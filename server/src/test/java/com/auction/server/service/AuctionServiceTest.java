@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -354,6 +355,24 @@ public class AuctionServiceTest {
   }
 
   @Test
+  void testCreateAuctionWithZeroMinStepThrowsException() {
+    LocalDateTime startTime = LocalDateTime.now().plusHours(2);
+    LocalDateTime endTime = LocalDateTime.now().plusHours(3);
+
+    assertThrows(ValidationException.class, () ->
+        auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, 0.0, 10L, "SELLER"));
+  }
+
+  @Test
+  void testCreateAuctionWithNegativeMinStepThrowsException() {
+    LocalDateTime startTime = LocalDateTime.now().plusHours(2);
+    LocalDateTime endTime = LocalDateTime.now().plusHours(3);
+
+    assertThrows(ValidationException.class, () ->
+        auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, -1.0, 10L, "SELLER"));
+  }
+
+  @Test
   void testCreateAuctionWithOtherSellerItemThrowsException() {
     LocalDateTime startTime = LocalDateTime.now().plusHours(2);
     LocalDateTime endTime = LocalDateTime.now().plusHours(3);
@@ -422,6 +441,116 @@ public class AuctionServiceTest {
 
     assertDoesNotThrow(() -> auctionService.deleteAuction(auction.getId(), 10L, "SELLER"));
     assertThrows(ValidationException.class, () -> auctionService.getAuctionById(auction.getId()));
+  }
+
+  @Test
+  void testPlaceBidPersistsUpdatedHighestBidToRepository() {
+    auctionService.placeBid(ID1, 99L, 1500.0);
+
+    Auction persistedAuction = fakeRepo.load().get(ID1);
+    assertNotNull(persistedAuction);
+    assertNotNull(persistedAuction.getHighestBid());
+    assertEquals(1500.0, persistedAuction.getHighestBid().getAmount(), 0.001);
+  }
+
+  @Test
+  void testUpdateAuctionPersistsUpdatedFieldsToRepository() {
+    Auction createdAuction = auctionService.createAuction(NEW_ITEM_ID,
+        LocalDateTime.now().plusHours(2), LocalDateTime.now().plusHours(3), 50.0, 10L, "SELLER");
+    LocalDateTime updatedStart = LocalDateTime.now().plusHours(4);
+    LocalDateTime updatedEnd = LocalDateTime.now().plusHours(5);
+
+    auctionService.updateAuction(createdAuction.getId(), updatedStart, updatedEnd, 75.0, 10L, "SELLER");
+
+    Auction persistedAuction = fakeRepo.load().get(createdAuction.getId());
+    assertNotNull(persistedAuction);
+    assertEquals(updatedStart, persistedAuction.getStartTime());
+    assertEquals(updatedEnd, persistedAuction.getEndTime());
+    assertEquals(75.0, persistedAuction.getMinStep(), 0.001);
+  }
+
+  @Test
+  void testDeleteAuctionRemovesFromRepository() {
+    Auction createdAuction = auctionService.createAuction(NEW_ITEM_ID,
+        LocalDateTime.now().plusHours(2), LocalDateTime.now().plusHours(3), 50.0, 10L, "SELLER");
+
+    auctionService.deleteAuction(createdAuction.getId(), 10L, "SELLER");
+
+    assertTrue(!fakeRepo.load().containsKey(createdAuction.getId()));
+  }
+
+  @Test
+  void testGetAllAuctionsRefreshesStatusPersistsAndNotifiesStatusChanged() {
+    Auction expiringAuction = new Auction(300L, 700L, 1000.0, 50.0,
+        LocalDateTime.now().minusHours(2),
+        LocalDateTime.now().minusMinutes(1),
+        AuctionStatus.RUNNING);
+    fakeRepo.seed(expiringAuction);
+    AuctionManager.getInstance().upsertAuction(expiringAuction);
+
+    RecordingObserver observer = new RecordingObserver();
+    auctionService.addObserver(observer);
+
+    Collection<Auction> auctions = auctionService.getAllAuctions();
+
+    Auction updatedAuction = auctions.stream()
+        .filter(auction -> Long.valueOf(300L).equals(auction.getId()))
+        .findFirst()
+        .orElseThrow();
+    assertEquals(AuctionStatus.CANCELED, updatedAuction.getStatus());
+    assertEquals("STATUS_CHANGED", observer.events.stream()
+        .filter(event -> Long.valueOf(300L).equals(event.auctionId))
+        .findFirst()
+        .orElseThrow().eventType);
+
+    Auction persistedAuction = fakeRepo.load().get(300L);
+    assertNotNull(persistedAuction);
+    assertEquals(AuctionStatus.CANCELED, persistedAuction.getStatus());
+  }
+
+  @Test
+  void testGetAuctionByIdRefreshesStatusAndNotifiesStatusChanged() {
+    Auction expiringAuction = new Auction(301L, 701L, 1000.0, 50.0,
+        LocalDateTime.now().minusHours(2),
+        LocalDateTime.now().minusMinutes(1),
+        AuctionStatus.RUNNING);
+    fakeRepo.seed(expiringAuction);
+    AuctionManager.getInstance().upsertAuction(expiringAuction);
+
+    RecordingObserver observer = new RecordingObserver();
+    auctionService.addObserver(observer);
+
+    Auction fetchedAuction = auctionService.getAuctionById(301L);
+
+    assertEquals(AuctionStatus.CANCELED, fetchedAuction.getStatus());
+    assertTrue(observer.events.stream().anyMatch(event ->
+        Long.valueOf(301L).equals(event.auctionId) && "STATUS_CHANGED".equals(event.eventType)));
+  }
+
+  @Test
+  void testObserverReceivesCreatedUpdatedDeletedAndStatusChangedEvents() {
+    RecordingObserver observer = new RecordingObserver();
+    auctionService.addObserver(observer);
+
+    Auction createdAuction = auctionService.createAuction(NEW_ITEM_ID,
+        LocalDateTime.now().plusHours(2), LocalDateTime.now().plusHours(3), 50.0, 10L, "SELLER");
+    auctionService.updateAuction(createdAuction.getId(),
+        LocalDateTime.now().plusHours(4), LocalDateTime.now().plusHours(5), 75.0, 10L, "SELLER");
+    auctionService.deleteAuction(createdAuction.getId(), 10L, "SELLER");
+
+    Auction expiringAuction = new Auction(302L, 702L, 1000.0, 50.0,
+        LocalDateTime.now().minusHours(2),
+        LocalDateTime.now().minusMinutes(1),
+        AuctionStatus.RUNNING);
+    fakeRepo.seed(expiringAuction);
+    AuctionManager.getInstance().upsertAuction(expiringAuction);
+    auctionService.getAuctionById(302L);
+
+    List<String> eventTypes = observer.events.stream().map(event -> event.eventType).toList();
+    assertTrue(eventTypes.contains("CREATED"));
+    assertTrue(eventTypes.contains("UPDATED"));
+    assertTrue(eventTypes.contains("DELETED"));
+    assertTrue(eventTypes.contains("STATUS_CHANGED"));
   }
 
   @Test
@@ -623,6 +752,35 @@ public class AuctionServiceTest {
           "Mỗi auction trong manager phải tồn tại trong persisted store");
       assertEquals(auction.getItemId(), persisted.get(auction.getId()).getItemId(),
           "ItemId persisted phải đồng bộ với manager cho từng auction");
+    }
+  }
+
+  private static class RecordingObserver implements AuctionObserver {
+    private final List<Event> events = new ArrayList<>();
+
+    @Override
+    public void onBidPlaced(Long auctionId, Long bidderId, double newPrice) {
+      // not used in these tests
+    }
+
+    @Override
+    public void onAuctionUpdated(Long auctionId, String eventType) {
+      events.add(new Event(auctionId, eventType));
+    }
+
+    @Override
+    public boolean isWatching(Long auctionId) {
+      return false;
+    }
+  }
+
+  private static class Event {
+    private final Long auctionId;
+    private final String eventType;
+
+    private Event(Long auctionId, String eventType) {
+      this.auctionId = auctionId;
+      this.eventType = eventType;
     }
   }
 }

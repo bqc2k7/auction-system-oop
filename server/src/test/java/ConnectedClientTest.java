@@ -4,12 +4,15 @@ import com.auction.model.Electronics;
 import com.auction.model.Item;
 import com.auction.model.User;
 import com.auction.network.dto.BidUpdateResponse;
+import com.auction.network.dto.CreateAuctionRequest;
+import com.auction.network.dto.DeleteItemRequest;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.GetItemsRequest;
 import com.auction.network.dto.GetItemsResponse;
 import com.auction.network.dto.LoginRequest;
 import com.auction.network.dto.LoginResponse;
 import com.auction.network.dto.SuccessResponse;
+import com.auction.network.dto.UpdateItemRequest;
 import com.auction.network.dto.WatchAuctionRequest;
 import com.auction.server.service.AuctionObserver;
 import com.auction.server.service.AuctionService;
@@ -180,6 +183,66 @@ class ConnectedClientTest {
   }
 
   @Test
+  void testSellerCannotUpdateItemOwnedByOtherSellerThroughRequestFlow() throws Exception {
+    FakeItemService itemService = new FakeItemService();
+    itemService.updateItemForOwnerError = new RuntimeException("Validation Error: Seller can only update own items");
+    Harness harness = newHarness(new FakeAuctionService(), new FakeUserService(), itemService);
+
+    harness.clientOut.writeObject(new LoginRequest("seller", "secret"));
+    harness.clientOut.flush();
+    Object loginResponse = harness.clientIn.readObject();
+    assertInstanceOf(LoginResponse.class, loginResponse);
+
+    harness.clientOut.writeObject(new UpdateItemRequest(999L, "ART", "x", "y", 1000.0));
+    harness.clientOut.flush();
+    Object response = harness.clientIn.readObject();
+
+    assertInstanceOf(ErrorResponse.class, response);
+    assertTrue(((ErrorResponse) response).message().contains("Seller can only update own items"));
+  }
+
+  @Test
+  void testSellerCannotDeleteItemOwnedByOtherSellerThroughRequestFlow() throws Exception {
+    FakeItemService itemService = new FakeItemService();
+    itemService.deleteItemForOwnerError = new RuntimeException("Validation Error: Seller can only delete own items");
+    Harness harness = newHarness(new FakeAuctionService(), new FakeUserService(), itemService);
+
+    harness.clientOut.writeObject(new LoginRequest("seller", "secret"));
+    harness.clientOut.flush();
+    Object loginResponse = harness.clientIn.readObject();
+    assertInstanceOf(LoginResponse.class, loginResponse);
+
+    harness.clientOut.writeObject(new DeleteItemRequest(999L));
+    harness.clientOut.flush();
+    Object response = harness.clientIn.readObject();
+
+    assertInstanceOf(ErrorResponse.class, response);
+    assertTrue(((ErrorResponse) response).message().contains("Seller can only delete own items"));
+  }
+
+  @Test
+  void testSellerCannotCreateAuctionFromOtherSellerItemThroughRequestFlow() throws Exception {
+    FakeAuctionService auctionService = new FakeAuctionService();
+    auctionService.createAuctionError = new RuntimeException(
+        "Validation Error: Seller can only create auction for own item");
+    Harness harness = newHarness(auctionService, new FakeUserService(), new FakeItemService());
+
+    harness.clientOut.writeObject(new LoginRequest("seller", "secret"));
+    harness.clientOut.flush();
+    Object loginResponse = harness.clientIn.readObject();
+    assertInstanceOf(LoginResponse.class, loginResponse);
+
+    LocalDateTime start = LocalDateTime.now().plusHours(2);
+    LocalDateTime end = start.plusHours(2);
+    harness.clientOut.writeObject(new CreateAuctionRequest(999L, start, end, 50.0));
+    harness.clientOut.flush();
+    Object response = harness.clientIn.readObject();
+
+    assertInstanceOf(ErrorResponse.class, response);
+    assertTrue(((ErrorResponse) response).message().contains("Seller can only create auction for own item"));
+  }
+
+  @Test
   void testCloseReleasesCurrentUserSessionExactlyOnce() throws Exception {
     FakeUserService userService = new FakeUserService();
     Harness harness = newHarness(new FakeAuctionService(), userService, new FakeItemService());
@@ -238,11 +301,15 @@ class ConnectedClientTest {
 
   private static class FakeAuctionService implements AuctionService {
     private AuctionObserver observer;
+    private RuntimeException createAuctionError;
 
     @Override
     public Auction createAuction(Long itemId, LocalDateTime startTime, LocalDateTime endTime,
                                  double minStep, Long creatorUserId, String creatorRole) {
-      throw new UnsupportedOperationException();
+      if (createAuctionError != null) {
+        throw createAuctionError;
+      }
+      return new Auction(999L, itemId, startTime, endTime, com.auction.model.AuctionStatus.OPEN);
     }
 
     @Override
@@ -316,6 +383,9 @@ class ConnectedClientTest {
 
     @Override
     public User login(String username, String password) {
+      if ("seller".equals(username)) {
+        return new com.auction.model.Seller(10L, "seller", "secret", "s@x.com", "HN");
+      }
       return user;
     }
 
@@ -343,6 +413,8 @@ class ConnectedClientTest {
 
   private static class FakeItemService implements ItemService {
     private List<Item> items = List.of();
+    private RuntimeException updateItemForOwnerError;
+    private RuntimeException deleteItemForOwnerError;
 
     @Override
     public Item addItem(String type, String name, String description, double startingPrice, Long ownerId) {
@@ -376,12 +448,16 @@ class ConnectedClientTest {
 
     @Override
     public void updateItemForOwner(Long id, Item updatedItem, Long ownerId) {
-      throw new UnsupportedOperationException();
+      if (updateItemForOwnerError != null) {
+        throw updateItemForOwnerError;
+      }
     }
 
     @Override
     public void deleteItemForOwner(Long id, Long ownerId) {
-      throw new UnsupportedOperationException();
+      if (deleteItemForOwnerError != null) {
+        throw deleteItemForOwnerError;
+      }
     }
   }
 }

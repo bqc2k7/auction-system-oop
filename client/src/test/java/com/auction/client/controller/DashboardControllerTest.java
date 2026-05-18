@@ -257,6 +257,23 @@ class DashboardControllerTest {
     }
 
     @Test
+    void getOwnedCachedItemsReturnsOnlyCurrentSellerItems() throws Exception {
+        DashboardController controller = new DashboardController();
+        MainApp.setCurrentUser(new Bidder(5L, "alice", "pw", "a@a.com", "addr"));
+        MainApp.replaceCachedItems(List.of(
+                new Art(1L, "A", "d", 1000, 5L),
+                new Art(2L, "B", "d", 1000, 9L),
+                new Art(3L, "C", "d", 1000, 5L)
+        ));
+
+        @SuppressWarnings("unchecked")
+        List<Item> ownedItems = (List<Item>) invoke(controller, "getOwnedCachedItems");
+
+        assertEquals(2, ownedItems.size());
+        assertTrue(ownedItems.stream().allMatch(item -> Long.valueOf(5L).equals(item.getOwnerId())));
+    }
+
+    @Test
     void handleLogoutResetsUserAndCachedItemsBeforeNavigationFails() throws Exception {
         runOnFxThread(() -> {
             DashboardController controller = new DashboardController();
