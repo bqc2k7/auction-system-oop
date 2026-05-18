@@ -4,9 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.auction.client.MainApp;
+import com.auction.model.Bidder;
 import com.auction.model.Art;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
@@ -251,6 +253,21 @@ class DashboardControllerTest {
             assertEquals("", bidAmountField.getText());
             assertSame(auction, getFieldUnchecked(controller, "selectedAuction"));
             assertEquals(1L, getFieldUnchecked(controller, "selectedAuctionId"));
+        });
+    }
+
+    @Test
+    void handleLogoutResetsUserAndCachedItemsBeforeNavigationFails() throws Exception {
+        runOnFxThread(() -> {
+            DashboardController controller = new DashboardController();
+            MainApp.setCurrentUser(new Bidder(5L, "alice", "pw", "a@a.com", "addr"));
+            MainApp.cacheItem(new Art(1L, "Painting", "Oil", 1000, 9L));
+
+            assertThrows(RuntimeException.class,
+                    () -> invokeUnchecked(controller, "handleLogout", new Object[] {null}));
+
+            assertNull(MainApp.getCurrentUser());
+            assertTrue(MainApp.getCachedItems().isEmpty());
         });
     }
 
