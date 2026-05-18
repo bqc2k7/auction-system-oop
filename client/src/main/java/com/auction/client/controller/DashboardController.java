@@ -845,14 +845,14 @@ public class DashboardController {
                 delay.setOnFinished(event -> {
                     // CHỐNG LỖI: showAndWait is not allowed during animation or layout processing
                     Platform.runLater(() -> showOutbidDialog(outbidAuctionId, finalNextBid,
-                        finalMaxAmountStr, isLeader));
+                        finalMaxAmountStr));
                 });
                 delay.play();
             }
         });
     }
 
-    private void showOutbidDialog(Long auctionId, double nextBid, String maxAmountStr, boolean isLeader) {
+    private void showOutbidDialog(Long auctionId, double nextBid, String maxAmountStr) {
         TextInputDialog dialog = new TextInputDialog();
         dialog.setTitle("Thông báo Auto-bid");
         dialog.setHeaderText("Kết thúc Auto-bid!");
@@ -865,14 +865,14 @@ public class DashboardController {
             if (newMaxStr == null || newMaxStr.trim().isEmpty()) {
                 showError("Giá nhập vào không hợp lệ, vui lòng thử lại.");
                 // Hiển thị lại hộp thoại nếu nhập rỗng
-                Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr, isLeader));
+                Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
                 return;
             }
             try {
                 double newMax = Double.parseDouble(newMaxStr.trim());
                 if (newMax <= 0) {
                     showError("Giá nhập vào không hợp lệ, vui lòng thử lại.");
-                    Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr, isLeader));
+                    Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
                     return;
                 }
 
@@ -884,13 +884,13 @@ public class DashboardController {
                             // Đã loại bỏ showInfo tại đây
                         } else if (res instanceof ErrorResponse error) {
                             showError("Bật Auto-bid thất bại: " + error.message());
-                            Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr, isLeader));
+                            Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
                         }
                     });
                 }, TIMEOUT_SECONDS);
             } catch (NumberFormatException e) {
                 showError("Giá nhập vào không hợp lệ, vui lòng thử lại.");
-                Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr, isLeader));
+                Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
             }
         }, () -> {
             // Trường hợp người dùng nhấn Cancel hoặc đóng dialog:
