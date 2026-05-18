@@ -49,9 +49,13 @@ public class AutoBidManager {
     }
 
     public void removeAutoBid(Long auctionId, Long userId) {
-        Map<Long, AutoBid> auctionBids =autoBids.get(auctionId);
+        Map<Long, AutoBid> auctionBids = autoBids.get(auctionId);
         if (auctionBids != null) {
             auctionBids.remove(userId);
         }
+    }
+
+    public void reset() {
+        autoBids.clear();
     }
 }
