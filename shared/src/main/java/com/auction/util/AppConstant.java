@@ -49,6 +49,6 @@ public final class AppConstant {
     }
 
     // ================= ANTI_SNIPING =================
-    public static final long ANTI_SNIPING_THRESHOLD_SECONDS = 30;
-    public static final long ANTI_SNIPING_EXTENSION_SECONDS = 30;
+    public static final long ANTI_SNIPING_THRESHOLD_SECONDS = 120;
+    public static final long ANTI_SNIPING_EXTENSION_SECONDS = 120;
 }
