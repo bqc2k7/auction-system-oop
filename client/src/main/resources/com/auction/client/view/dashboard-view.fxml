@@ -168,7 +168,7 @@
                         <Label text="Công cụ Quản trị viên" textFill="#8b0000">
                            <font><Font name="System Bold" size="14.0" /></font>
                         </Label>
-                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" style="-fx-background-color: #ffb6c1; -fx-cursor: hand;" text="Khóa tài khoản vi phạm" />
+                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleManageUsers" style="-fx-background-color: #ffb6c1; -fx-cursor: hand;" text="Quản lý người dùng" />
                         <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleDeleteAuction" style="-fx-background-color: #ff6347; -fx-text-fill: white; -fx-cursor: hand;" text="Hủy/Xóa phiên đấu giá này" />
                      </children>
                   </VBox>

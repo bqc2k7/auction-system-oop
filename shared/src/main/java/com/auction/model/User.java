@@ -13,6 +13,7 @@ public abstract class User implements Serializable {
   private String password;
   private String email;
   private String address;
+  private boolean banned = false;
 
   // Constructor register
   public User(String username, String password, String email, String address) {
@@ -38,6 +39,7 @@ public abstract class User implements Serializable {
     this.password = other.password;
     this.email = other.email;
     this.address = other.address;
+    this.banned = other.banned;
   }
 
   // ===== ABSTRACT =====
@@ -64,6 +66,10 @@ public abstract class User implements Serializable {
     return address;
   }
 
+  public boolean isBanned() {
+    return banned;
+  }
+
   // ===== SETTER =====
   public void setId(Long id) {
     if (this.id != null) {
@@ -82,6 +88,10 @@ public abstract class User implements Serializable {
 
   public void setAddress(String address) {
     this.address = address;
+  }
+
+  public void setBanned(boolean banned) {
+    this.banned = banned;
   }
 
   // ===== EQUALS =====

@@ -1,5 +1,6 @@
 package com.auction.server.repository;
 
+import com.auction.model.Admin;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
 import com.auction.model.Bidder;
@@ -101,8 +102,10 @@ class RepositoryImplTest {
     repo.save(List.of(user));
     Map<Long, User> loaded = repo.load();
 
-    assertEquals(1, loaded.size());
+    // load() ensures a default Admin exists when the saved file has none
+    assertEquals(2, loaded.size());
     assertEquals("tester", loaded.get(99L).getUsername());
+    assertTrue(loaded.get(1L) instanceof Admin);
   }
 
   private void backupIfExists(Path source, Path backup) throws IOException {

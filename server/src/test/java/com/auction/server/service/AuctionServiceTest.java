@@ -772,6 +772,16 @@ public class AuctionServiceTest {
     public boolean isWatching(Long auctionId) {
       return false;
     }
+
+    @Override
+    public Long getUserId() {
+      return 0L;
+    }
+
+    @Override
+    public void onNotification(String title, String message, boolean forceLogout) {
+
+    }
   }
 
   private static class Event {

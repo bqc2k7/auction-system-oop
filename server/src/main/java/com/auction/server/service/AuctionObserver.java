@@ -17,4 +17,14 @@ public interface AuctionObserver {
    * Kiểm tra xem Observer này có đang theo dõi phiên đấu giá này không.
    */
   boolean isWatching(Long auctionId);
+
+  /**
+   * Lấy ID của người dùng đang kết nối (để gửi thông báo đích danh).
+   */
+  Long getUserId();
+
+  /**
+   * Gửi thông báo trực tiếp tới client này (kèm cờ ép đăng xuất nếu cần).
+   */
+  void onNotification(String title, String message, boolean forceLogout);
 }

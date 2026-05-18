@@ -16,4 +16,6 @@ public interface UserService {
   void updateUser(Long id, String name, String password, String email, String address);
 
   Collection<User> getAllUsers();
+
+  void setBanned(Long userId, boolean banned);
 }
