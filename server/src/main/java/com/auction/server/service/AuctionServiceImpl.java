@@ -70,9 +70,10 @@ public class AuctionServiceImpl implements AuctionService {
     }
   }
 
-  private void notifyOutbid(Long auctionId, Long userId, double currentPrice, boolean isLeader) {
+  private void notifyOutbid(Long auctionId, Long userId, double currentPrice,
+                           double nextBidAmount, double maxAmount, boolean isLeader) {
     for (AuctionObserver observer : observers) {
-      observer.onAutoBidOutbid(auctionId, userId, currentPrice, isLeader);
+      observer.onAutoBidOutbid(auctionId, userId, currentPrice, nextBidAmount, maxAmount, isLeader);
     }
   }
 
@@ -384,72 +385,88 @@ public class AuctionServiceImpl implements AuctionService {
   }
 
   private void processAutoBids(Long auctionId, Long lastBidderId, double currentPrice) {
-    Collection<AutoBid> activeAutoBids = autoBidManager.getAutoBidsForAuction(auctionId);
     Auction auction = manager.getAuction(auctionId);
-    if (auction == null || activeAutoBids.isEmpty()) {
+    if (auction == null) {
       return;
     }
 
-    // Evaluate exhaustion for all active autobids
-    java.util.List<AutoBid> exhaustedBids = new java.util.ArrayList<>();
-    for (AutoBid autoBid : activeAutoBids) {
-      double currentMax;
-      double minimumRequiredBid;
+    java.util.Map<Long, Double> exhaustedUserMaxAmounts = new java.util.HashMap<>();
+    boolean warContinues = true;
 
-      synchronized (auction) {
-        currentMax = (auction.getHighestBid() == null)
-            ? auction.getStartingPrice() : auction.getHighestBid().getAmount();
-
-        double dynamicIncrement = BidIncrementUtil.calculateIncrement(currentMax);
-        double actualStep = Math.max(dynamicIncrement, auction.getMinStep());
-
-        // The first bid must also be currentMax + actualStep according to Auction.addBid logic
-        minimumRequiredBid = currentMax + actualStep;
-      }
-
-      if (minimumRequiredBid > autoBid.getMaxAmount()) {
-        exhaustedBids.add(autoBid);
-      }
+    while (warContinues) {
+      warContinues = performAutoBidIteration(auction, exhaustedUserMaxAmounts);
     }
 
-    // Remove and notify exhausted bids
-    for (AutoBid autoBid : exhaustedBids) {
-      autoBidManager.removeAutoBid(auctionId, autoBid.getUserId());
-      // Always notify so the client resets the UI.
-      // The client will distinguish if they are the leader to show an appropriate message.
+    notifyExhaustedUsers(auction, exhaustedUserMaxAmounts);
+  }
+
+  private boolean performAutoBidIteration(Auction auction, java.util.Map<Long, Double> exhaustedUserMaxAmounts) {
+    Collection<AutoBid> activeAutoBids = autoBidManager.getAutoBidsForAuction(auction.getId());
+    if (activeAutoBids.isEmpty()) {
+      return false;
+    }
+
+    double minimumRequiredBid;
+    Long currentLeaderId;
+
+    synchronized (auction) {
       Bid highest = auction.getHighestBid();
-      boolean isLeader = highest != null && highest.getBidderId().equals(autoBid.getUserId());
-      notifyOutbid(auctionId, autoBid.getUserId(), currentPrice, isLeader);
+      double currentMax = (highest == null) ? auction.getStartingPrice() : highest.getAmount();
+      currentLeaderId = (highest == null) ? null : highest.getBidderId();
+
+      double dynamicIncrement = BidIncrementUtil.calculateIncrement(currentMax);
+      double actualStep = Math.max(dynamicIncrement, auction.getMinStep());
+      minimumRequiredBid = currentMax + actualStep;
     }
 
-    // Place bid for the first eligible user
+    // Check for newly exhausted bids
     for (AutoBid autoBid : activeAutoBids) {
-      if (exhaustedBids.contains(autoBid)) {
-          continue;
+      if (minimumRequiredBid > autoBid.getMaxAmount()) {
+        autoBidManager.removeAutoBid(auction.getId(), autoBid.getUserId());
+        exhaustedUserMaxAmounts.put(autoBid.getUserId(), autoBid.getMaxAmount());
       }
-      if (autoBid.getUserId().equals(lastBidderId)) {
-          continue;
-      }
+    }
 
-      double currentMax;
-      double minimumRequiredBid;
-
-      synchronized (auction) {
-        currentMax = (auction.getHighestBid() == null)
-            ? auction.getStartingPrice() : auction.getHighestBid().getAmount();
-        double dynamicIncrement = BidIncrementUtil.calculateIncrement(currentMax);
-        double actualStep = Math.max(dynamicIncrement, auction.getMinStep());
-        minimumRequiredBid = currentMax + actualStep;
+    // Re-fetch active bids after removal and find next bidder
+    activeAutoBids = autoBidManager.getAutoBidsForAuction(auction.getId());
+    for (AutoBid autoBid : activeAutoBids) {
+      if (!autoBid.getUserId().equals(currentLeaderId)) {
+        placeAutoBid(auction, autoBid, minimumRequiredBid);
+        return true; // A bid was placed, war continues
       }
+    }
+    return false;
+  }
 
-      System.out.println("[Auto-bid] Hệ thống tự động đặt giá " + minimumRequiredBid
-          + " cho User " + autoBid.getUserId());
-      try {
-        placeBid(auctionId, autoBid.getUserId(), minimumRequiredBid);
-      } catch (Exception e) {
-        System.err.println("[Auto-bid Error] Lỗi khi tự động đặt giá cho User "
-            + autoBid.getUserId() + ": " + e.getMessage());
-      }
-      return; // Only one bid per recursive step
+  private void placeAutoBid(Auction auction, AutoBid autoBid, double amount) {
+    try {
+      LocalDateTime now = LocalDateTime.now();
+      Bid nextBid = new Bid(null, auction.getId(), autoBid.getUserId(), amount, now);
+      manager.placeBid(auction.getId(), nextBid);
+      auctionRepository.save(manager.getAllAuctions());
+      notifyObservers(auction.getId(), autoBid.getUserId(), amount);
+      System.out.println("[Auto-bid War] Hệ thống đặt giá " + amount + " cho User " + autoBid.getUserId());
+    } catch (Exception e) {
+      System.err.println("[Auto-bid Error] " + e.getMessage());
+    }
+  }
+
+  private void notifyExhaustedUsers(Auction auction, java.util.Map<Long, Double> exhaustedUserMaxAmounts) {
+    double finalPrice;
+    double finalNextBid;
+    synchronized (auction) {
+      Bid highest = auction.getHighestBid();
+      finalPrice = (highest == null) ? auction.getStartingPrice() : highest.getAmount();
+      double dynamicIncrement = BidIncrementUtil.calculateIncrement(finalPrice);
+      double actualStep = Math.max(dynamicIncrement, auction.getMinStep());
+      finalNextBid = finalPrice + actualStep;
+    }
+
+    for (java.util.Map.Entry<Long, Double> entry : exhaustedUserMaxAmounts.entrySet()) {
+      Long userId = entry.getKey();
+      Double maxAmount = entry.getValue();
+      Bid highest = auction.getHighestBid();
+      boolean isLeader = highest != null && highest.getBidderId().equals(userId);
+      notifyOutbid(auction.getId(), userId, finalPrice, finalNextBid, maxAmount, isLeader);
     }
   }}
