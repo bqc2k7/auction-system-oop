@@ -162,6 +162,22 @@ public class UserServiceTest {
   }
 
   @Test
+  void testUpdateUserToExistingUsernameThrowsValidationException() {
+    String firstUsername = uniqueUsername();
+    String secondUsername = uniqueUsername();
+
+    userService.register(new Bidder(firstUsername, PASSWORD, EMAIL, ADDRESS));
+    userService.register(new Seller(secondUsername, PASSWORD, "seller@example.com", ADDRESS));
+
+    User firstUser = userService.login(firstUsername, PASSWORD);
+    userService.releaseSession(firstUser.getId());
+
+    assertThrows(ValidationException.class,
+        () -> userService.updateUser(firstUser.getId(), secondUsername, "newpass1", "new@example.com", "Da Nang"),
+        "Update username trùng với user khác phải bị từ chối");
+  }
+
+  @Test
   void testLoginRejectsSecondConcurrentSessionForSameUser() {
     String username = uniqueUsername();
     userService.register(new Bidder(username, PASSWORD, EMAIL, ADDRESS));

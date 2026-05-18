@@ -8,12 +8,12 @@ import com.auction.model.Seller;
 import com.auction.model.User;
 import com.auction.server.repository.UserRepository; // ✅ Đổi import sang Interface
 import com.auction.server.util.PasswordUtil;
+import com.auction.server.validator.UserValidator;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import com.auction.server.validator.UserValidator;
 
 public class UserServiceImpl implements UserService {
 
@@ -21,7 +21,8 @@ public class UserServiceImpl implements UserService {
   private final Map<String, User> usernameIndex;
   private final Map<Long, Boolean> activeSessions;
 
-  // ✅ LỖI NGHIÊM TRỌNG ĐÃ SỬA: Phải khai báo bằng Interface (UserRepository), KHÔNG khai báo bằng Impl
+  // ✅ LỖI NGHIÊM TRỌNG ĐÃ SỬA: Phải khai báo bằng Interface (UserRepository),
+  // KHÔNG khai báo bằng Impl
   private final UserRepository repo;
 
   public UserServiceImpl(UserRepository repo) {
@@ -132,7 +133,7 @@ public class UserServiceImpl implements UserService {
 
       User existingUser = usernameIndex.get(normalizedName);
       if (existingUser != null && !existingUser.getId().equals(id)) {
-        throw new ValidationException("Username Ä‘Ã£ tá»“n táº¡i");
+        throw new ValidationException("Username đã tồn tại");
       }
 
       usernameIndex.remove(old.getUsername().toLowerCase());

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.auction.network.dto.AuctionUpdateResponse;
 import com.auction.network.dto.BidUpdateResponse;
+import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.SuccessResponse;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -63,6 +64,43 @@ class ClientTest {
         Object nextPending = invokeNextActivePendingRequest(client);
 
         assertTrue(nextPending == activePending);
+    }
+
+    @Test
+    void pushBetweenTwoPendingRequestsDoesNotShiftResponseCallbacks() throws Exception {
+        Client client = newUnconnectedClient();
+        List<Object> pushes = new ArrayList<>();
+        AtomicReference<Object> firstCallbackResponse = new AtomicReference<>();
+        AtomicReference<Object> secondCallbackResponse = new AtomicReference<>();
+        addPendingRequest(client, firstCallbackResponse);
+        addPendingRequest(client, secondCallbackResponse);
+        client.setResponseListener(pushes::add);
+
+        invokeHandleResponse(client, new AuctionUpdateResponse(7L, "UPDATED"));
+        invokeHandleResponse(client, new SuccessResponse("first"));
+        invokeHandleResponse(client, new BidUpdateResponse(7L, 3L, 1500.0));
+        invokeHandleResponse(client, new ErrorResponse("second"));
+
+        assertEquals(2, pushes.size());
+        assertInstanceOf(AuctionUpdateResponse.class, pushes.get(0));
+        assertInstanceOf(BidUpdateResponse.class, pushes.get(1));
+        assertEquals("first", ((SuccessResponse) firstCallbackResponse.get()).message());
+        assertEquals("second", ((ErrorResponse) secondCallbackResponse.get()).message());
+    }
+
+    @Test
+    void lateResponseAfterTimeoutGoesToNextActivePendingRequest() throws Exception {
+        Client client = newUnconnectedClient();
+        AtomicReference<Object> timedOutCallbackResponse = new AtomicReference<>();
+        AtomicReference<Object> activeCallbackResponse = new AtomicReference<>();
+        Object timedOutPending = addPendingRequest(client, timedOutCallbackResponse);
+        addPendingRequest(client, activeCallbackResponse);
+        setCompleted(timedOutPending, true);
+
+        invokeHandleResponse(client, new SuccessResponse("late"));
+
+        assertEquals(null, timedOutCallbackResponse.get());
+        assertEquals("late", ((SuccessResponse) activeCallbackResponse.get()).message());
     }
 
     private static Client newUnconnectedClient() throws Exception {
