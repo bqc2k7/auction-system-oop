@@ -855,21 +855,13 @@ public class DashboardController {
     private void showOutbidDialog(Long auctionId, double nextBid, String maxAmountStr, boolean isLeader) {
         TextInputDialog dialog = new TextInputDialog();
         dialog.setTitle("Thông báo Auto-bid");
-        if (isLeader) {
-            dialog.setHeaderText("Auto-bid đã đạt giới hạn tối đa!");
-            dialog.setContentText("Bạn đang dẫn đầu phiên đấu giá, nhưng mức giá tiếp theo cần đặt ("
-                    + nextBid + " VND)\n"
-                    + "đã vượt quá giới hạn tối đa bạn cài đặt (" + maxAmountStr
-                    + " VND) nên Auto-bid đã tự động tắt.\n\n"
-                    + "Nếu muốn tiếp tục gia tăng giới hạn an toàn, vui lòng nhập giá tối đa mới:");
-        } else {
-            dialog.setHeaderText("Kết thúc Auto-bid!");
-            dialog.setContentText("Để tiếp tục dẫn đầu, mức giá tiếp theo cần đặt là " + nextBid + " VND,\n"
-                    + "nhưng mức này đã vượt quá giới hạn tối đa bạn cài đặt (" + maxAmountStr + " VND).\n\n"
-                    + "Nếu muốn tiếp tục, vui lòng nhập giá tối đa mới:");
-        }
+        dialog.setHeaderText("Kết thúc Auto-bid!");
+        dialog.setContentText("Để tiếp tục dẫn đầu, mức giá tiếp theo cần đặt là " + nextBid + " VND,\n"
+                + "nhưng mức này đã vượt quá giới hạn tối đa bạn cài đặt (" + maxAmountStr + " VND).\n\n"
+                + "Nếu muốn tiếp tục, vui lòng nhập giá tối đa mới:");
 
-        dialog.showAndWait().ifPresent(newMaxStr -> {
+
+        dialog.showAndWait().ifPresentOrElse(newMaxStr -> {
             if (newMaxStr == null || newMaxStr.trim().isEmpty()) {
                 showError("Giá nhập vào không hợp lệ, vui lòng thử lại.");
                 // Hiển thị lại hộp thoại nếu nhập rỗng
@@ -900,6 +892,11 @@ public class DashboardController {
                 showError("Giá nhập vào không hợp lệ, vui lòng thử lại.");
                 Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr, isLeader));
             }
+        }, () -> {
+            // Trường hợp người dùng nhấn Cancel hoặc đóng dialog:
+            // Đảm bảo xóa trạng thái local và reset UI về nút "Bật" (Yellow)
+            localAutoBids.keySet().removeIf(id -> safeIdEquals(id, auctionId));
+            syncAutoBidUI();
         });
     }
 
