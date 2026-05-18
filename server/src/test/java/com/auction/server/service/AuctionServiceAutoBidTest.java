@@ -7,6 +7,7 @@ import com.auction.model.Bid;
 import com.auction.server.manager.AuctionManager;
 import com.auction.server.manager.AutoBidManager;
 import com.auction.server.repository.AuctionRepository;
+import com.auction.util.BidIncrementUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,7 +58,9 @@ class AuctionServiceAutoBidTest {
 
   @Test
   void manualBidTriggersActiveAutoBidAndPersistsResult() {
-    AutoBidManager.getInstance().addAutoBids(new AutoBid(AUTO_BIDDER_ID, AUCTION_ID, 130.0));
+    double expectedAutoBidAmount = nextBidAmount(100.0, 10.0);
+    AutoBidManager.getInstance().addAutoBids(new AutoBid(AUTO_BIDDER_ID, AUCTION_ID,
+        expectedAutoBidAmount + 100.0));
 
     service.placeBid(AUCTION_ID, MANUAL_BIDDER_ID, 100.0);
 
@@ -65,20 +68,21 @@ class AuctionServiceAutoBidTest {
     Bid highestBid = updatedAuction.getHighestBid();
     assertNotNull(highestBid);
     assertEquals(AUTO_BIDDER_ID, highestBid.getBidderId());
-    assertEquals(110.0, highestBid.getAmount(), 0.001);
+    assertEquals(expectedAutoBidAmount, highestBid.getAmount(), 0.001);
     assertEquals(2, updatedAuction.getBids().size());
 
     Auction persistedAuction = repository.load().get(AUCTION_ID);
     assertNotNull(persistedAuction.getHighestBid());
-    assertEquals(110.0, persistedAuction.getHighestBid().getAmount(), 0.001);
+    assertEquals(expectedAutoBidAmount, persistedAuction.getHighestBid().getAmount(), 0.001);
 
     assertTrue(observer.bidEvents.contains(new BidEvent(AUCTION_ID, MANUAL_BIDDER_ID, 100.0)));
-    assertTrue(observer.bidEvents.contains(new BidEvent(AUCTION_ID, AUTO_BIDDER_ID, 110.0)));
+    assertTrue(observer.bidEvents.contains(new BidEvent(AUCTION_ID, AUTO_BIDDER_ID, expectedAutoBidAmount)));
   }
 
   @Test
   void triggerAutoBidsRemovesExhaustedBidAndNotifiesObserver() {
     AutoBidManager.getInstance().addAutoBids(new AutoBid(AUTO_BIDDER_ID, EXHAUSTED_AUCTION_ID, 105.0));
+    double expectedNextBidAmount = nextBidAmount(100.0, 10.0);
 
     service.triggerAutoBids(EXHAUSTED_AUCTION_ID);
 
@@ -89,7 +93,7 @@ class AuctionServiceAutoBidTest {
     assertEquals(EXHAUSTED_AUCTION_ID, event.auctionId);
     assertEquals(AUTO_BIDDER_ID, event.userId);
     assertEquals(100.0, event.currentPrice, 0.001);
-    assertEquals(110.0, event.nextBidAmount, 0.001);
+    assertEquals(expectedNextBidAmount, event.nextBidAmount, 0.001);
     assertEquals(105.0, event.maxAmount, 0.001);
     assertFalse(event.leader);
   }
@@ -107,6 +111,10 @@ class AuctionServiceAutoBidTest {
         LocalDateTime.now().minusMinutes(1),
         LocalDateTime.now().plusHours(1),
         AuctionStatus.RUNNING);
+  }
+
+  private static double nextBidAmount(double currentPrice, double minStep) {
+    return currentPrice + Math.max(BidIncrementUtil.calculateIncrement(currentPrice), minStep);
   }
 
   private static void clearAutoBid(long auctionId, long userId) {
