@@ -12,17 +12,19 @@ public class VehicleCreator extends ItemCreator {
   private final String name;
   private final String description;
   private final double startingPrice;
+  private final Long ownerId;
 
   public VehicleCreator(Long id, String name, String description,
-                        double startingPrice, int mileage, String licensePlate) {
+                        double startingPrice, int mileage, String licensePlate, Long ownerId) {
     this.id = id;
     this.name = name;
     this.description = description;
     this.startingPrice = startingPrice;
+    this.ownerId = ownerId;
   }
 
   @Override
   public Item createItem() {
-    return new Vehicle(id, name, description, startingPrice);
+    return new Vehicle(id, name, description, startingPrice, ownerId);
   }
 }

@@ -6,21 +6,18 @@ import java.time.LocalDateTime;
 public class CreateAuctionRequest implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    private final Long id;
     private final Long itemId;
     private final LocalDateTime startTime;
     private final LocalDateTime endTime;
+    private final double minStep;
 
-    public CreateAuctionRequest(Long id, Long itemId, LocalDateTime startTime, LocalDateTime endTime) {
-        this.id = id;
+    public CreateAuctionRequest(Long itemId, LocalDateTime startTime, LocalDateTime endTime, double minStep) {
         this.itemId = itemId;
         this.startTime = startTime;
         this.endTime = endTime;
+        this.minStep = minStep;
     }
 
-    public Long getId() {
-        return id;
-    }
 
     public Long getItemId() {
         return itemId;
@@ -32,5 +29,9 @@ public class CreateAuctionRequest implements Serializable {
 
     public LocalDateTime getEndTime() {
         return endTime;
+    }
+
+    public double getMinStep() {
+        return minStep;
     }
 }

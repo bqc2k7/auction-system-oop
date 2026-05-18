@@ -16,17 +16,10 @@ public final class AuctionValidator {
     // CREATE
     // =========================
 
-    public static void validateCreateAuction(Long id,
-                                             Long itemId,
+    public static void validateCreateAuction(Long itemId,
                                              boolean itemExists,
                                              LocalDateTime startTime,
                                              LocalDateTime endTime) {
-
-        if (id == null) {
-            throw new ValidationException(
-                "Auction id cannot be null"
-            );
-        }
 
         if (itemId == null) {
             throw new ValidationException(
@@ -143,7 +136,7 @@ public final class AuctionValidator {
             );
         }
 
-        if (start.isAfter(end)) {
+        if (!start.isBefore(end)) {
             throw new ValidationException(
                 "Start time must be before end time"
             );

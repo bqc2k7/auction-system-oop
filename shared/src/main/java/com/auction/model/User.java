@@ -40,7 +40,7 @@ public abstract class User implements Serializable {
     this.address = other.address;
   }
 
-  // ===== ABSTRACT (ĂN ĐIỂM) =====
+  // ===== ABSTRACT =====
   public abstract String getRole();
 
   // ===== GETTER =====

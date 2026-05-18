@@ -16,30 +16,37 @@ public class Auction implements Serializable {
   private static final long serialVersionUID = 1L;
 
   private Long id;
-  private Long itemId; // FIX DESIGN
+  private Long itemId;
   private double startingPrice;
+  private double minStep;
   private LocalDateTime startTime;
   private LocalDateTime endTime;
   private AuctionStatus status;
 
   private final List<Bid> bids = new ArrayList<>();
 
-  // 🔹 New fields
-  private Bid highestBid;     // current leader (can change)
+  private Bid highestBid;
   private Long winnerId;    // final result (only set when closed)
 
-  public Auction() {}
+  public Auction() {
+  }
 
   public Auction(Long id, Long itemId, LocalDateTime startTime,
                  LocalDateTime endTime, AuctionStatus status) {
-    this(id, itemId, 0.0, startTime, endTime, status);
+    this(id, itemId, 0.0, 0.0, startTime, endTime, status);
   }
 
   public Auction(Long id, Long itemId, double startingPrice, LocalDateTime startTime,
                  LocalDateTime endTime, AuctionStatus status) {
+    this(id, itemId, startingPrice, 0.0, startTime, endTime, status);
+  }
+
+  public Auction(Long id, Long itemId, double startingPrice, double minStep, LocalDateTime startTime,
+                 LocalDateTime endTime, AuctionStatus status) {
     this.id = id;
     this.itemId = itemId;
     this.startingPrice = startingPrice;
+    this.minStep = minStep;
     this.startTime = startTime;
     this.endTime = endTime;
     this.status = status;
@@ -58,6 +65,7 @@ public class Auction implements Serializable {
       this.id = other.id;
       this.itemId = other.itemId;
       this.startingPrice = other.startingPrice;
+      this.minStep = other.minStep;
       this.startTime = other.startTime;
       this.endTime = other.endTime;
       this.status = other.status;
@@ -79,10 +87,16 @@ public class Auction implements Serializable {
       throw new AuctionClosedException("Auction is not running");
     }
 
-    double currentMax = (highestBid == null) ? startingPrice : highestBid.getAmount();
-
-    if (bid.getAmount() <= currentMax) {
-      throw new InvalidBidException("Giá đặt phải lớn hơn giá cao nhất hiện tại (" + currentMax + ")");
+    if (highestBid == null) {
+      if (bid.getAmount() < startingPrice) {
+        throw new InvalidBidException("Giá đặt tối thiểu là " + startingPrice);
+      }
+    } else {
+      double currentMax = highestBid.getAmount();
+      double minimumBid = currentMax + minStep;
+      if (bid.getAmount() <= currentMax || bid.getAmount() < minimumBid) {
+        throw new InvalidBidException("Giá đặt tối thiểu là " + minimumBid);
+      }
     }
 
     Bid newBid = new Bid(bid); //defensive copy
@@ -106,6 +120,10 @@ public class Auction implements Serializable {
     return startingPrice;
   }
 
+  public double getMinStep() {
+    return minStep;
+  }
+
   public AuctionStatus getStatus() {
     return status;
   }
@@ -124,8 +142,9 @@ public class Auction implements Serializable {
         : new Bid(highestBid);
   }
 
-  public Long getWinnerId(){
-    return winnerId; }
+  public Long getWinnerId() {
+    return winnerId;
+  }
 
   public synchronized void setStatus(AuctionStatus status) {
     this.status = status;
@@ -137,6 +156,10 @@ public class Auction implements Serializable {
 
   public synchronized void setEndTime(LocalDateTime endTime) {
     this.endTime = endTime;
+  }
+
+  public synchronized void setMinStep(double minStep) {
+    this.minStep = minStep;
   }
 
   @Override

@@ -28,13 +28,30 @@ public class ItemServiceImpl implements ItemService {
     this.repo = repo;
 
     // Load dữ liệu từ file .dat lên RAM ngay khi khởi động
-    this.items = new ConcurrentHashMap<>(repo.load());
+    Map<Long, Item> loadedItems = new ConcurrentHashMap<>(repo.load());
+
+    int removedCount = (int) loadedItems.values().stream()
+        .filter(item -> item == null || item.getOwnerId() == null)
+        .count();
+
+    if (removedCount > 0) {
+      loadedItems.entrySet().removeIf(entry -> entry.getValue() == null
+          || entry.getValue().getOwnerId() == null);
+      System.out.println("[Warning] Removed " + removedCount + " legacy items without ownerId");
+      repo.save(loadedItems.values());
+    }
+
+    this.items = loadedItems;
   }
 
   @Override
-  public synchronized Item addItem(String type, String name, String description, double startingPrice) {
+  public synchronized Item addItem(String type, String name, String description,
+                                   double startingPrice, Long ownerId) {
     // --- BƯỚC 1: KIỂM TRA ĐẦU VÀO (VALIDATION) ---
     ItemValidator.validateAddItem(type, name, description, startingPrice);
+    if (ownerId == null) {
+      throw new ValidationException("Owner id cannot be null");
+    }
 
     // --- BƯỚC 2: XIN ID MỚI TỪ THỦ KHO ---
     // Tự sinh ID dựa trên số ID tĩnh đang có trên RAM
@@ -45,13 +62,13 @@ public class ItemServiceImpl implements ItemService {
     ItemCreator creator;
     switch (type.toUpperCase()) {
       case "ART":
-        creator = new ArtCreator(newId, name, description, startingPrice, "", 0);
+        creator = new ArtCreator(newId, name, description, startingPrice, "", 0, ownerId);
         break;
       case "ELECTRONICS":
-        creator = new ElectronicsCreator(newId, name, description, startingPrice);
+        creator = new ElectronicsCreator(newId, name, description, startingPrice, ownerId);
         break;
       case "VEHICLE":
-        creator = new VehicleCreator(newId, name, description, startingPrice, 0, "");
+        creator = new VehicleCreator(newId, name, description, startingPrice, 0, "", ownerId);
         break;
       default:
         throw new ValidationException("Loại sản phẩm không hợp lệ: " + type);
@@ -80,6 +97,17 @@ public class ItemServiceImpl implements ItemService {
   }
 
   @Override
+  public synchronized List<Item> getItemsByOwnerId(Long ownerId) {
+    if (ownerId == null) {
+      return List.of();
+    }
+
+    return items.values().stream()
+        .filter(item -> ownerId.equals(item.getOwnerId()))
+        .toList();
+  }
+
+  @Override
   public synchronized void deleteItem(Long id) {
     ItemValidator.validateDelete(id);
 
@@ -98,8 +126,25 @@ public class ItemServiceImpl implements ItemService {
   }
 
   @Override
+  public synchronized void deleteItemForOwner(Long id, Long ownerId) {
+    Item item = items.get(id);
+    if (item == null) {
+      throw new ValidationException("Item not found");
+    }
+    if (ownerId == null || !ownerId.equals(item.getOwnerId())) {
+      throw new ValidationException("Unauthorized: item does not belong to seller");
+    }
+    deleteItem(id);
+  }
+
+  @Override
   public synchronized void updateItem(Long id, Item updatedItem) {
     ItemValidator.validateUpdate(id, updatedItem);
+
+    if (AuctionManager.getInstance().getAllAuctions().stream()
+        .anyMatch(auction -> id.equals(auction.getItemId()))) {
+      throw new ValidationException("Cannot update item with existing auction");
+    }
 
     Item old = items.replace(id, updatedItem);
 
@@ -108,5 +153,20 @@ public class ItemServiceImpl implements ItemService {
     }
 
     repo.save(items.values());
+  }
+
+  @Override
+  public synchronized void updateItemForOwner(Long id, Item updatedItem, Long ownerId) {
+    Item old = items.get(id);
+    if (old == null) {
+      throw new ValidationException("Item not found");
+    }
+    if (ownerId == null || !ownerId.equals(old.getOwnerId())) {
+      throw new ValidationException("Unauthorized: item does not belong to seller");
+    }
+    if (!ownerId.equals(updatedItem.getOwnerId())) {
+      throw new ValidationException("Item owner cannot be changed");
+    }
+    updateItem(id, updatedItem);
   }
 }

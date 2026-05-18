@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -27,17 +28,18 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class AuctionServiceTest {
 
   public static final long ID = 1L;
-  private static final long NEW_AUCTION_ID = 3L;
   private static final long NEW_ITEM_ID = 202L;
   public static final long ITEM_ID = 100L;
   public static final long ID1 = 2L;
   public static final long ITEM_ID1 = 101L;
+  private static final long SECOND_NEW_ITEM_ID = 203L;
   public static final long BIDDER_ID = 88L;
   public static final double AMOUNT = 1000.0;
 
@@ -74,7 +76,8 @@ public class AuctionServiceTest {
     private final Map<Long, Item> store = new HashMap<>();
 
     @Override
-    public Item addItem(String type, String name, String description, double startingPrice) {
+    public Item addItem(String type, String name, String description,
+                        double startingPrice, Long ownerId) {
       throw new UnsupportedOperationException("Not used in this test");
     }
 
@@ -92,12 +95,29 @@ public class AuctionServiceTest {
     }
 
     @Override
+    public List<Item> getItemsByOwnerId(Long ownerId) {
+      return store.values().stream()
+          .filter(item -> ownerId != null && ownerId.equals(item.getOwnerId()))
+          .toList();
+    }
+
+    @Override
     public void deleteItem(Long id) {
       throw new UnsupportedOperationException("Not used in this test");
     }
 
     @Override
+    public void deleteItemForOwner(Long id, Long ownerId) {
+      throw new UnsupportedOperationException("Not used in this test");
+    }
+
+    @Override
     public void updateItem(Long id, Item updatedItem) {
+      throw new UnsupportedOperationException("Not used in this test");
+    }
+
+    @Override
+    public void updateItemForOwner(Long id, Item updatedItem, Long ownerId) {
       throw new UnsupportedOperationException("Not used in this test");
     }
 
@@ -128,10 +148,11 @@ public class AuctionServiceTest {
     runningAuction.addBid(new Bid(10L, ID1, BIDDER_ID, AMOUNT, LocalDateTime.now()));
     fakeRepo.seed(runningAuction);
 
-    fakeItemService.seed(new Electronics(ITEM_ID, "item-100", "desc", 1000.0));
-    fakeItemService.seed(new Electronics(ITEM_ID1, "item-101", "desc", 1000.0));
-    fakeItemService.seed(new Electronics(NEW_ITEM_ID, "item-202", "desc", 1200.0));
-    fakeItemService.seed(new Electronics(999L, "item-999", "desc", 1500.0));
+    fakeItemService.seed(new Electronics(ITEM_ID, "item-100", "desc", 1000.0, 10L));
+    fakeItemService.seed(new Electronics(ITEM_ID1, "item-101", "desc", 1000.0, 10L));
+    fakeItemService.seed(new Electronics(NEW_ITEM_ID, "item-202", "desc", 1200.0, 10L));
+    fakeItemService.seed(new Electronics(SECOND_NEW_ITEM_ID, "item-203", "desc", 1300.0, 10L));
+    fakeItemService.seed(new Electronics(999L, "item-999", "desc", 1500.0, 20L));
 
     auctionService = new AuctionServiceImpl(fakeRepo, fakeItemService);
   }
@@ -164,6 +185,22 @@ public class AuctionServiceTest {
   }
 
   @Test
+  void testPlaceBidThrowsInvalidBidExceptionWhenBelowMinStep() {
+    Auction auction = new Auction(3L, 999L, 1000.0, 200.0,
+        LocalDateTime.now().minusHours(1),
+        LocalDateTime.now().plusHours(1),
+        AuctionStatus.RUNNING);
+    auction.addBid(new Bid(1L, 3L, 88L, 1000.0, LocalDateTime.now()));
+    fakeRepo.seed(auction);
+    AuctionManager.getInstance().upsertAuction(auction);
+
+    assertThrows(InvalidBidException.class, () ->
+            auctionService.placeBid(3L, 99L, 1100.0),
+        "Phải ném InvalidBidException khi bid không đạt current + minStep"
+    );
+  }
+
+  @Test
   void testPlaceBidSuccess() {
     assertDoesNotThrow(() ->
             auctionService.placeBid(ID1, 99L, 1500.0),
@@ -192,18 +229,20 @@ public class AuctionServiceTest {
     LocalDateTime startTime = LocalDateTime.now().plusHours(2);
     LocalDateTime endTime = LocalDateTime.now().plusHours(4);
 
-    assertDoesNotThrow(() ->
-            auctionService.createAuction(NEW_AUCTION_ID, NEW_ITEM_ID, startTime, endTime),
+    Auction createdAuction = assertDoesNotThrow(() ->
+            auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, 50.0, 10L, "SELLER"),
         "Không được ném exception khi tạo auction hợp lệ"
     );
 
-    Auction createdAuction = auctionService.getAuctionById(NEW_AUCTION_ID);
+    Auction fetchedAuction = auctionService.getAuctionById(createdAuction.getId());
 
-    assertEquals(NEW_AUCTION_ID, createdAuction.getId(),
+    assertEquals(createdAuction.getId(), fetchedAuction.getId(),
         "Auction mới phải có id đúng");
-    assertEquals(NEW_ITEM_ID, createdAuction.getItemId(),
+    assertEquals(NEW_ITEM_ID, fetchedAuction.getItemId(),
         "Auction mới phải có itemId đúng");
-    assertEquals(AuctionStatus.OPEN, createdAuction.getStatus(),
+    assertEquals(50.0, fetchedAuction.getMinStep(), 0.001,
+        "Auction mới phải lưu minStep đúng");
+    assertEquals(AuctionStatus.OPEN, fetchedAuction.getStatus(),
         "Auction mới tạo với startTime tương lai phải ở trạng thái OPEN");
   }
 
@@ -219,14 +258,23 @@ public class AuctionServiceTest {
   }
 
   @Test
-  void testCreateDuplicateAuctionThrowsException() {
-    LocalDateTime startTime = LocalDateTime.now().plusHours(1);
-    LocalDateTime endTime = LocalDateTime.now().plusHours(2);
+  void testCreateAuctionGeneratesUniqueId() {
+    LocalDateTime firstStartTime = LocalDateTime.now().plusHours(1);
+    LocalDateTime firstEndTime = LocalDateTime.now().plusHours(2);
+    LocalDateTime secondStartTime = LocalDateTime.now().plusHours(3);
+    LocalDateTime secondEndTime = LocalDateTime.now().plusHours(4);
 
-    assertThrows(ValidationException.class, () ->
-            auctionService.createAuction(ID1, 999L, startTime, endTime),
-        "Tạo auction trùng ID phải ném ValidationException"
+    Auction first = assertDoesNotThrow(() ->
+            auctionService.createAuction(NEW_ITEM_ID, firstStartTime, firstEndTime, 50.0, 10L, "SELLER"),
+        "Tạo auction đầu tiên hợp lệ không được ném exception"
     );
+    Auction second = assertDoesNotThrow(() ->
+            auctionService.createAuction(SECOND_NEW_ITEM_ID, secondStartTime, secondEndTime, 50.0, 10L, "SELLER"),
+        "Tạo auction thứ hai hợp lệ không được ném exception"
+    );
+
+    assertTrue(!first.getId().equals(second.getId()),
+        "Server phải sinh ID khác nhau cho mỗi auction mới");
   }
 
   @Test
@@ -275,7 +323,7 @@ public class AuctionServiceTest {
     LocalDateTime startTime = LocalDateTime.now().minusHours(1);
     LocalDateTime endTime = LocalDateTime.now().plusHours(2);
     assertThrows(ValidationException.class, () ->
-            auctionService.createAuction(999L, NEW_ITEM_ID, startTime, endTime)
+            auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, 50.0, 10L, "SELLER")
     );
   }
 
@@ -284,7 +332,16 @@ public class AuctionServiceTest {
     LocalDateTime startTime = LocalDateTime.now().plusHours(2);
     LocalDateTime endTime = LocalDateTime.now().plusHours(1);
     assertThrows(ValidationException.class, () ->
-            auctionService.createAuction(999L, NEW_ITEM_ID, startTime, endTime)
+            auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, 50.0, 10L, "SELLER")
+    );
+  }
+
+  @Test
+  void testCreateAuctionEqualStartAndEndTimeThrowsException() {
+    LocalDateTime startTime = LocalDateTime.now().plusHours(2);
+
+    assertThrows(ValidationException.class, () ->
+            auctionService.createAuction(NEW_ITEM_ID, startTime, startTime, 50.0, 10L, "SELLER")
     );
   }
 
@@ -294,6 +351,436 @@ public class AuctionServiceTest {
     LocalDateTime endTime = LocalDateTime.now().plusHours(3);
 
     assertThrows(ValidationException.class, () ->
-        auctionService.createAuction(5000L, 5000L, startTime, endTime));
+        auctionService.createAuction(5000L, startTime, endTime, 50.0, 10L, "SELLER"));
+  }
+
+  @Test
+  void testCreateAuctionWithZeroMinStepThrowsException() {
+    LocalDateTime startTime = LocalDateTime.now().plusHours(2);
+    LocalDateTime endTime = LocalDateTime.now().plusHours(3);
+
+    assertThrows(ValidationException.class, () ->
+        auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, 0.0, 10L, "SELLER"));
+  }
+
+  @Test
+  void testCreateAuctionWithNegativeMinStepThrowsException() {
+    LocalDateTime startTime = LocalDateTime.now().plusHours(2);
+    LocalDateTime endTime = LocalDateTime.now().plusHours(3);
+
+    assertThrows(ValidationException.class, () ->
+        auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, -1.0, 10L, "SELLER"));
+  }
+
+  @Test
+  void testCreateAuctionWithOtherSellerItemThrowsException() {
+    LocalDateTime startTime = LocalDateTime.now().plusHours(2);
+    LocalDateTime endTime = LocalDateTime.now().plusHours(3);
+
+    assertThrows(ValidationException.class, () ->
+        auctionService.createAuction(999L, startTime, endTime, 50.0, 10L, "SELLER"));
+  }
+
+  @Test
+  void testCreateAuctionWithAdminIgnoresOwnershipCheck() {
+    LocalDateTime startTime = LocalDateTime.now().plusHours(2);
+    LocalDateTime endTime = LocalDateTime.now().plusHours(3);
+
+    assertDoesNotThrow(() ->
+        auctionService.createAuction(999L, startTime, endTime, 50.0, 999L, "ADMIN"));
+  }
+
+  @Test
+  void testCreateAuctionWithAssignedItemThrowsException() {
+    LocalDateTime startTime = LocalDateTime.now().plusHours(2);
+    LocalDateTime endTime = LocalDateTime.now().plusHours(3);
+
+    assertDoesNotThrow(() ->
+        auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, 50.0, 10L, "SELLER"));
+
+    assertThrows(ValidationException.class, () ->
+        auctionService.createAuction(NEW_ITEM_ID, startTime.plusHours(2), endTime.plusHours(2), 50.0, 10L, "SELLER"));
+  }
+
+  @Test
+  void testUpdateOpenAuctionForOwnerSuccess() {
+    Auction auction = auctionService.createAuction(NEW_ITEM_ID, LocalDateTime.now().plusHours(2),
+        LocalDateTime.now().plusHours(3), 50.0, 10L, "SELLER");
+    LocalDateTime newStart = LocalDateTime.now().plusHours(4);
+    LocalDateTime newEnd = LocalDateTime.now().plusHours(5);
+
+    assertDoesNotThrow(() ->
+        auctionService.updateAuction(auction.getId(), newStart, newEnd, 75.0, 10L, "SELLER"));
+
+    Auction updatedAuction = auctionService.getAuctionById(auction.getId());
+    assertEquals(75.0, updatedAuction.getMinStep(), 0.001);
+    assertEquals(newStart, updatedAuction.getStartTime());
+  }
+
+  @Test
+  void testUpdateAuctionForOtherSellerThrowsException() {
+    Auction auction = auctionService.createAuction(NEW_ITEM_ID, LocalDateTime.now().plusHours(2),
+        LocalDateTime.now().plusHours(3), 50.0, 10L, "SELLER");
+
+    assertThrows(ValidationException.class, () ->
+        auctionService.updateAuction(auction.getId(), LocalDateTime.now().plusHours(4),
+            LocalDateTime.now().plusHours(5), 75.0, 20L, "SELLER"));
+  }
+
+  @Test
+  void testUpdateRunningAuctionThrowsException() {
+    assertThrows(AuctionClosedException.class, () ->
+        auctionService.updateAuction(ID1, LocalDateTime.now().plusHours(4),
+            LocalDateTime.now().plusHours(5), 75.0, 10L, "SELLER"));
+  }
+
+  @Test
+  void testDeleteOpenAuctionForOwnerSuccess() {
+    Auction auction = auctionService.createAuction(NEW_ITEM_ID, LocalDateTime.now().plusHours(2),
+        LocalDateTime.now().plusHours(3), 50.0, 10L, "SELLER");
+
+    assertDoesNotThrow(() -> auctionService.deleteAuction(auction.getId(), 10L, "SELLER"));
+    assertThrows(ValidationException.class, () -> auctionService.getAuctionById(auction.getId()));
+  }
+
+  @Test
+  void testPlaceBidPersistsUpdatedHighestBidToRepository() {
+    auctionService.placeBid(ID1, 99L, 1500.0);
+
+    Auction persistedAuction = fakeRepo.load().get(ID1);
+    assertNotNull(persistedAuction);
+    assertNotNull(persistedAuction.getHighestBid());
+    assertEquals(1500.0, persistedAuction.getHighestBid().getAmount(), 0.001);
+  }
+
+  @Test
+  void testUpdateAuctionPersistsUpdatedFieldsToRepository() {
+    Auction createdAuction = auctionService.createAuction(NEW_ITEM_ID,
+        LocalDateTime.now().plusHours(2), LocalDateTime.now().plusHours(3), 50.0, 10L, "SELLER");
+    LocalDateTime updatedStart = LocalDateTime.now().plusHours(4);
+    LocalDateTime updatedEnd = LocalDateTime.now().plusHours(5);
+
+    auctionService.updateAuction(createdAuction.getId(), updatedStart, updatedEnd, 75.0, 10L, "SELLER");
+
+    Auction persistedAuction = fakeRepo.load().get(createdAuction.getId());
+    assertNotNull(persistedAuction);
+    assertEquals(updatedStart, persistedAuction.getStartTime());
+    assertEquals(updatedEnd, persistedAuction.getEndTime());
+    assertEquals(75.0, persistedAuction.getMinStep(), 0.001);
+  }
+
+  @Test
+  void testDeleteAuctionRemovesFromRepository() {
+    Auction createdAuction = auctionService.createAuction(NEW_ITEM_ID,
+        LocalDateTime.now().plusHours(2), LocalDateTime.now().plusHours(3), 50.0, 10L, "SELLER");
+
+    auctionService.deleteAuction(createdAuction.getId(), 10L, "SELLER");
+
+    assertTrue(!fakeRepo.load().containsKey(createdAuction.getId()));
+  }
+
+  @Test
+  void testGetAllAuctionsRefreshesStatusPersistsAndNotifiesStatusChanged() {
+    Auction expiringAuction = new Auction(300L, 700L, 1000.0, 50.0,
+        LocalDateTime.now().minusHours(2),
+        LocalDateTime.now().minusMinutes(1),
+        AuctionStatus.RUNNING);
+    fakeRepo.seed(expiringAuction);
+    AuctionManager.getInstance().upsertAuction(expiringAuction);
+
+    RecordingObserver observer = new RecordingObserver();
+    auctionService.addObserver(observer);
+
+    Collection<Auction> auctions = auctionService.getAllAuctions();
+
+    Auction updatedAuction = auctions.stream()
+        .filter(auction -> Long.valueOf(300L).equals(auction.getId()))
+        .findFirst()
+        .orElseThrow();
+    assertEquals(AuctionStatus.CANCELED, updatedAuction.getStatus());
+    assertEquals("STATUS_CHANGED", observer.events.stream()
+        .filter(event -> Long.valueOf(300L).equals(event.auctionId))
+        .findFirst()
+        .orElseThrow().eventType);
+
+    Auction persistedAuction = fakeRepo.load().get(300L);
+    assertNotNull(persistedAuction);
+    assertEquals(AuctionStatus.CANCELED, persistedAuction.getStatus());
+  }
+
+  @Test
+  void testGetAuctionByIdRefreshesStatusAndNotifiesStatusChanged() {
+    Auction expiringAuction = new Auction(301L, 701L, 1000.0, 50.0,
+        LocalDateTime.now().minusHours(2),
+        LocalDateTime.now().minusMinutes(1),
+        AuctionStatus.RUNNING);
+    fakeRepo.seed(expiringAuction);
+    AuctionManager.getInstance().upsertAuction(expiringAuction);
+
+    RecordingObserver observer = new RecordingObserver();
+    auctionService.addObserver(observer);
+
+    Auction fetchedAuction = auctionService.getAuctionById(301L);
+
+    assertEquals(AuctionStatus.CANCELED, fetchedAuction.getStatus());
+    assertTrue(observer.events.stream().anyMatch(event ->
+        Long.valueOf(301L).equals(event.auctionId) && "STATUS_CHANGED".equals(event.eventType)));
+  }
+
+  @Test
+  void testObserverReceivesCreatedUpdatedDeletedAndStatusChangedEvents() {
+    RecordingObserver observer = new RecordingObserver();
+    auctionService.addObserver(observer);
+
+    Auction createdAuction = auctionService.createAuction(NEW_ITEM_ID,
+        LocalDateTime.now().plusHours(2), LocalDateTime.now().plusHours(3), 50.0, 10L, "SELLER");
+    auctionService.updateAuction(createdAuction.getId(),
+        LocalDateTime.now().plusHours(4), LocalDateTime.now().plusHours(5), 75.0, 10L, "SELLER");
+    auctionService.deleteAuction(createdAuction.getId(), 10L, "SELLER");
+
+    Auction expiringAuction = new Auction(302L, 702L, 1000.0, 50.0,
+        LocalDateTime.now().minusHours(2),
+        LocalDateTime.now().minusMinutes(1),
+        AuctionStatus.RUNNING);
+    fakeRepo.seed(expiringAuction);
+    AuctionManager.getInstance().upsertAuction(expiringAuction);
+    auctionService.getAuctionById(302L);
+
+    List<String> eventTypes = observer.events.stream().map(event -> event.eventType).toList();
+    assertTrue(eventTypes.contains("CREATED"));
+    assertTrue(eventTypes.contains("UPDATED"));
+    assertTrue(eventTypes.contains("DELETED"));
+    assertTrue(eventTypes.contains("STATUS_CHANGED"));
+  }
+
+  @Test
+  void testDeleteFinishedAuctionThrowsException() {
+    assertThrows(ValidationException.class, () -> auctionService.deleteAuction(ID, 10L, "SELLER"));
+  }
+
+  @Test
+  void testAdminCanUpdateAndDeleteOpenAuction() {
+    Auction auction = auctionService.createAuction(999L, LocalDateTime.now().plusHours(2),
+        LocalDateTime.now().plusHours(3), 50.0, 999L, "ADMIN");
+
+    assertDoesNotThrow(() ->
+        auctionService.updateAuction(auction.getId(), LocalDateTime.now().plusHours(4),
+            LocalDateTime.now().plusHours(5), 75.0, 999L, "ADMIN"));
+    assertDoesNotThrow(() -> auctionService.deleteAuction(auction.getId(), 999L, "ADMIN"));
+  }
+
+  @Test
+  void testConcurrentCreateAuctionDifferentItemsProduceUniqueIds() throws InterruptedException {
+    LocalDateTime start = LocalDateTime.now().plusDays(1);
+    LocalDateTime end = start.plusHours(2);
+
+    CountDownLatch readyLatch = new CountDownLatch(2);
+    CountDownLatch startLatch = new CountDownLatch(1);
+    CountDownLatch doneLatch = new CountDownLatch(2);
+    ExecutorService executor = Executors.newFixedThreadPool(2);
+
+    Auction[] createdAuctions = new Auction[2];
+    Throwable[] failures = new Throwable[2];
+
+    executor.submit(() -> {
+      try {
+        readyLatch.countDown();
+        startLatch.await();
+        createdAuctions[0] = auctionService.createAuction(NEW_ITEM_ID, start, end, 50.0, 10L, "SELLER");
+      } catch (Throwable t) {
+        failures[0] = t;
+      } finally {
+        doneLatch.countDown();
+      }
+    });
+
+    executor.submit(() -> {
+      try {
+        readyLatch.countDown();
+        startLatch.await();
+        createdAuctions[1] = auctionService.createAuction(SECOND_NEW_ITEM_ID, start, end, 50.0, 10L, "SELLER");
+      } catch (Throwable t) {
+        failures[1] = t;
+      } finally {
+        doneLatch.countDown();
+      }
+    });
+
+    assertTrue(readyLatch.await(5, TimeUnit.SECONDS), "Hai thread phải sẵn sàng trong 5 giây");
+    startLatch.countDown();
+    assertTrue(doneLatch.await(5, TimeUnit.SECONDS), "Hai thread phải hoàn thành trong 5 giây");
+    executor.shutdown();
+
+    assertEquals(null, failures[0], "Thread tạo auction item đầu tiên không được fail");
+    assertEquals(null, failures[1], "Thread tạo auction item thứ hai không được fail");
+    assertNotNull(createdAuctions[0], "Auction thứ nhất phải được tạo thành công");
+    assertNotNull(createdAuctions[1], "Auction thứ hai phải được tạo thành công");
+    assertTrue(!createdAuctions[0].getId().equals(createdAuctions[1].getId()),
+        "Hai auction tạo đồng thời cho item khác nhau phải có ID khác nhau");
+
+    Collection<Auction> allAuctions = AuctionManager.getInstance().getAllAuctions();
+    long newAuctionCount = allAuctions.stream()
+        .filter(auction -> NEW_ITEM_ID == auction.getItemId() || SECOND_NEW_ITEM_ID == auction.getItemId())
+        .count();
+    assertEquals(2L, newAuctionCount,
+        "Manager phải có đúng 2 auction mới cho hai item khác nhau");
+
+    long persistedNewAuctionCount = fakeRepo.load().values().stream()
+        .filter(auction -> NEW_ITEM_ID == auction.getItemId() || SECOND_NEW_ITEM_ID == auction.getItemId())
+        .count();
+    assertEquals(2L, persistedNewAuctionCount,
+        "Repository phải persist đúng 2 auction mới cho hai item khác nhau");
+  }
+
+  @Test
+  void testConcurrentCreateAuctionSameItemAllowsExactlyOneSuccess() throws InterruptedException {
+    LocalDateTime start = LocalDateTime.now().plusDays(1);
+    LocalDateTime end = start.plusHours(2);
+
+    CountDownLatch readyLatch = new CountDownLatch(2);
+    CountDownLatch startLatch = new CountDownLatch(1);
+    CountDownLatch doneLatch = new CountDownLatch(2);
+    ExecutorService executor = Executors.newFixedThreadPool(2);
+
+    Auction[] createdAuctions = new Auction[2];
+    Throwable[] failures = new Throwable[2];
+
+    executor.submit(() -> {
+      try {
+        readyLatch.countDown();
+        startLatch.await();
+        createdAuctions[0] = auctionService.createAuction(NEW_ITEM_ID, start, end, 50.0, 10L, "SELLER");
+      } catch (Throwable t) {
+        failures[0] = t;
+      } finally {
+        doneLatch.countDown();
+      }
+    });
+
+    executor.submit(() -> {
+      try {
+        readyLatch.countDown();
+        startLatch.await();
+        createdAuctions[1] = auctionService.createAuction(NEW_ITEM_ID, start, end, 50.0, 10L, "SELLER");
+      } catch (Throwable t) {
+        failures[1] = t;
+      } finally {
+        doneLatch.countDown();
+      }
+    });
+
+    assertTrue(readyLatch.await(5, TimeUnit.SECONDS), "Hai thread phải sẵn sàng trong 5 giây");
+    startLatch.countDown();
+    assertTrue(doneLatch.await(5, TimeUnit.SECONDS), "Hai thread phải hoàn thành trong 5 giây");
+    executor.shutdown();
+
+    int successCount = 0;
+    int failureCount = 0;
+    for (int i = 0; i < 2; i++) {
+      if (createdAuctions[i] != null) {
+        successCount++;
+      }
+      if (failures[i] != null) {
+        failureCount++;
+      }
+    }
+
+    assertEquals(1, successCount,
+        "Hai create cùng item phải chỉ có đúng một thread thành công");
+    assertEquals(1, failureCount,
+        "Hai create cùng item phải chỉ có đúng một thread thất bại");
+
+    Collection<Auction> allAuctions = AuctionManager.getInstance().getAllAuctions();
+    long createdForSameItem = allAuctions.stream()
+        .filter(auction -> NEW_ITEM_ID == auction.getItemId())
+        .count();
+    assertEquals(1L, createdForSameItem,
+        "Manager chỉ được giữ đúng 1 auction cho item tạo đồng thời");
+
+    long persistedForSameItem = fakeRepo.load().values().stream()
+        .filter(auction -> NEW_ITEM_ID == auction.getItemId())
+        .count();
+    assertEquals(1L, persistedForSameItem,
+        "Repository chỉ được persist đúng 1 auction cho item tạo đồng thời");
+  }
+
+  @Test
+  void testConcurrentCreateFinalPersistedStateMatchesManager() throws InterruptedException {
+    LocalDateTime start = LocalDateTime.now().plusDays(1);
+    LocalDateTime end = start.plusHours(2);
+
+    CountDownLatch readyLatch = new CountDownLatch(2);
+    CountDownLatch startLatch = new CountDownLatch(1);
+    CountDownLatch doneLatch = new CountDownLatch(2);
+    ExecutorService executor = Executors.newFixedThreadPool(2);
+
+    executor.submit(() -> {
+      try {
+        readyLatch.countDown();
+        startLatch.await();
+        auctionService.createAuction(NEW_ITEM_ID, start, end, 50.0, 10L, "SELLER");
+      } catch (Throwable ignored) {
+      } finally {
+        doneLatch.countDown();
+      }
+    });
+
+    executor.submit(() -> {
+      try {
+        readyLatch.countDown();
+        startLatch.await();
+        auctionService.createAuction(SECOND_NEW_ITEM_ID, start, end, 50.0, 10L, "SELLER");
+      } catch (Throwable ignored) {
+      } finally {
+        doneLatch.countDown();
+      }
+    });
+
+    assertTrue(readyLatch.await(5, TimeUnit.SECONDS), "Hai thread phải sẵn sàng trong 5 giây");
+    startLatch.countDown();
+    assertTrue(doneLatch.await(5, TimeUnit.SECONDS), "Hai thread phải hoàn thành trong 5 giây");
+    executor.shutdown();
+
+    Map<Long, Auction> persisted = fakeRepo.load();
+    Collection<Auction> inMemory = AuctionManager.getInstance().getAllAuctions();
+
+    assertEquals(inMemory.size(), persisted.size(),
+        "Số lượng auction persisted phải bằng số lượng auction trong manager sau concurrent create");
+
+    for (Auction auction : inMemory) {
+      assertTrue(persisted.containsKey(auction.getId()),
+          "Mỗi auction trong manager phải tồn tại trong persisted store");
+      assertEquals(auction.getItemId(), persisted.get(auction.getId()).getItemId(),
+          "ItemId persisted phải đồng bộ với manager cho từng auction");
+    }
+  }
+
+  private static class RecordingObserver implements AuctionObserver {
+    private final List<Event> events = new ArrayList<>();
+
+    @Override
+    public void onBidPlaced(Long auctionId, Long bidderId, double newPrice) {
+      // not used in these tests
+    }
+
+    @Override
+    public void onAuctionUpdated(Long auctionId, String eventType) {
+      events.add(new Event(auctionId, eventType));
+    }
+
+    @Override
+    public boolean isWatching(Long auctionId) {
+      return false;
+    }
+  }
+
+  private static class Event {
+    private final Long auctionId;
+    private final String eventType;
+
+    private Event(Long auctionId, String eventType) {
+      this.auctionId = auctionId;
+      this.eventType = eventType;
+    }
   }
 }

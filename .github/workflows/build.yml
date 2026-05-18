@@ -60,7 +60,7 @@ jobs:
       #         -B: batch mode (non-interactive, phù hợp cho CI)
       # -------------------------------------------------------
       - name: 🧪 Run Unit Tests
-        run: mvn test -B --no-transfer-progress
+        run: xvfb-run -a mvn test -B --no-transfer-progress
 
       # -------------------------------------------------------
       # Bước 6: Kiểm tra Checkstyle

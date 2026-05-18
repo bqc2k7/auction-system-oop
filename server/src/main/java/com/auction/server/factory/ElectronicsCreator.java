@@ -12,17 +12,19 @@ public class ElectronicsCreator extends ItemCreator {
   private final String name;
   private final String description;
   private final double startingPrice;
+  private final Long ownerId;
 
   public ElectronicsCreator(Long id, String name, String description,
-                            double startingPrice) {
+                            double startingPrice, Long ownerId) {
     this.id = id;
     this.name = name;
     this.description = description;
     this.startingPrice = startingPrice;
+    this.ownerId = ownerId;
   }
 
   @Override
   public Item createItem() {
-    return new Electronics(id, name, description, startingPrice);
+    return new Electronics(id, name, description, startingPrice, ownerId);
   }
 }
