@@ -9,12 +9,14 @@ import com.auction.model.Item;
 import com.auction.server.repository.AuctionRepository;
 
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 import com.auction.server.validator.AuctionValidator;
+import com.auction.util.AppConstant;
 
 public class AuctionServiceImpl implements AuctionService {
   private final AuctionManager manager = AuctionManager.getInstance();
@@ -222,6 +224,9 @@ public class AuctionServiceImpl implements AuctionService {
     Bid bid = new Bid(null, auctionId, userId, bidPrice, now);
 
     manager.placeBid(auctionId, bid);
+    synchronized (auction) {
+      antiSniping(auction, now);
+    }
 
     // Nếu lệnh trên chạy thành công không văng Exception
     System.out.println("[Thành công] User " + userId + " đặt giá " + bidPrice + " cho Auction " + auctionId);
@@ -230,6 +235,31 @@ public class AuctionServiceImpl implements AuctionService {
     auctionRepository.save(manager.getAllAuctions());
 
     notifyObservers(auctionId, userId, bidPrice);
+  }
+
+  // =========================
+  // ANTI_SNIPING
+  // =========================
+  public void antiSniping(Auction auction, LocalDateTime now){
+    Duration remaining = Duration.between(
+        now,
+        auction.getEndTime()
+    );
+
+    if (!remaining.isNegative()
+        && remaining.getSeconds()
+        <= AppConstant.ANTI_SNIPING_THRESHOLD_SECONDS) {
+
+      auction.setEndTime(
+          auction.getEndTime()
+              .plusSeconds(AppConstant.ANTI_SNIPING_EXTENSION_SECONDS)
+      );
+
+      notifyAuctionUpdated(
+          auction.getId(),
+          "ANTI_SNIPING_EXTENDED"
+      );
+    }
   }
 
   // =========================
