@@ -2,6 +2,7 @@ package com.auction.client.controller;
 
 import com.auction.client.Client;
 import com.auction.client.MainApp;
+import com.auction.client.MoneyFormatter;
 import com.auction.model.Item;
 import com.auction.network.dto.CreateAuctionRequest;
 import com.auction.network.dto.CreateAuctionResponse;
@@ -93,8 +94,15 @@ public class CreateAuctionDialogController {
 
     private void loadCachedItems() {
         Collection<Item> cachedItems = MainApp.getCachedItems();
+        Long currentUserId = MainApp.getCurrentUser() == null ? null : MainApp.getCurrentUser().getId();
         itemComboBox.getItems().clear();
         for (Item item : cachedItems) {
+            if (item.getId() == null) {
+                continue;
+            }
+            if (currentUserId == null || !currentUserId.equals(item.getOwnerId())) {
+                continue;
+            }
             if (!assignedItemIds.contains(item.getId())) {
                 itemComboBox.getItems().add(item.getId() + " - " + item.getName());
             }
@@ -113,7 +121,7 @@ public class CreateAuctionDialogController {
         Long itemId = parseSelectedItemId();
         Item item = MainApp.getCachedItem(itemId);
         if (item != null) {
-            startPriceLabel.setText(String.format("%.0f VND", item.getStartingPrice()));
+            startPriceLabel.setText(MoneyFormatter.formatVnd(item.getStartingPrice()));
         } else if (itemId != null) {
             startPriceLabel.setText("Item #" + itemId + " (chưa có chi tiết trong Client)");
         } else {
@@ -147,6 +155,11 @@ public class CreateAuctionDialogController {
         }
 
         LocalDateTime startTime = buildStartTime();
+        if (startTime == null) {
+            errorLabel.setText("Thời gian bắt đầu phải ở tương lai!");
+            return;
+        }
+
         LocalDateTime endTime = startTime.plusMinutes(duration);
         CreateAuctionRequest request = new CreateAuctionRequest(itemId, startTime, endTime, minStep);
 
@@ -162,7 +175,7 @@ public class CreateAuctionDialogController {
                 .withSecond(0)
                 .withNano(0);
         if (selected.isBefore(now)) {
-            return now.minusSeconds(1);
+            return null;
         }
         return selected;
     }

@@ -114,31 +114,33 @@ public class AuctionServiceImpl implements AuctionService {
       throw new ValidationException("Creator role cannot be null");
     }
 
-    Item item = itemService.getItemById(itemId)
-        .orElseThrow(() -> new ValidationException("Item not found: " + itemId));
+    Auction auction;
+    synchronized (manager) {
+      Item item = itemService.getItemById(itemId)
+          .orElseThrow(() -> new ValidationException("Item not found: " + itemId));
 
-    if ("SELLER".equals(creatorRole) && !creatorUserId.equals(item.getOwnerId())) {
-      throw new ValidationException("Unauthorized: item does not belong to seller");
+      if ("SELLER".equals(creatorRole) && !creatorUserId.equals(item.getOwnerId())) {
+        throw new ValidationException("Unauthorized: item does not belong to seller");
+      }
+
+      if (manager.getAllAuctions().stream()
+          .anyMatch(existingAuction -> itemId.equals(existingAuction.getItemId()))) {
+        throw new ValidationException("Item already has an auction");
+      }
+
+      long newId = manager.getAllAuctions().stream()
+          .map(Auction::getId)
+          .filter(existingId -> existingId != null)
+          .max(Long::compareTo)
+          .orElse(0L) + 1L;
+
+      auction = new Auction(newId, itemId, item.getStartingPrice(), minStep,
+          startTime, endTime, AuctionStatus.OPEN);
+
+      manager.addAuction(auction);
+      auctionRepository.save(manager.getAllAuctions());
     }
 
-    if (manager.getAllAuctions().stream()
-        .anyMatch(auction -> itemId.equals(auction.getItemId()))) {
-      throw new ValidationException("Item already has an auction");
-    }
-
-    long newId = manager.getAllAuctions().stream()
-        .map(Auction::getId)
-        .filter(existingId -> existingId != null)
-        .max(Long::compareTo)
-        .orElse(0L) + 1L;
-
-    // Scheduled auctions should not be bid-able before startTime.
-    Auction auction = new Auction(newId, itemId, item.getStartingPrice(), minStep,
-        startTime, endTime, AuctionStatus.OPEN);
-
-    manager.addAuction(auction);
-
-    auctionRepository.save(manager.getAllAuctions());
     notifyAuctionUpdated(auction.getId(), "CREATED");
     return new Auction(auction);
   }

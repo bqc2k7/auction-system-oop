@@ -352,7 +352,18 @@ public class ConnectedClient implements AuctionObserver {
                     Long highestBidderId = highestBid == null ? null : highestBid.getBidderId();
                     String highestBidderName = highestBidderId == null ? null : usernamesById.get(highestBidderId);
                     double currentAmount = highestBid == null ? auction.getStartingPrice() : highestBid.getAmount();
-                    return new AuctionSummary(auction, highestBidderId, highestBidderName, currentAmount);
+                    Map<Long, String> bidderNamesById = auction.getBids().stream()
+                            .map(bid -> bid.getBidderId())
+                            .filter(id -> id != null && usernamesById.containsKey(id))
+                            .distinct()
+                            .collect(Collectors.toMap(id -> id, usernamesById::get, (left, right) -> left));
+                    return new AuctionSummary(
+                            auction,
+                            highestBidderId,
+                            highestBidderName,
+                            currentAmount,
+                            bidderNamesById
+                    );
                 })
                 .toList();
         try {
@@ -365,12 +376,7 @@ public class ConnectedClient implements AuctionObserver {
     private void handleGetItems() {
         requireAnyRole("ADMIN", "SELLER", "BIDDER");
 
-        Collection<Item> items;
-        if ("SELLER".equals(currentUser.getRole())) {
-            items = itemService.getItemsByOwnerId(currentUser.getId());
-        } else {
-            items = itemService.getAllItems();
-        }
+        Collection<Item> items = itemService.getAllItems();
 
         try {
             sendResponse(new GetItemsResponse(items));
@@ -453,9 +459,6 @@ public class ConnectedClient implements AuctionObserver {
 
     @Override
     public void onBidPlaced(Long auctionId, Long bidderId, double newPrice) {
-        if (!isWatching(auctionId)) {
-            return;
-        }
         try {
             sendResponse(new BidUpdateResponse(auctionId, bidderId, newPrice));
         } catch (IOException e) {
@@ -499,9 +502,17 @@ public class ConnectedClient implements AuctionObserver {
         }
     }
 
+    private void releaseCurrentUserSession() {
+        if (currentUser != null) {
+            userService.releaseSession(currentUser.getId());
+            currentUser = null;
+        }
+    }
+
     public void close() {
         try {
             auctionService.removeObserver(this);
+            releaseCurrentUserSession();
             // Cần đóng Stream trước, Socket sau để tránh rò rỉ bộ nhớ hoặc SocketException
             if (out != null) {
                 out.close();

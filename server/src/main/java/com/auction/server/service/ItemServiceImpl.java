@@ -28,7 +28,20 @@ public class ItemServiceImpl implements ItemService {
     this.repo = repo;
 
     // Load dữ liệu từ file .dat lên RAM ngay khi khởi động
-    this.items = new ConcurrentHashMap<>(repo.load());
+    Map<Long, Item> loadedItems = new ConcurrentHashMap<>(repo.load());
+
+    int removedCount = (int) loadedItems.values().stream()
+        .filter(item -> item == null || item.getOwnerId() == null)
+        .count();
+
+    if (removedCount > 0) {
+      loadedItems.entrySet().removeIf(entry -> entry.getValue() == null
+          || entry.getValue().getOwnerId() == null);
+      System.out.println("[Warning] Removed " + removedCount + " legacy items without ownerId");
+      repo.save(loadedItems.values());
+    }
+
+    this.items = loadedItems;
   }
 
   @Override

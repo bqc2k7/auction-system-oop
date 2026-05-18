@@ -9,6 +9,8 @@ public interface UserService {
 
   User login(String username, String password);
 
+  void releaseSession(Long userId);
+
   void deleteUser(Long id);
 
   void updateUser(Long id, String name, String password, String email, String address);

@@ -166,6 +166,8 @@ public class Client {
 
     public void close() {
         try {
+            responseListener = null;
+            pendingRequests.clear();
             executor.shutdownNow();
             scheduler.shutdownNow();
             if (socket != null) {

@@ -41,6 +41,11 @@ public class MainApp extends Application {
         stage.show();
     }
 
+    @Override
+    public void stop() {
+        disconnectCurrentClient();
+    }
+
     public static void main(String[] args) {
         launch();
     }
@@ -78,5 +83,19 @@ public class MainApp extends Application {
 
     public static Collection<Item> getCachedItems() {
         return CREATED_ITEMS.values();
+    }
+
+    public static void disconnectCurrentClient() {
+        if (globalClient != null) {
+            globalClient.close();
+            globalClient = null;
+        }
+    }
+
+    public static void resetClientSession() {
+        disconnectCurrentClient();
+        globalClient = new Client();
+        currentUser = null;
+        CREATED_ITEMS.clear();
     }
 }

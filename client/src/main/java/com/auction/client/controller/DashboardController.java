@@ -2,6 +2,7 @@ package com.auction.client.controller;
 
 import com.auction.client.Client;
 import com.auction.client.MainApp;
+import com.auction.client.MoneyFormatter;
 import com.auction.model.Auction;
 import com.auction.model.Bid;
 import com.auction.model.Item;
@@ -73,7 +74,6 @@ public class DashboardController {
     @FXML private TableColumn<AuctionRow, String> minStepColumn;
     @FXML private TableColumn<AuctionRow, String> timeColumn;
     @FXML private TableColumn<AuctionRow, String> statusColumn;
-    @FXML private TableColumn<AuctionRow, String> actionColumn;
 
     @FXML private Label detailProductName;
     @FXML private Label detailDescription;
@@ -97,7 +97,10 @@ public class DashboardController {
     private final Map<Long, Double> localAutoBids = new HashMap<>();
     private Long selectedAuctionId;
     private Long watchedAuctionId;
+    private boolean restoringAuctionSelection;
+    private SellerAuctionManagementController sellerAuctionManagementController;
     private final Map<Long, String> auctionDisplayIds = new HashMap<>();
+    private Map<Long, String> selectedBidderNamesById = Map.of();
 
     @FXML
     public void initialize() {
@@ -122,6 +125,8 @@ public class DashboardController {
                 if (newVal != null) {
                     updateDetailPanel(newVal);
                     watchAuction(newVal.getAuction());
+                } else if (!restoringAuctionSelection) {
+                    clearDetailContext();
                 }
             });
         }
@@ -208,6 +213,7 @@ public class DashboardController {
             allAuctionSummaries = auctionSummaries;
             rebuildAuctionDisplayIds(auctionSummaries);
             applyLocalFilters();
+            syncSellerAuctionDialog(auctionSummaries);
         } else if (response instanceof ErrorResponse error) {
             showError(error.message());
         } else {
@@ -244,6 +250,7 @@ public class DashboardController {
         String status = statusFilterComboBox == null ? "ALL" : statusFilterComboBox.getValue();
 
         List<AuctionSummary> filtered = allAuctionSummaries.stream()
+                .filter(summary -> summary != null && summary.auction() != null)
                 .filter(summary -> status == null
                         || "ALL".equals(status)
                         || summary.auction().getStatus().toString().equalsIgnoreCase(status))
@@ -280,7 +287,7 @@ public class DashboardController {
             rows.add(new AuctionRow(
                     getAuctionDisplayId(auction),
                     itemName,
-                    String.format("%.0f", summary.currentAmount()),
+                    MoneyFormatter.format(summary.currentAmount()),
                     formatLeader(summary),
                     formatMinStep(auction),
                     timeText,
@@ -288,12 +295,26 @@ public class DashboardController {
             ));
         }
 
-        auctionTable.setItems(rows);
-        restoreSelectedAuction(rows);
+        // Guard cả setItems lẫn restore: setItems() trigger selection listener với newVal=null,
+        // nếu không có flag thì clearDetailContext() sẽ reset selectedAuctionId trước khi restore.
+        restoringAuctionSelection = true;
+        try {
+            auctionTable.setItems(rows);
+            restoreSelectedAuction(rows);
+        } finally {
+            restoringAuctionSelection = false;
+        }
     }
 
     private void restoreSelectedAuction(List<AuctionRow> rows) {
-        if (selectedAuctionId == null || auctionTable == null) {
+        if (auctionTable == null) {
+            return;
+        }
+        // Ghi chú: restoringAuctionSelection đã được set bởi updateTableView (caller),
+        // không cần quản lý flag ở đây nữa.
+        if (selectedAuctionId == null) {
+            auctionTable.getSelectionModel().clearSelection();
+            clearDetailContext();
             return;
         }
 
@@ -302,18 +323,39 @@ public class DashboardController {
             if (auction != null && selectedAuctionId.equals(auction.getId())) {
                 auctionTable.getSelectionModel().select(row);
                 updateDetailPanel(row);
+                // Đảm bảo watch vẫn còn hiệu lực sau khi rebuild table
+                // (watchAuction tự bỏ qua nếu đã watch auction này rồi)
+                watchAuction(auction);
                 return;
             }
+        }
+
+        auctionTable.getSelectionModel().clearSelection();
+        clearDetailContext();
+    }
+
+
+    private void syncSellerAuctionDialog(List<AuctionSummary> auctionSummaries) {
+        if (sellerAuctionManagementController == null) {
+            return;
+        }
+        Long selectedDialogAuctionId = sellerAuctionManagementController.getSelectedAuctionId();
+        sellerAuctionManagementController.updateSummaries(auctionSummaries);
+        if (selectedDialogAuctionId != null
+                && sellerAuctionManagementController.isShowingAuction(selectedDialogAuctionId)) {
+            sellerAuctionManagementController.selectAuction(selectedDialogAuctionId);
+        } else {
+            sellerAuctionManagementController.clearSelection();
         }
     }
 
     private void updateDetailPanel(AuctionRow row) {
-        selectedAuction = row.getAuction();
+        selectedAuction = row != null ? row.getAuction() : null;
         selectedAuctionId = selectedAuction != null ? selectedAuction.getId() : null;
         if (selectedAuction == null) {
+            clearDetailContext();
             return;
         }
-
         Item item = MainApp.getCachedItem(selectedAuction.getItemId());
         if (item != null) {
             detailProductName.setText(item.getName());
@@ -323,13 +365,42 @@ public class DashboardController {
             detailDescription.setText("Client chưa có chi tiết Item này trong phiên hiện tại");
         }
 
-        startPriceLabel.setText(String.format("%.0f VND", selectedAuction.getStartingPrice()));
-        currentPriceDetailLabel.setText(String.format("%.0f VND", getCurrentPrice(selectedAuction)));
+        startPriceLabel.setText(MoneyFormatter.formatVnd(selectedAuction.getStartingPrice()));
+        currentPriceDetailLabel.setText(MoneyFormatter.formatVnd(getCurrentPrice(selectedAuction)));
         if (minStepDetailLabel != null) {
             minStepDetailLabel.setText(formatMinStep(selectedAuction));
         }
+        updateBidderNames(selectedAuction);
         updateBidHistory(selectedAuction);
         syncAutoBidUI(); // Đảm bảo nút Bật/Tắt luôn đúng trạng thái
+    }
+
+    private void clearDetailContext() {
+        selectedAuction = null;
+        selectedAuctionId = null;
+        watchedAuctionId = null;
+        detailProductName.setText("");
+        detailDescription.setText("");
+        selectedBidderNamesById = Map.of();
+        startPriceLabel.setText("");
+        currentPriceDetailLabel.setText("");
+        if (minStepDetailLabel != null) {
+            minStepDetailLabel.setText("");
+        }
+        if (bidHistoryListView != null) {
+            bidHistoryListView.getItems().clear();
+        }
+    }
+
+
+    private void updateBidderNames(Auction auction) {
+        selectedBidderNamesById = allAuctionSummaries.stream()
+                .filter(summary -> summary.auction() != null
+                        && summary.auction().getId() != null
+                        && summary.auction().getId().equals(auction.getId()))
+                .findFirst()
+                .map(summary -> summary.bidderNamesById() == null ? Map.<Long, String>of() : summary.bidderNamesById())
+                .orElse(Map.of());
     }
 
     private void updateBidHistory(Auction auction) {
@@ -342,9 +413,19 @@ public class DashboardController {
             return;
         }
 
-        for (Bid bid : auction.getBids()) {
-            bidHistoryListView.getItems().add("User " + bid.getBidderId() + " - " + bid.getAmount() + " VND");
+        auction.getBids().stream()
+                .sorted(Comparator.comparing(Bid::getTime, Comparator.nullsLast(Comparator.naturalOrder())).reversed())
+                .forEach(bid -> bidHistoryListView.getItems().add(
+                        formatBidderName(bid.getBidderId()) + " - " + MoneyFormatter.formatVnd(bid.getAmount())
+                ));
+    }
+
+    private String formatBidderName(Long bidderId) {
+        if (bidderId == null) {
+            return "User";
         }
+        String bidderName = selectedBidderNamesById.get(bidderId);
+        return bidderName != null && !bidderName.isBlank() ? bidderName : "User " + bidderId;
     }
 
     private double getCurrentPrice(Auction auction) {
@@ -361,7 +442,7 @@ public class DashboardController {
 
     private String formatMinStep(Auction auction) {
         double minStep = getMinStep(auction);
-        return minStep > 0 ? String.format("%.0f VND", minStep) : "N/A";
+        return minStep > 0 ? MoneyFormatter.formatVnd(minStep) : "N/A";
     }
 
     private String getAuctionDisplayId(Auction auction) {
@@ -400,18 +481,28 @@ public class DashboardController {
 
     private void handleServerPush(Object response) {
         if (response instanceof BidUpdateResponse) {
+            // Chỉ cần reload danh sách auction — items không thay đổi khi có bid mới.
+            // Gọi trực tiếp loadAuctionList() thay vì loadItemList() để tránh tạo chain
+            // 2 request (GetItems → GetAuctions) gây rối thứ tự pendingRequests queue.
             Platform.runLater(this::loadAuctionList);
         } else if (response instanceof AutoBidOutbidResponse outbid) {
             handleAutoBidOutbidResponse(outbid.getAuctionId(), outbid.getCurrentPrice(),
                 outbid.getNextBidAmount(), outbid.getMaxAmount(), outbid.isLeader());
-        } else if (response instanceof AuctionUpdateResponse) {
-            Platform.runLater(this::loadItemList);
+        } else if (response instanceof AuctionUpdateResponse auctionUpdate) {
+            String eventType = auctionUpdate.eventType();
+            if ("CREATED".equals(eventType) || "DELETED".equals(eventType)) {
+                // Auction mới tạo hoặc xoá → cần reload cả items lẫn auctions
+                Platform.runLater(this::loadItemList);
+            } else {
+                // STATUS_CHANGED, UPDATED → chỉ cần reload auctions
+                Platform.runLater(this::loadAuctionList);
+            }
         }
     }
 
     @FXML
     private void handleLogout(ActionEvent event) {
-        MainApp.setCurrentUser(null);
+        MainApp.resetClientSession();
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/auction/client/view/login-view.fxml"));
             Parent root = loader.load();
@@ -481,6 +572,16 @@ public class DashboardController {
         return assignedItemIds;
     }
 
+    private List<Item> getOwnedCachedItems() {
+        if (MainApp.getCurrentUser() == null || MainApp.getCurrentUser().getId() == null) {
+            return List.of();
+        }
+        Long currentUserId = MainApp.getCurrentUser().getId();
+        return MainApp.getCachedItems().stream()
+                .filter(item -> currentUserId.equals(item.getOwnerId()))
+                .toList();
+    }
+
     @FXML
     private void handleManageItems(ActionEvent event) {
         try {
@@ -489,7 +590,7 @@ public class DashboardController {
             Parent root = loader.load();
 
             SellerItemManagementController controller = loader.getController();
-            controller.setup(MainApp.getCachedItems(), getAssignedItemIds(), this::loadItemList);
+            controller.setup(getOwnedCachedItems(), getAssignedItemIds(), this::loadItemList);
 
             Stage dialogStage = new Stage();
             dialogStage.setTitle("Quan ly san pham");
@@ -511,8 +612,9 @@ public class DashboardController {
             Parent root = loader.load();
 
             SellerAuctionManagementController controller = loader.getController();
+            sellerAuctionManagementController = controller;
             Set<Long> sellerItemIds = new HashSet<>();
-            for (Item item : MainApp.getCachedItems()) {
+            for (Item item : getOwnedCachedItems()) {
                 if (item.getId() != null) {
                     sellerItemIds.add(item.getId());
                 }
@@ -524,6 +626,7 @@ public class DashboardController {
             dialogStage.initModality(Modality.WINDOW_MODAL);
             dialogStage.initOwner(((Node) event.getSource()).getScene().getWindow());
             dialogStage.setScene(new Scene(root));
+            dialogStage.setOnHidden(e -> sellerAuctionManagementController = null);
             dialogStage.showAndWait();
         } catch (IOException e) {
             showError("Loi tai man hinh quan ly Auction!");
@@ -555,6 +658,14 @@ public class DashboardController {
                 return;
             }
 
+            double minimumBid = selectedAuction.getHighestBid() == null
+                    ? selectedAuction.getStartingPrice()
+                    : getCurrentPrice(selectedAuction) + getMinStep(selectedAuction);
+            if (amount < minimumBid) {
+                showError("Gia dat toi thieu la " + MoneyFormatter.formatVnd(minimumBid) + "!");
+                return;
+            }
+
             client.sendRequestWithTimeout(new PlaceBidRequest(selectedAuction.getId(), amount), response -> {
                 Platform.runLater(() -> handlePlaceBidResponse(response));
             }, TIMEOUT_SECONDS);
@@ -564,9 +675,12 @@ public class DashboardController {
     }
 
     private void handlePlaceBidResponse(Object response) {
-        if (response instanceof SuccessResponse success) {
+        if (response instanceof SuccessResponse) {
             bidAmountField.clear();
-            loadAuctionList();
+            // KHÔNG gọi loadAuctionList() ở đây.
+            // Server sẽ push BidUpdateResponse đến tất cả client đang watch auction này
+            // (kể cả bidder vừa đặt giá), và handleServerPush() sẽ tự trigger refresh.
+            // Gọi thêm ở đây sẽ tạo double-refresh race condition làm rối pendingRequests queue.
         } else if (response instanceof ErrorResponse error) {
             showError("Đặt giá thất bại: " + error.message());
         } else {
