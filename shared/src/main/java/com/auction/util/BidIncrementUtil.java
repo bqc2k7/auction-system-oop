@@ -2,24 +2,24 @@ package com.auction.util;
 
 public class BidIncrementUtil {
 
-    private static final double THRESHOLD_1 = 10.0;
-    private static final double THRESHOLD_2 = 50.0;
-    private static final double THRESHOLD_3 = 100.0;
-    private static final double THRESHOLD_4 = 200.0;
-    private static final double THRESHOLD_5 = 500.0;
-    private static final double THRESHOLD_6 = 1000.0;
-    private static final double THRESHOLD_7 = 2500.0;
-    private static final double THRESHOLD_8 = 5000.0;
+    private static final double THRESHOLD_1 = 10000.0;
+    private static final double THRESHOLD_2 = 50000.0;
+    private static final double THRESHOLD_3 = 100000.0;
+    private static final double THRESHOLD_4 = 200000.0;
+    private static final double THRESHOLD_5 = 500000.0;
+    private static final double THRESHOLD_6 = 1000000.0;
+    private static final double THRESHOLD_7 = 2500000.0;
+    private static final double THRESHOLD_8 = 5000000.0;
 
-    private static final double INCREMENT_1 = 0.5;
-    private static final double INCREMENT_2 = 1.0;
-    private static final double INCREMENT_3 = 5.0;
-    private static final double INCREMENT_4 = 10.0;
-    private static final double INCREMENT_5 = 20.0;
-    private static final double INCREMENT_6 = 30.0;
-    private static final double INCREMENT_7 = 50.0;
-    private static final double INCREMENT_8 = 75.0;
-    private static final double INCREMENT_MAX = 100.0;
+    private static final double INCREMENT_1 = 2000.0;
+    private static final double INCREMENT_2 = 5000.0;
+    private static final double INCREMENT_3 = 10000.0;
+    private static final double INCREMENT_4 = 25000.0;
+    private static final double INCREMENT_5 = 50000.0;
+    private static final double INCREMENT_6 = 80000.0;
+    private static final double INCREMENT_7 = 100000.0;
+    private static final double INCREMENT_8 = 150000.0;
+    private static final double INCREMENT_MAX = 200000.0;
 
     public static double calculateIncrement(double currentPrice) {
         if (currentPrice < THRESHOLD_1) {

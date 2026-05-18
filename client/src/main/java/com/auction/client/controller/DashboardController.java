@@ -856,7 +856,7 @@ public class DashboardController {
         TextInputDialog dialog = new TextInputDialog();
         dialog.setTitle("Thông báo Auto-bid");
         dialog.setHeaderText("Kết thúc Auto-bid!");
-        dialog.setContentText("Để tiếp tục dẫn đầu, mức giá tiếp theo cần đặt là " + nextBid + " VND,\n"
+        dialog.setContentText("Để tiếp tục Auto-bid, mức giá tối thiểu cần đặt là " + nextBid + " VND,\n"
                 + "nhưng mức này đã vượt quá giới hạn tối đa bạn cài đặt (" + maxAmountStr + " VND).\n\n"
                 + "Nếu muốn tiếp tục, vui lòng nhập giá tối đa mới:");
 
