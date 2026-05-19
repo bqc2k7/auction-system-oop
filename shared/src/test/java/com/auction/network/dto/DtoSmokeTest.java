@@ -25,12 +25,15 @@ class DtoSmokeTest {
         UpdateAuctionRequest updateAuction = new UpdateAuctionRequest(3L, start, end, 20.0);
         DeleteItemRequest deleteItem = new DeleteItemRequest(4L);
         DeleteAuctionRequest deleteAuction = new DeleteAuctionRequest(5L);
+        BanUserRequest banUser = new BanUserRequest(6L, true);
+        CancelAuctionRequest cancelAuction = new CancelAuctionRequest(7L);
         LoginRequest login = new LoginRequest("user", "pass");
         RegisterRequest register = new RegisterRequest("u", "p", "e@e.com", "addr", "BIDDER");
-        PlaceBidRequest placeBid = new PlaceBidRequest(6L, 300.0);
-        WatchAuctionRequest watch = new WatchAuctionRequest(7L);
+        PlaceBidRequest placeBid = new PlaceBidRequest(8L, 300.0);
+        WatchAuctionRequest watch = new WatchAuctionRequest(9L);
         GetItemsRequest getItems = new GetItemsRequest();
         GetAuctionsRequest getAuctions = new GetAuctionsRequest();
+        GetUsersRequest getUsers = new GetUsersRequest();
 
         assertEquals("ART", createItem.getType());
         assertEquals(1L, updateItem.getItemId());
@@ -38,12 +41,16 @@ class DtoSmokeTest {
         assertEquals(3L, updateAuction.getAuctionId());
         assertEquals(4L, deleteItem.getItemId());
         assertEquals(5L, deleteAuction.getAuctionId());
+        assertEquals(6L, banUser.getUserId());
+        assertEquals(true, banUser.isBan());
+        assertEquals(7L, cancelAuction.getAuctionId());
         assertEquals("user", login.getUsername());
         assertEquals("BIDDER", register.getRole());
-        assertEquals(6L, placeBid.getAuctionId());
-        assertEquals(7L, watch.getAuctionId());
+        assertEquals(8L, placeBid.getAuctionId());
+        assertEquals(9L, watch.getAuctionId());
         assertEquals(GetItemsRequest.class, getItems.getClass());
         assertEquals(GetAuctionsRequest.class, getAuctions.getClass());
+        assertEquals(GetUsersRequest.class, getUsers.getClass());
     }
 
     @Test
@@ -62,6 +69,9 @@ class DtoSmokeTest {
         LoginResponse loginResponse = new LoginResponse(user);
         GetItemsResponse getItemsResponse = new GetItemsResponse(List.of(item));
         GetAuctionsResponse getAuctionsResponse = new GetAuctionsResponse(List.of(summary));
+        UserSummary userSummary = new UserSummary(1L, "admin", "a@a.com", "ADMIN", true);
+        GetUsersResponse getUsersResponse = new GetUsersResponse(List.of(userSummary));
+        NotificationResponse notification = new NotificationResponse("title", "message", true);
         SuccessResponse success = new SuccessResponse("ok");
         ErrorResponse error = new ErrorResponse("bad");
 
@@ -74,6 +84,11 @@ class DtoSmokeTest {
         assertEquals(user, loginResponse.user());
         assertEquals(1, getItemsResponse.items().size());
         assertEquals(1, getAuctionsResponse.auctions().size());
+        assertEquals(1, getUsersResponse.users().size());
+        assertEquals("ADMIN", getUsersResponse.users().get(0).role());
+        assertEquals(true, getUsersResponse.users().get(0).banned());
+        assertEquals("title", notification.title());
+        assertEquals(true, notification.forceLogout());
         assertEquals("ok", success.message());
         assertEquals("bad", error.message());
     }

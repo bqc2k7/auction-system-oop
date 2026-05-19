@@ -1,5 +1,6 @@
 package com.auction.client.controller;
 
+import com.auction.client.AuctionDisplayIds;
 import com.auction.client.Client;
 import com.auction.client.MainApp;
 import com.auction.client.MoneyFormatter;
@@ -15,6 +16,8 @@ import com.auction.network.dto.GetAuctionsRequest;
 import com.auction.network.dto.GetAuctionsResponse;
 import com.auction.network.dto.GetItemsRequest;
 import com.auction.network.dto.GetItemsResponse;
+import com.auction.network.dto.CancelAuctionRequest;
+import com.auction.network.dto.NotificationResponse;
 import com.auction.network.dto.PlaceBidRequest;
 import com.auction.network.dto.SetAutoBidRequest;
 import com.auction.network.dto.SuccessResponse;
@@ -225,19 +228,7 @@ public class DashboardController {
 
     private void rebuildAuctionDisplayIds(List<AuctionSummary> auctionSummaries) {
         auctionDisplayIds.clear();
-        if (auctionSummaries == null || auctionSummaries.isEmpty()) {
-            return;
-        }
-
-        List<Auction> sortedAuctions = auctionSummaries.stream()
-                .map(AuctionSummary::auction)
-                .filter(auction -> auction != null && auction.getId() != null)
-                .sorted(Comparator.comparing(Auction::getId))
-                .toList();
-
-        for (int index = 0; index < sortedAuctions.size(); index++) {
-            auctionDisplayIds.put(sortedAuctions.get(index).getId(), String.valueOf(index + 1));
-        }
+        auctionDisplayIds.putAll(AuctionDisplayIds.buildFromSummaries(auctionSummaries));
     }
 
     private void applyLocalFilters() {
@@ -340,6 +331,7 @@ public class DashboardController {
             return;
         }
         Long selectedDialogAuctionId = sellerAuctionManagementController.getSelectedAuctionId();
+        sellerAuctionManagementController.updateDisplayIds(auctionDisplayIds);
         sellerAuctionManagementController.updateSummaries(auctionSummaries);
         if (selectedDialogAuctionId != null
                 && sellerAuctionManagementController.isShowingAuction(selectedDialogAuctionId)) {
@@ -449,7 +441,7 @@ public class DashboardController {
         if (auction == null || auction.getId() == null) {
             return "N/A";
         }
-        return auctionDisplayIds.getOrDefault(auction.getId(), "N/A");
+        return AuctionDisplayIds.resolve(auctionDisplayIds, auction.getId());
     }
 
     private String formatLeader(AuctionSummary summary) {
@@ -497,23 +489,39 @@ public class DashboardController {
                 // STATUS_CHANGED, UPDATED → chỉ cần reload auctions
                 Platform.runLater(this::loadAuctionList);
             }
+        } else if (response instanceof NotificationResponse notification) {
+            Platform.runLater(() -> {
+                Alert alert = new Alert(Alert.AlertType.WARNING);
+                alert.setTitle(notification.title());
+                alert.setHeaderText(null);
+                alert.setContentText(notification.message());
+                alert.showAndWait();
+
+                if (notification.forceLogout()) {
+                    performLogout();
+                }
+            });
         }
     }
 
-    @FXML
-    private void handleLogout(ActionEvent event) {
+    private void performLogout() {
         MainApp.resetClientSession();
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/auction/client/view/login-view.fxml"));
             Parent root = loader.load();
 
-            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+            Stage stage = (Stage) userInfoLabel.getScene().getWindow();
             stage.setScene(new Scene(root));
             stage.setTitle("Auction System - Login");
             stage.show();
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
+
+    @FXML
+    private void handleLogout(ActionEvent event) {
+        performLogout();
     }
 
     @FXML
@@ -619,7 +627,12 @@ public class DashboardController {
                     sellerItemIds.add(item.getId());
                 }
             }
-            controller.setup(allAuctionSummaries, sellerItemIds, this::loadItemList);
+            controller.setup(
+                    allAuctionSummaries,
+                    sellerItemIds,
+                    Map.copyOf(auctionDisplayIds),
+                    this::loadItemList
+            );
 
             Stage dialogStage = new Stage();
             dialogStage.setTitle("Quan ly Auction");
@@ -902,7 +915,50 @@ public class DashboardController {
 
     @FXML
     private void handleDeleteAuction(ActionEvent event) {
-        showError("Server hien chua ho tro request xoa/huy phien dau gia.");
+        if (selectedAuction == null) {
+            showError("Vui lòng chọn phiên đấu giá cần hủy!");
+            return;
+        }
+        if (client == null || !client.isConnected()) {
+            showError("Client không khả dụng!");
+            return;
+        }
+
+        client.sendRequestWithTimeout(new CancelAuctionRequest(selectedAuction.getId()), response -> {
+            Platform.runLater(() -> {
+                if (response instanceof SuccessResponse) {
+                    Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                    alert.setTitle("Thành công");
+                    alert.setHeaderText(null);
+                    alert.setContentText("Đã hủy phiên đấu giá thành công!");
+                    alert.showAndWait();
+                    // Bảng sẽ tự update nhờ push notification từ server
+                } else if (response instanceof ErrorResponse error) {
+                    showError("Lỗi: " + error.message());
+                } else {
+                    showError("Phản hồi không hợp lệ!");
+                }
+            });
+        }, TIMEOUT_SECONDS);
+    }
+
+    @FXML
+    private void handleManageUsers(ActionEvent event) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/com/auction/client/view/admin-user-management-dialog.fxml"));
+            Parent root = loader.load();
+
+            Stage dialogStage = new Stage();
+            dialogStage.setTitle("Quản lý người dùng");
+            dialogStage.initModality(Modality.WINDOW_MODAL);
+            dialogStage.initOwner(((Node) event.getSource()).getScene().getWindow());
+            dialogStage.setScene(new Scene(root));
+            dialogStage.showAndWait();
+        } catch (IOException e) {
+            showError("Lỗi tải màn hình quản lý người dùng!");
+            e.printStackTrace();
+        }
     }
 
     @FXML

@@ -1,5 +1,6 @@
 package com.auction.server.repository;
 
+import com.auction.model.Admin;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
 import com.auction.model.Bidder;
@@ -101,8 +102,24 @@ class RepositoryImplTest {
     repo.save(List.of(user));
     Map<Long, User> loaded = repo.load();
 
-    assertEquals(1, loaded.size());
+    // load() ensures a default Admin exists when the saved file has none
+    assertEquals(2, loaded.size());
     assertEquals("tester", loaded.get(99L).getUsername());
+    assertTrue(loaded.get(1L) instanceof Admin);
+  }
+
+  @Test
+  void testUserRepositoryDefaultAdminBootstrapIsPersistedAndIdempotent() {
+    UserRepository repo = new UserRepositoryImpl();
+
+    Map<Long, User> firstLoad = repo.load();
+    Map<Long, User> secondLoad = repo.load();
+
+    assertEquals(firstLoad.size(), secondLoad.size());
+    assertTrue(Files.exists(USERS_FILE));
+    assertTrue(secondLoad.get(1L) instanceof Admin);
+    assertEquals("ChungBui", secondLoad.get(1L).getUsername());
+    assertEquals(1, secondLoad.values().stream().filter(user -> user instanceof Admin).count());
   }
 
   private void backupIfExists(Path source, Path backup) throws IOException {
