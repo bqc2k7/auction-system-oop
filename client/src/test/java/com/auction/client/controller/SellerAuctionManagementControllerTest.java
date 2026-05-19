@@ -2,10 +2,13 @@ package com.auction.client.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.auction.client.Client;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
+import com.auction.network.dto.SuccessResponse;
 import com.auction.network.dto.UpdateAuctionRequest;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -14,6 +17,7 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -86,6 +90,37 @@ class SellerAuctionManagementControllerTest {
             assertEquals("", minStepField.getText());
             assertTrue(((Button) getField(controller, "saveButton")).isDisable());
             assertTrue(((Button) getField(controller, "deleteButton")).isDisable());
+        });
+    }
+
+    @Test
+    void handleSaveSendsUpdateRequestFromFlowDecision() throws Exception {
+        runOnFxThread(() -> {
+            SellerAuctionManagementController controller = newController();
+            FakeClient fakeClient = new FakeClient();
+            setField(controller, "client", fakeClient);
+
+            Auction auction = openAuction(11L, 101L);
+            table(controller).getItems().add(new SellerAuctionManagementController.AuctionRow(auction, "1"));
+            table(controller).getSelectionModel().select(0);
+
+            LocalDateTime start = LocalDateTime.now().plusHours(1).withSecond(0).withNano(0);
+            LocalDateTime end = start.plusHours(1);
+            java.time.format.DateTimeFormatter formatter =
+                    java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+            ((TextField) getField(controller, "startField")).setText(start.format(formatter));
+            ((TextField) getField(controller, "endField")).setText(end.format(formatter));
+            ((TextField) getField(controller, "minStepField")).setText("250");
+
+            invoke(controller, "handleSave");
+
+            assertNotNull(fakeClient.capturedRequest);
+            assertTrue(fakeClient.capturedRequest instanceof UpdateAuctionRequest);
+            UpdateAuctionRequest request = (UpdateAuctionRequest) fakeClient.capturedRequest;
+            assertEquals(11L, request.getAuctionId());
+            assertEquals(start, request.getStartTime());
+            assertEquals(end, request.getEndTime());
+            assertEquals(250.0, request.getMinStep(), 0.001);
         });
     }
 
@@ -261,6 +296,21 @@ class SellerAuctionManagementControllerTest {
         Field field = target.getClass().getDeclaredField(fieldName);
         field.setAccessible(true);
         field.set(target, value);
+    }
+
+    private static final class FakeClient extends Client {
+        private Object capturedRequest;
+
+        @Override
+        public boolean isConnected() {
+            return true;
+        }
+
+        @Override
+        public void sendRequestWithTimeout(Object request, Consumer<Object> callback, int timeoutSeconds) {
+            capturedRequest = request;
+            callback.accept(new SuccessResponse("ok"));
+        }
     }
 
     @FunctionalInterface

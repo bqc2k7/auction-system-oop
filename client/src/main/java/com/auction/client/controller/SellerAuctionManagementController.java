@@ -4,6 +4,8 @@ import com.auction.client.AuctionDisplayIds;
 import com.auction.client.Client;
 import com.auction.client.MainApp;
 import com.auction.client.MoneyFormatter;
+import com.auction.client.flow.seller.SellerAuctionFlow;
+import com.auction.client.flow.seller.SellerAuctionSaveDecision;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
 import com.auction.model.Item;
@@ -48,6 +50,7 @@ public class SellerAuctionManagementController {
     @FXML private Button saveButton;
     @FXML private Button deleteButton;
 
+    private final SellerAuctionFlow sellerAuctionFlow = new SellerAuctionFlow();
     private Client client;
     private Runnable onChangedCallback;
     private Set<Long> sellerItemIds;
@@ -164,30 +167,20 @@ public class SellerAuctionManagementController {
         if (row == null || row.auction().getStatus() != AuctionStatus.OPEN) {
             return;
         }
-        LocalDateTime start = parseTime(startField.getText());
-        LocalDateTime end = parseTime(endField.getText());
-        Double minStep = parseMinStep();
-        if (start == null || end == null) {
-            messageLabel.setText("Thời gian phải có dạng yyyy-MM-dd HH:mm.");
-            return;
-        }
-        if (!start.isAfter(LocalDateTime.now())) {
-            messageLabel.setText("Thời gian bắt đầu phải ở tương lai.");
-            return;
-        }
-        if (!end.isAfter(start)) {
-            messageLabel.setText("Thời gian kết thúc phải sau thời gian bắt đầu.");
-            return;
-        }
-        if (minStep == null) {
-            messageLabel.setText("Bước nhảy tối thiểu phải là số lớn hơn 0.");
+
+        SellerAuctionSaveDecision decision = sellerAuctionFlow.validateSaveInput(
+                row.auction(),
+                startField.getText(),
+                endField.getText(),
+                minStepField.getText(),
+                LocalDateTime.now()
+        );
+        if (!decision.shouldSendRequest()) {
+            messageLabel.setText(decision.errorMessage());
             return;
         }
 
-        sendRequest(
-                new UpdateAuctionRequest(row.auction().getId(), start, end, minStep),
-                "Cập nhật Auction thành công."
-        );
+        sendRequest(decision.request(), "Cập nhật Auction thành công.");
     }
 
     @FXML
