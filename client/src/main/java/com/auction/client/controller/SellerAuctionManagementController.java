@@ -122,9 +122,7 @@ public class SellerAuctionManagementController {
         }
 
         auctionTable.setItems(FXCollections.observableArrayList(
-                summaries.stream()
-                        .map(AuctionSummary::auction)
-                        .filter(auction -> sellerItemIds.contains(auction.getItemId()))
+                sellerAuctionFlow.filterSellerAuctions(summaries, sellerItemIds).stream()
                         .peek(Auction::refreshStatus)
                         .map(auction -> new AuctionRow(auction, resolveDisplayId(auction.getId())))
                         .toList()

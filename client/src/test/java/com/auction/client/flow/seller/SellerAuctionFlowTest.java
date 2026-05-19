@@ -8,8 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
+import com.auction.network.dto.AuctionSummary;
 import com.auction.network.dto.UpdateAuctionRequest;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class SellerAuctionFlowTest {
@@ -125,6 +129,41 @@ class SellerAuctionFlowTest {
         assertEquals(LocalDateTime.of(2026, 5, 19, 10, 0), request.getStartTime());
         assertEquals(LocalDateTime.of(2026, 5, 19, 11, 0), request.getEndTime());
         assertEquals(250.0, request.getMinStep(), 0.001);
+    }
+
+    @Test
+    void filterSellerAuctionsReturnsOnlyAuctionsOwnedBySeller() {
+        SellerAuctionFlow flow = new SellerAuctionFlow();
+        Auction sellerAuction = openAuction(21L, 101L);
+        Auction otherAuction = openAuction(22L, 202L);
+        List<AuctionSummary> summaries = List.of(
+                new AuctionSummary(sellerAuction, null, null, 1000.0, Map.of()),
+                new AuctionSummary(otherAuction, null, null, 1000.0, Map.of())
+        );
+
+        List<Auction> filtered = flow.filterSellerAuctions(summaries, Set.of(101L));
+
+        assertEquals(1, filtered.size());
+        assertEquals(21L, filtered.get(0).getId());
+    }
+
+    @Test
+    void filterSellerAuctionsKeepsInputOrderForSellerAuctions() {
+        SellerAuctionFlow flow = new SellerAuctionFlow();
+        Auction first = openAuction(31L, 101L);
+        Auction second = openAuction(32L, 101L);
+        Auction other = openAuction(33L, 202L);
+        List<AuctionSummary> summaries = List.of(
+                new AuctionSummary(second, null, null, 1000.0, Map.of()),
+                new AuctionSummary(other, null, null, 1000.0, Map.of()),
+                new AuctionSummary(first, null, null, 1000.0, Map.of())
+        );
+
+        List<Auction> filtered = flow.filterSellerAuctions(summaries, Set.of(101L));
+
+        assertEquals(2, filtered.size());
+        assertEquals(32L, filtered.get(0).getId());
+        assertEquals(31L, filtered.get(1).getId());
     }
 
     private static Auction openAuction(Long auctionId, Long itemId) {

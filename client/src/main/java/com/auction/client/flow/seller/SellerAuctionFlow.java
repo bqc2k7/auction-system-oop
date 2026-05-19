@@ -1,13 +1,24 @@
 package com.auction.client.flow.seller;
 
 import com.auction.model.Auction;
+import com.auction.network.dto.AuctionSummary;
 import com.auction.network.dto.UpdateAuctionRequest;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
 
 public class SellerAuctionFlow {
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
+    public List<Auction> filterSellerAuctions(Collection<AuctionSummary> summaries, Set<Long> sellerItemIds) {
+        return summaries.stream()
+                .map(AuctionSummary::auction)
+                .filter(auction -> sellerItemIds.contains(auction.getItemId()))
+                .toList();
+    }
 
     public SellerAuctionSaveDecision validateSaveInput(
             Auction selectedAuction,
