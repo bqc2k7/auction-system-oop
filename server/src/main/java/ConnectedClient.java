@@ -11,6 +11,7 @@ import com.auction.network.dto.AutoBidOutbidResponse;
 import com.auction.model.Vehicle;
 import com.auction.network.dto.AuctionUpdateResponse;
 import com.auction.network.dto.BidUpdateResponse;
+import com.auction.network.dto.CancelAuctionRequest;
 import com.auction.network.dto.CreateAuctionRequest;
 import com.auction.network.dto.CreateAuctionResponse;
 import com.auction.network.dto.CreateItemRequest;
@@ -23,12 +24,17 @@ import com.auction.network.dto.GetAuctionsRequest;
 import com.auction.network.dto.GetAuctionsResponse;
 import com.auction.network.dto.GetItemsRequest;
 import com.auction.network.dto.GetItemsResponse;
+import com.auction.network.dto.GetUsersRequest;
+import com.auction.network.dto.GetUsersResponse;
 import com.auction.network.dto.LoginRequest;
 import com.auction.network.dto.LoginResponse;
+import com.auction.network.dto.NotificationResponse;
 import com.auction.network.dto.PlaceBidRequest;
 import com.auction.network.dto.RegisterRequest;
 import com.auction.network.dto.SetAutoBidRequest;
 import com.auction.network.dto.SuccessResponse;
+import com.auction.network.dto.UserSummary;
+import com.auction.network.dto.BanUserRequest;
 import com.auction.network.dto.UpdateAuctionRequest;
 import com.auction.network.dto.UpdateItemRequest;
 import com.auction.network.dto.WatchAuctionRequest;
@@ -59,6 +65,8 @@ public class ConnectedClient implements AuctionObserver {
     private final AuctionService auctionService;
     private final UserService userService;
     private final ItemService itemService;
+
+    private static final Map<Long, ConnectedClient> ACTIVE_CLIENTS = new java.util.concurrent.ConcurrentHashMap<>();
 
     private final Object writeLock = new Object();
 
@@ -100,6 +108,9 @@ public class ConnectedClient implements AuctionObserver {
         if (!isAuthenticated()) {
             throw new SecurityException("Authentication required");
         }
+        if (currentUser.isBanned()) {
+            throw new SecurityException("Tài khoản của bạn đã bị khóa.");
+        }
         if (!role.equals(currentUser.getRole())) {
             throw new SecurityException("Unauthorized: Requires " + role + " role");
         }
@@ -108,6 +119,9 @@ public class ConnectedClient implements AuctionObserver {
     private void requireAnyRole(String... roles) {
         if (!isAuthenticated()) {
             throw new SecurityException("Authentication required");
+        }
+        if (currentUser.isBanned()) {
+            throw new SecurityException("Tài khoản của bạn đã bị khóa.");
         }
         String currentRole = currentUser.getRole();
         for (String role : roles) {
@@ -168,6 +182,12 @@ public class ConnectedClient implements AuctionObserver {
                 handleSetAutoBid(request);
             } else if (req instanceof GetItemsRequest) {
                 handleGetItems();
+            } else if (req instanceof CancelAuctionRequest request) {
+                handleCancelAuction(request);
+            } else if (req instanceof GetUsersRequest) {
+                handleGetUsers();
+            } else if (req instanceof BanUserRequest request) {
+                handleBanUser(request);
             } else {
                 String message = "Unhandled request type: " + req.getClass().getSimpleName();
                 System.out.println(message);
@@ -196,6 +216,7 @@ public class ConnectedClient implements AuctionObserver {
 
         User user = userService.login(username, password);
         this.currentUser = user;
+        ACTIVE_CLIENTS.put(user.getId(), this);
 
         try {
             sendResponse(new LoginResponse(user));
@@ -326,6 +347,61 @@ public class ConnectedClient implements AuctionObserver {
             sendResponse(new SuccessResponse("Auction deleted successfully"));
         } catch (IOException e) {
             System.err.println("Failed to send delete auction response");
+        }
+    }
+
+    private void handleCancelAuction(CancelAuctionRequest request) {
+        requireRole("ADMIN");
+        auctionService.cancelAuction(request.getAuctionId(), currentUser.getId(), currentUser.getRole());
+        try {
+            sendResponse(new SuccessResponse("Auction canceled successfully"));
+        } catch (IOException e) {
+            System.err.println("Failed to send cancel auction response");
+        }
+    }
+
+    private void handleGetUsers() {
+        requireRole("ADMIN");
+        Collection<User> users = userService.getAllUsers();
+        List<UserSummary> summaries = users.stream()
+                .map(u -> new UserSummary(u.getId(), u.getUsername(), u.getEmail(), u.getRole(), u.isBanned()))
+                .toList();
+        try {
+            sendResponse(new GetUsersResponse(summaries));
+        } catch (IOException e) {
+            System.err.println("Failed to send get users response");
+        }
+    }
+
+    private void handleBanUser(BanUserRequest request) {
+        requireRole("ADMIN");
+        userService.setBanned(request.getUserId(), request.isBan());
+        if (request.isBan()) {
+            User bannedUser = userService.getAllUsers().stream()
+                    .filter(u -> u.getId().equals(request.getUserId()))
+                    .findFirst().orElse(null);
+
+            if (bannedUser != null) {
+                if ("SELLER".equals(bannedUser.getRole())) {
+                    auctionService.cancelAuctionsBySeller(bannedUser.getId());
+                } else if ("BIDDER".equals(bannedUser.getRole())) {
+                    auctionService.removeBidsByBidder(bannedUser.getId());
+                }
+            }
+
+            // Notify the banned user directly and force logout
+            ConnectedClient bannedClient = ACTIVE_CLIENTS.get(request.getUserId());
+            if (bannedClient != null) {
+                bannedClient.onNotification(
+                        "Tài khoản bị khóa",
+                        "Tài khoản của bạn đã bị khóa. Phiên đăng nhập sẽ bị chấm dứt.", true);
+            }
+        }
+
+        try {
+            sendResponse(new SuccessResponse("User status updated successfully"));
+        } catch (IOException e) {
+            System.err.println("Failed to send ban user response");
         }
     }
 
@@ -468,6 +544,11 @@ public class ConnectedClient implements AuctionObserver {
     }
 
     @Override
+    public Long getUserId() {
+        return currentUser != null ? currentUser.getId() : null;
+    }
+
+    @Override
     public void onAutoBidOutbid(Long auctionId, Long userId, double currentPrice, boolean isLeader) {
         onAutoBidOutbid(auctionId, userId, currentPrice, 0.0, 0.0, isLeader);
     }
@@ -502,14 +583,30 @@ public class ConnectedClient implements AuctionObserver {
         }
     }
 
-    private void releaseCurrentUserSession() {
-        if (currentUser != null) {
-            userService.releaseSession(currentUser.getId());
-            currentUser = null;
+    @Override
+    public void onNotification(String title, String message, boolean forceLogout) {
+        try {
+            sendResponse(new NotificationResponse(title, message, forceLogout));
+            if (forceLogout) {
+                // Let the client handle the UI reset, but we also close the connection or release session here
+                releaseCurrentUserSession();
+            }
+        } catch (IOException e) {
+            System.err.println("Failed to send notification to Client " + clientId);
         }
     }
 
-    public void close() {
+    private synchronized void releaseCurrentUserSession() {
+        User user = currentUser;
+        if (user == null) {
+            return;
+        }
+        currentUser = null;
+        ACTIVE_CLIENTS.remove(user.getId());
+        userService.releaseSession(user.getId());
+    }
+
+    public synchronized void close() {
         try {
             auctionService.removeObserver(this);
             releaseCurrentUserSession();

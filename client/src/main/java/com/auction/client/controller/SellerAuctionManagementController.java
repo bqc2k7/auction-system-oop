@@ -1,5 +1,6 @@
 package com.auction.client.controller;
 
+import com.auction.client.AuctionDisplayIds;
 import com.auction.client.Client;
 import com.auction.client.MainApp;
 import com.auction.client.MoneyFormatter;
@@ -26,6 +27,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Collection;
+import java.util.Map;
 import java.util.Set;
 
 public class SellerAuctionManagementController {
@@ -49,6 +51,7 @@ public class SellerAuctionManagementController {
     private Client client;
     private Runnable onChangedCallback;
     private Set<Long> sellerItemIds;
+    private Map<Long, String> auctionDisplayIds = Map.of();
 
     @FXML
     public void initialize() {
@@ -64,10 +67,18 @@ public class SellerAuctionManagementController {
         );
     }
 
-    public void setup(Collection<AuctionSummary> summaries, Set<Long> sellerItemIds, Runnable onChangedCallback) {
+    public void setup(Collection<AuctionSummary> summaries,
+                      Set<Long> sellerItemIds,
+                      Map<Long, String> displayIds,
+                      Runnable onChangedCallback) {
         this.onChangedCallback = onChangedCallback;
         this.sellerItemIds = Set.copyOf(sellerItemIds);
+        updateDisplayIds(displayIds);
         updateAuctionRows(summaries);
+    }
+
+    public void updateDisplayIds(Map<Long, String> displayIds) {
+        this.auctionDisplayIds = displayIds == null ? Map.of() : Map.copyOf(displayIds);
     }
 
     public void updateSummaries(Collection<AuctionSummary> summaries) {
@@ -112,7 +123,7 @@ public class SellerAuctionManagementController {
                         .map(AuctionSummary::auction)
                         .filter(auction -> sellerItemIds.contains(auction.getItemId()))
                         .peek(Auction::refreshStatus)
-                        .map(AuctionRow::new)
+                        .map(auction -> new AuctionRow(auction, resolveDisplayId(auction.getId())))
                         .toList()
         ));
         auctionTable.refresh();
@@ -188,7 +199,7 @@ public class SellerAuctionManagementController {
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
         confirm.setTitle("Xóa Auction");
         confirm.setHeaderText(null);
-        confirm.setContentText("Xóa Auction #" + row.auction().getId() + "?");
+        confirm.setContentText("Xóa Auction #" + row.displayId() + "?");
         if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
             return;
         }
@@ -231,7 +242,10 @@ public class SellerAuctionManagementController {
             selected.auction().setStartTime(updateRequest.getStartTime());
             selected.auction().setEndTime(updateRequest.getEndTime());
             selected.auction().setMinStep(updateRequest.getMinStep());
-            auctionTable.getItems().set(selectedIndex, new AuctionRow(selected.auction()));
+            auctionTable.getItems().set(
+                    selectedIndex,
+                    new AuctionRow(selected.auction(), selected.displayId())
+            );
             auctionTable.getSelectionModel().select(selectedIndex);
         }
     }
@@ -278,9 +292,13 @@ public class SellerAuctionManagementController {
         deleteButton.setDisable(true);
     }
 
-    public record AuctionRow(Auction auction) {
+    private String resolveDisplayId(Long auctionId) {
+        return AuctionDisplayIds.resolve(auctionDisplayIds, auctionId);
+    }
+
+    public record AuctionRow(Auction auction, String displayId) {
         public SimpleStringProperty idProperty() {
-            return new SimpleStringProperty(String.valueOf(auction.getId()));
+            return new SimpleStringProperty(displayId);
         }
 
         public SimpleStringProperty itemProperty() {

@@ -174,6 +174,16 @@ class AuctionServiceAutoBidTest {
     public boolean isWatching(Long auctionId) {
       return false;
     }
+
+    @Override
+    public Long getUserId() {
+      return null;
+    }
+
+    @Override
+    public void onNotification(String title, String message, boolean forceLogout) {
+      // not used in these tests
+    }
   }
 
   private static class BidEvent {

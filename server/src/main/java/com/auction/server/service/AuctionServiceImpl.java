@@ -366,6 +366,80 @@ public class AuctionServiceImpl implements AuctionService {
   }
 
   @Override
+  public void cancelAuction(Long id, Long userId, String role) {
+    AuctionValidator.validateId(id);
+
+    Auction auction = manager.getAuction(id);
+    AuctionValidator.validateAuctionExists(auction, id);
+
+    synchronized (auction) {
+      auction.refreshStatus();
+      if (!"ADMIN".equals(role)) {
+        throw new ValidationException("Only ADMIN can cancel an auction");
+      }
+      if (auction.getStatus() == AuctionStatus.FINISHED
+          || auction.getStatus() == AuctionStatus.PAID
+          || auction.getStatus() == AuctionStatus.CANCELED) {
+        throw new ValidationException("Cannot cancel an auction that is already finished or canceled");
+      }
+      auction.setStatus(AuctionStatus.CANCELED);
+      auctionRepository.save(manager.getAllAuctions());
+      notifyAuctionUpdated(id, "STATUS_CHANGED");
+    }
+  }
+
+  @Override
+  public void cancelAuctionsBySeller(Long sellerId) {
+    if (itemService == null) {
+      return;
+    }
+
+    Set<Long> sellerItemIds = itemService.getAllItems().stream()
+        .filter(item -> sellerId.equals(item.getOwnerId()))
+        .map(Item::getId)
+        .collect(java.util.stream.Collectors.toSet());
+
+    boolean changed = false;
+    for (Auction auction : manager.getAllAuctions()) {
+      synchronized (auction) {
+        auction.refreshStatus();
+        if (sellerItemIds.contains(auction.getItemId())) {
+          AuctionStatus status = auction.getStatus();
+          if (status == AuctionStatus.OPEN || status == AuctionStatus.RUNNING) {
+            auction.setStatus(AuctionStatus.CANCELED);
+            changed = true;
+          }
+        }
+      }
+    }
+
+    if (changed) {
+      auctionRepository.save(manager.getAllAuctions());
+    }
+  }
+
+  @Override
+  public void removeBidsByBidder(Long bidderId) {
+    boolean changed = false;
+    for (Auction auction : manager.getAllAuctions()) {
+      synchronized (auction) {
+        auction.refreshStatus();
+        if (auction.getStatus() == AuctionStatus.RUNNING) {
+          boolean removed = auction.removeBidsByBidder(bidderId);
+          if (removed) {
+            changed = true;
+            notifyAuctionUpdated(auction.getId(), "STATUS_CHANGED");
+          }
+        }
+      }
+    }
+
+    if (changed) {
+      auctionRepository.save(manager.getAllAuctions());
+    }
+  }
+
+  @Override
   public void triggerAutoBids(Long auctionId) {
     Auction auction = manager.getAuction(auctionId);
     if (auction == null) {
@@ -471,4 +545,5 @@ public class AuctionServiceImpl implements AuctionService {
       boolean isLeader = highest != null && highest.getBidderId().equals(userId);
       notifyOutbid(auction.getId(), userId, finalPrice, finalNextBid, maxAmount, isLeader);
     }
-  }}
+  }
+}

@@ -35,5 +35,10 @@ public interface AuctionService {
 
   void deleteAuction(Long id, Long userId, String role);
 
+  void cancelAuction(Long id, Long userId, String role);
+
+  void cancelAuctionsBySeller(Long sellerId);
+  void removeBidsByBidder(Long bidderId);
+
   void payAuction(Long auctionId, Long bidderId);
 }

@@ -42,7 +42,7 @@ class SellerAuctionManagementControllerTest {
             SellerAuctionManagementController controller = newController();
             Auction originalAuction = openAuction(11L, 101L);
             SellerAuctionManagementController.AuctionRow row =
-                    new SellerAuctionManagementController.AuctionRow(originalAuction);
+                    new SellerAuctionManagementController.AuctionRow(originalAuction, "1");
             table(controller).getItems().add(row);
             table(controller).getSelectionModel().select(0);
 
@@ -66,7 +66,9 @@ class SellerAuctionManagementControllerTest {
         runOnFxThread(() -> {
             SellerAuctionManagementController controller = newController();
             Auction originalAuction = openAuction(12L, 102L);
-            table(controller).getItems().add(new SellerAuctionManagementController.AuctionRow(originalAuction));
+            table(controller).getItems().add(
+                    new SellerAuctionManagementController.AuctionRow(originalAuction, "1")
+            );
             table(controller).getSelectionModel().select(0);
 
             TextField startField = (TextField) getField(controller, "startField");
@@ -84,6 +86,26 @@ class SellerAuctionManagementControllerTest {
             assertEquals("", minStepField.getText());
             assertTrue(((Button) getField(controller, "saveButton")).isDisable());
             assertTrue(((Button) getField(controller, "deleteButton")).isDisable());
+        });
+    }
+
+    @Test
+    void updateAuctionRowsUsesDashboardDisplayIds() throws Exception {
+        runOnFxThread(() -> {
+            SellerAuctionManagementController controller = newController();
+            setField(controller, "sellerItemIds", java.util.Set.of(101L));
+            setField(controller, "auctionDisplayIds", java.util.Map.of(21L, "2", 22L, "3"));
+
+            Auction sellerAuction = openAuction(21L, 101L);
+            List<com.auction.network.dto.AuctionSummary> summaries = List.of(
+                    new com.auction.network.dto.AuctionSummary(
+                            sellerAuction, null, null, 1000.0, java.util.Map.of())
+            );
+
+            invoke(controller, "updateAuctionRows", summaries);
+
+            assertEquals("2", table(controller).getItems().get(0).displayId());
+            assertEquals("2", table(controller).getItems().get(0).idProperty().get());
         });
     }
 

@@ -77,6 +77,13 @@ public class UserRepositoryImpl implements UserRepository {
       System.out.println("❌ Error reading User file: " + e.getMessage());
     }
 
+    // Ensure the default Admin always exists
+    boolean hasAdmin = users.values().stream().anyMatch(u -> u instanceof Admin);
+    if (!hasAdmin) {
+      users.put(1L, new Admin(1L, "ChungBui", PasswordUtil.hashPassword("123456"), "chung@vnu.edu.vn", "Ha Noi"));
+      save(users.values()); // Save to file so it's persisted
+    }
+
     return users;
   }
 

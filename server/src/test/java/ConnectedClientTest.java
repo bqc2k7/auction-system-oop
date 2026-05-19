@@ -371,6 +371,21 @@ class ConnectedClientTest {
     }
 
     @Override
+    public void cancelAuction(Long id, Long userId, String role) {
+
+    }
+
+    @Override
+    public void cancelAuctionsBySeller(Long sellerId) {
+
+    }
+
+    @Override
+    public void removeBidsByBidder(Long bidderId) {
+
+    }
+
+    @Override
     public void payAuction(Long auctionId, Long bidderId) {
       throw new UnsupportedOperationException();
     }
@@ -413,6 +428,11 @@ class ConnectedClientTest {
     @Override
     public Collection<User> getAllUsers() {
       return List.of(user);
+    }
+
+    @Override
+    public void setBanned(Long userId, boolean banned) {
+
     }
   }
 
