@@ -570,6 +570,30 @@ public class AuctionServiceTest {
   }
 
   @Test
+  void testAdminCanCancelRunningAuctionAndPersistCanceledStatus() {
+    assertDoesNotThrow(() -> auctionService.cancelAuction(ID1, 1L, "ADMIN"));
+
+    Auction canceledAuction = auctionService.getAuctionById(ID1);
+    assertEquals(AuctionStatus.CANCELED, canceledAuction.getStatus());
+
+    Auction persistedAuction = fakeRepo.load().get(ID1);
+    assertNotNull(persistedAuction);
+    assertEquals(AuctionStatus.CANCELED, persistedAuction.getStatus());
+  }
+
+  @Test
+  void testNonAdminCancelAuctionThrowsException() {
+    assertThrows(ValidationException.class, () -> auctionService.cancelAuction(ID1, 10L, "SELLER"));
+  }
+
+  @Test
+  void testCanceledAuctionRejectsNewBid() {
+    auctionService.cancelAuction(ID1, 1L, "ADMIN");
+
+    assertThrows(AuctionClosedException.class, () -> auctionService.placeBid(ID1, 99L, 1500.0));
+  }
+
+  @Test
   void testConcurrentCreateAuctionDifferentItemsProduceUniqueIds() throws InterruptedException {
     LocalDateTime start = LocalDateTime.now().plusDays(1);
     LocalDateTime end = start.plusHours(2);

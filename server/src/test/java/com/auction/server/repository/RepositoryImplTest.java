@@ -108,6 +108,20 @@ class RepositoryImplTest {
     assertTrue(loaded.get(1L) instanceof Admin);
   }
 
+  @Test
+  void testUserRepositoryDefaultAdminBootstrapIsPersistedAndIdempotent() {
+    UserRepository repo = new UserRepositoryImpl();
+
+    Map<Long, User> firstLoad = repo.load();
+    Map<Long, User> secondLoad = repo.load();
+
+    assertEquals(firstLoad.size(), secondLoad.size());
+    assertTrue(Files.exists(USERS_FILE));
+    assertTrue(secondLoad.get(1L) instanceof Admin);
+    assertEquals("ChungBui", secondLoad.get(1L).getUsername());
+    assertEquals(1, secondLoad.values().stream().filter(user -> user instanceof Admin).count());
+  }
+
   private void backupIfExists(Path source, Path backup) throws IOException {
     Files.deleteIfExists(backup);
     if (Files.exists(source)) {
