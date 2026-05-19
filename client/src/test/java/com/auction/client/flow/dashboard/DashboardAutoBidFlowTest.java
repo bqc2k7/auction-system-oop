@@ -136,6 +136,85 @@ class DashboardAutoBidFlowTest {
         assertEquals("Bật Auto-bid thất bại: boom", result.errorMessage());
     }
 
+    @Test
+    void rejectsAutoBidToggleWhenNoAuctionSelected() {
+        DashboardAutoBidFlow flow = new DashboardAutoBidFlow();
+
+        AutoBidToggleDecision decision = flow.validateToggleInput(null, "2500", Map.of());
+
+        assertFalse(decision.shouldSendRequest());
+        assertFalse(decision.shouldAskConfirmation());
+        assertEquals("Vui lòng chọn một phiên đấu giá!", decision.errorMessage());
+    }
+
+    @Test
+    void rejectsToggleOnWhenMaxPriceBlank() {
+        DashboardAutoBidFlow flow = new DashboardAutoBidFlow();
+        Auction selectedAuction = runningAuction(10L, 50);
+
+        AutoBidToggleDecision decision = flow.validateToggleInput(selectedAuction, "   ", Map.of());
+
+        assertFalse(decision.shouldSendRequest());
+        assertFalse(decision.shouldAskConfirmation());
+        assertEquals("Vui lòng nhập một số hợp lệ cho giá tối đa.", decision.errorMessage());
+    }
+
+    @Test
+    void rejectsToggleOnWhenMaxPriceNotNumber() {
+        DashboardAutoBidFlow flow = new DashboardAutoBidFlow();
+        Auction selectedAuction = runningAuction(10L, 50);
+
+        AutoBidToggleDecision decision = flow.validateToggleInput(selectedAuction, "abc", Map.of());
+
+        assertFalse(decision.shouldSendRequest());
+        assertFalse(decision.shouldAskConfirmation());
+        assertEquals("Vui lòng nhập một số hợp lệ cho giá tối đa.", decision.errorMessage());
+    }
+
+    @Test
+    void rejectsToggleOnWhenMaxPriceNotPositive() {
+        DashboardAutoBidFlow flow = new DashboardAutoBidFlow();
+        Auction selectedAuction = runningAuction(10L, 50);
+
+        AutoBidToggleDecision decision = flow.validateToggleInput(selectedAuction, "0", Map.of());
+
+        assertFalse(decision.shouldSendRequest());
+        assertFalse(decision.shouldAskConfirmation());
+        assertEquals("Vui lòng nhập một số hợp lệ cho giá tối đa.", decision.errorMessage());
+    }
+
+    @Test
+    void validToggleOnBuildsSetAutoBidRequestAndAsksConfirmation() {
+        DashboardAutoBidFlow flow = new DashboardAutoBidFlow();
+        Auction selectedAuction = runningAuction(10L, 50);
+
+        AutoBidToggleDecision decision = flow.validateToggleInput(selectedAuction, " 2500 ", Map.of());
+
+        assertTrue(decision.shouldSendRequest());
+        assertTrue(decision.shouldAskConfirmation());
+        assertFalse(decision.toggleOff());
+        assertNull(decision.errorMessage());
+        assertEquals(2500.0, decision.submittedMaxAmount());
+        assertEquals(10L, decision.request().getAuctionId());
+        assertEquals(2500.0, decision.request().getMaxAmount());
+    }
+
+    @Test
+    void toggleOffBuildsDisableRequestAndAsksConfirmation() {
+        DashboardAutoBidFlow flow = new DashboardAutoBidFlow();
+        Auction selectedAuction = runningAuction(10L, 50);
+
+        AutoBidToggleDecision decision = flow.validateToggleInput(selectedAuction, "ignored", Map.of(10L, 3000.0));
+
+        assertTrue(decision.shouldSendRequest());
+        assertTrue(decision.shouldAskConfirmation());
+        assertTrue(decision.toggleOff());
+        assertNull(decision.errorMessage());
+        assertEquals(0.0, decision.submittedMaxAmount());
+        assertEquals(10L, decision.request().getAuctionId());
+        assertEquals(0.0, decision.request().getMaxAmount());
+    }
+
     private static Auction runningAuction(Long auctionId, double minStep) {
         return new Auction(
                 auctionId,

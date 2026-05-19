@@ -9,6 +9,35 @@ import java.util.Objects;
 
 public class DashboardAutoBidFlow {
 
+    public AutoBidToggleDecision validateToggleInput(
+            Auction selectedAuction,
+            String maxPriceInput,
+            Map<Long, Double> localAutoBids
+    ) {
+        if (selectedAuction == null) {
+            return AutoBidToggleDecision.invalid("Vui lòng chọn một phiên đấu giá!");
+        }
+
+        Long auctionId = selectedAuction.getId();
+        if (auctionId != null && localAutoBids != null && localAutoBids.containsKey(auctionId)) {
+            return AutoBidToggleDecision.requestToggleOff(auctionId);
+        }
+
+        if (maxPriceInput == null || maxPriceInput.trim().isEmpty()) {
+            return AutoBidToggleDecision.invalid("Vui lòng nhập một số hợp lệ cho giá tối đa.");
+        }
+        double parsedMaxAmount;
+        try {
+            parsedMaxAmount = Double.parseDouble(maxPriceInput.trim());
+        } catch (NumberFormatException e) {
+            return AutoBidToggleDecision.invalid("Vui lòng nhập một số hợp lệ cho giá tối đa.");
+        }
+        if (parsedMaxAmount <= 0) {
+            return AutoBidToggleDecision.invalid("Vui lòng nhập một số hợp lệ cho giá tối đa.");
+        }
+        return AutoBidToggleDecision.requestToggleOn(auctionId, parsedMaxAmount);
+    }
+
     public AutoBidRetryDecision handleOutbidDialogInput(String newMaxStr, Long auctionId, double nextBid) {
         if (newMaxStr == null || newMaxStr.trim().isEmpty()) {
             return AutoBidRetryDecision.invalid("Giá nhập vào không hợp lệ, vui lòng thử lại.");

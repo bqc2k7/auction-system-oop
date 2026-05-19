@@ -7,6 +7,7 @@ import com.auction.client.MoneyFormatter;
 import com.auction.client.flow.dashboard.AutoBidOutbidDecision;
 import com.auction.client.flow.dashboard.AutoBidRetryDecision;
 import com.auction.client.flow.dashboard.AutoBidRetryServerResult;
+import com.auction.client.flow.dashboard.AutoBidToggleDecision;
 import com.auction.client.flow.dashboard.BidValidationResult;
 import com.auction.client.flow.dashboard.DashboardAutoBidFlow;
 import com.auction.client.flow.dashboard.DashboardBidFlow;
@@ -26,7 +27,6 @@ import com.auction.network.dto.GetItemsResponse;
 import com.auction.network.dto.CancelAuctionRequest;
 import com.auction.network.dto.NotificationResponse;
 import com.auction.network.dto.PlaceBidRequest;
-import com.auction.network.dto.SetAutoBidRequest;
 import com.auction.network.dto.SuccessResponse;
 import com.auction.network.dto.WatchAuctionRequest;
 import javafx.animation.PauseTransition;
@@ -246,16 +246,23 @@ public class DashboardController {
             return;
         }
 
-        String query = searchField == null ? "" : searchField.getText().trim().toLowerCase();
+        String query = searchField == null ? "" : searchField.getText();
         String status = statusFilterComboBox == null ? "ALL" : statusFilterComboBox.getValue();
 
-        List<AuctionSummary> filtered = allAuctionSummaries.stream()
-                .filter(summary -> summary != null && summary.auction() != null)
-                .filter(summary -> status == null
-                        || "ALL".equals(status)
-                        || summary.auction().getStatus().toString().equalsIgnoreCase(status))
-                .filter(summary -> matchesSearch(summary.auction(), query))
-                .toList();
+        Map<Long, String> itemNamesByItemId = new HashMap<>();
+        for (Item item : MainApp.getCachedItems()) {
+            if (item != null && item.getId() != null) {
+                itemNamesByItemId.put(item.getId(), item.getName());
+            }
+        }
+
+        List<AuctionSummary> filtered = dashboardBidFlow.filterAuctionSummaries(
+                allAuctionSummaries,
+                status,
+                query,
+                Map.copyOf(auctionDisplayIds),
+                Map.copyOf(itemNamesByItemId)
+        );
 
         updateTableView(filtered);
     }
@@ -726,23 +733,17 @@ public class DashboardController {
 
     @FXML
     private void onToggleAutoBidClicked() {
-        if (selectedAuction == null) {
-            showError("Vui lòng chọn một phiên đấu giá!");
+        AutoBidToggleDecision decision = dashboardAutoBidFlow.validateToggleInput(
+                selectedAuction,
+                maxPriceField == null ? null : maxPriceField.getText(),
+                Map.copyOf(localAutoBids)
+        );
+        if (!decision.shouldSendRequest()) {
+            showError(decision.errorMessage());
             return;
         }
 
-        Long auctionId = selectedAuction.getId();
-
-        boolean isCurrentlyOn = false;
-        for (Long id : localAutoBids.keySet()) {
-            if (Objects.equals(id, auctionId)) {
-                isCurrentlyOn = true;
-                break;
-            }
-        }
-
-        if (isCurrentlyOn) {
-            // Muốn tắt
+        if (decision.toggleOff()) {
             Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
             confirm.setTitle("Xác nhận tắt Auto-bid");
             confirm.setHeaderText(null);
@@ -750,57 +751,48 @@ public class DashboardController {
 
             confirm.showAndWait().ifPresent(res -> {
                 if (res == ButtonType.OK) {
-                        client.sendRequestWithTimeout(new SetAutoBidRequest(auctionId, 0.0), response -> {
-                            Platform.runLater(() -> {
-                                if (response instanceof SuccessResponse success) {
-                                    // Xóa an toàn bằng removeIf
-                                    localAutoBids.keySet().removeIf(id -> Objects.equals(id, auctionId));
-                                    syncAutoBidUI();
-                                } else if (response instanceof ErrorResponse error) {
-                                    showError("Tắt Auto-bid thất bại: " + error.message());
-                                }
-                            });
-                        }, TIMEOUT_SECONDS);
+                    client.sendRequestWithTimeout(decision.request(), response -> {
+                        Platform.runLater(() -> {
+                            if (response instanceof SuccessResponse) {
+                                localAutoBids.keySet()
+                                        .removeIf(id -> Objects.equals(id, decision.request().getAuctionId()));
+                                syncAutoBidUI();
+                            } else if (response instanceof ErrorResponse error) {
+                                showError("Tắt Auto-bid thất bại: " + error.message());
+                            }
+                        });
+                    }, TIMEOUT_SECONDS);
                 }
             });
-        } else {
-            // Muốn bật
-            try {
-                double maxPrice = Double.parseDouble(maxPriceField.getText());
-
-                Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-                confirm.setTitle("Xác nhận bật Auto-bid");
-                confirm.setHeaderText(null);
-                confirm.setContentText("Bạn có chắc chắn muốn hệ thống tự động đặt giá thay bạn,\n"
-                        + "với mức giá tối đa là " + maxPrice + " VND không?");
-
-                confirm.showAndWait().ifPresent(res -> {
-                    if (res == ButtonType.OK) {
-                        client.sendRequestWithTimeout(new SetAutoBidRequest(auctionId, maxPrice), response -> {
-                            Platform.runLater(() -> {
-                                if (response instanceof SuccessResponse success) {
-                                    // CHỐNG RACE CONDITION:
-                                    // Nếu Server báo bị outbid ngay lập tức (OUTBID_IMMEDIATELY),
-                                    // ta KHÔNG lưu vào localAutoBids vì Server đã tự xóa nó rồi.
-                                    if (!"OUTBID_IMMEDIATELY".equals(success.message())) {
-                                        localAutoBids.put(auctionId, maxPrice);
-                                        syncAutoBidUI();
-                                    } else {
-                                        // Đảm bảo local rỗng nếu bị outbid ngay lập tức
-                                        localAutoBids.keySet().removeIf(id -> Objects.equals(id, auctionId));
-                                        syncAutoBidUI();
-                                    }
-                                } else if (response instanceof ErrorResponse error) {
-                                    showError("Bật Auto-bid thất bại: " + error.message());
-                                }
-                            });
-                        }, TIMEOUT_SECONDS);
-                    }
-                });
-            } catch (NumberFormatException e) {
-                showError("Vui lòng nhập một số hợp lệ cho giá tối đa.");
-            }
+            return;
         }
+
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("Xác nhận bật Auto-bid");
+        confirm.setHeaderText(null);
+        confirm.setContentText("Bạn có chắc chắn muốn hệ thống tự động đặt giá thay bạn,\n"
+                + "với mức giá tối đa là " + decision.submittedMaxAmount() + " VND không?");
+
+        confirm.showAndWait().ifPresent(res -> {
+            if (res == ButtonType.OK) {
+                client.sendRequestWithTimeout(decision.request(), response -> {
+                    Platform.runLater(() -> {
+                        if (response instanceof SuccessResponse success) {
+                            if (!"OUTBID_IMMEDIATELY".equals(success.message())) {
+                                localAutoBids.put(decision.request().getAuctionId(), decision.submittedMaxAmount());
+                                syncAutoBidUI();
+                            } else {
+                                localAutoBids.keySet()
+                                        .removeIf(id -> Objects.equals(id, decision.request().getAuctionId()));
+                                syncAutoBidUI();
+                            }
+                        } else if (response instanceof ErrorResponse error) {
+                            showError("Bật Auto-bid thất bại: " + error.message());
+                        }
+                    });
+                }, TIMEOUT_SECONDS);
+            }
+        });
     }
 
     public void handleAutoBidOutbidResponse(Long outbidAuctionId, double currentPrice,
