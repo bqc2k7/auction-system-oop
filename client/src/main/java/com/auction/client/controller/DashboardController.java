@@ -5,8 +5,6 @@ import com.auction.client.Client;
 import com.auction.client.MainApp;
 import com.auction.client.MoneyFormatter;
 import com.auction.client.flow.dashboard.AutoBidOutbidDecision;
-import com.auction.client.flow.dashboard.AutoBidRetryDecision;
-import com.auction.client.flow.dashboard.AutoBidRetryServerResult;
 import com.auction.client.flow.dashboard.AutoBidToggleDecision;
 import com.auction.client.flow.dashboard.BidValidationResult;
 import com.auction.client.flow.dashboard.DashboardAutoBidFlow;
@@ -15,6 +13,9 @@ import com.auction.client.flow.dashboard.PlaceBidActionResult;
 import com.auction.client.flow.dashboard.DashboardAuctionListFlow;
 import com.auction.client.flow.dashboard.DashboardDetailData;
 import com.auction.client.flow.dashboard.DashboardDetailFlow;
+import com.auction.client.flow.dashboard.DashboardOutbidDialogFlow;
+import com.auction.client.flow.dashboard.OutbidDialogServerResult;
+import com.auction.client.flow.dashboard.OutbidDialogSubmissionResult;
 import com.auction.model.Auction;
 import com.auction.model.Bid;
 import com.auction.model.Item;
@@ -113,6 +114,7 @@ public class DashboardController {
     private final Map<Long, String> auctionDisplayIds = new HashMap<>();
     private final DashboardBidFlow dashboardBidFlow = new DashboardBidFlow();
     private final DashboardAutoBidFlow dashboardAutoBidFlow = new DashboardAutoBidFlow();
+    private final DashboardOutbidDialogFlow dashboardOutbidDialogFlow = new DashboardOutbidDialogFlow();
     private final DashboardAuctionListFlow dashboardAuctionListFlow = new DashboardAuctionListFlow(
             MoneyFormatter::format,
             MoneyFormatter::formatVnd
@@ -826,27 +828,23 @@ public class DashboardController {
 
 
         dialog.showAndWait().ifPresentOrElse(newMaxStr -> {
-            AutoBidRetryDecision retryDecision = dashboardAutoBidFlow.handleOutbidDialogInput(
-                    newMaxStr,
-                    auctionId,
-                    nextBid
-            );
-            if (!retryDecision.shouldSendRequest()) {
-                if (retryDecision.errorMessage() != null) {
-                    showError(retryDecision.errorMessage());
+            OutbidDialogSubmissionResult submissionResult = dashboardOutbidDialogFlow
+                    .handleSubmission(newMaxStr, auctionId);
+            if (!submissionResult.shouldSendRequest()) {
+                if (submissionResult.errorMessage() != null) {
+                    showError(submissionResult.errorMessage());
                 }
-                if (retryDecision.shouldReopenDialog()) {
+                if (submissionResult.shouldReopenDialog()) {
                     Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
                 }
                 return;
             }
 
-            client.sendRequestWithTimeout(retryDecision.request(), res -> {
+            client.sendRequestWithTimeout(submissionResult.request(), res -> {
                 Platform.runLater(() -> {
-                    AutoBidRetryServerResult serverResult = dashboardAutoBidFlow.handleRetryResponse(
+                    OutbidDialogServerResult serverResult = dashboardOutbidDialogFlow.handleServerResponse(
                             res,
-                            auctionId,
-                            retryDecision.submittedMaxAmount()
+                            submissionResult.submittedMaxAmount()
                     );
 
                     if (serverResult.shouldSyncAutoBidUi() && serverResult.updatedLocalMaxAmount() != null) {

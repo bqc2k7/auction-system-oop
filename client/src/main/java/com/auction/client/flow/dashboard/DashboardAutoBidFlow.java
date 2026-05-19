@@ -1,8 +1,6 @@
 package com.auction.client.flow.dashboard;
 
 import com.auction.model.Auction;
-import com.auction.network.dto.ErrorResponse;
-import com.auction.network.dto.SuccessResponse;
 import com.auction.util.BidIncrementUtil;
 import java.util.Map;
 import java.util.Objects;
@@ -42,28 +40,20 @@ public class DashboardAutoBidFlow {
     }
 
     public AutoBidRetryDecision handleOutbidDialogInput(String newMaxStr, Long auctionId, double nextBid) {
-        if (newMaxStr == null || newMaxStr.trim().isEmpty()) {
-            return AutoBidRetryDecision.invalid("Giá nhập vào không hợp lệ, vui lòng thử lại.");
+        OutbidDialogSubmissionResult result = new DashboardOutbidDialogFlow().handleSubmission(newMaxStr, auctionId);
+        if (!result.shouldSendRequest()) {
+            return AutoBidRetryDecision.invalid(result.errorMessage());
         }
-        try {
-            double newMax = Double.parseDouble(newMaxStr.trim());
-            if (newMax <= 0) {
-                return AutoBidRetryDecision.invalid("Giá nhập vào không hợp lệ, vui lòng thử lại.");
-            }
-            return AutoBidRetryDecision.request(auctionId, newMax);
-        } catch (NumberFormatException e) {
-            return AutoBidRetryDecision.invalid("Giá nhập vào không hợp lệ, vui lòng thử lại.");
-        }
+        return AutoBidRetryDecision.request(auctionId, result.submittedMaxAmount());
     }
 
     public AutoBidRetryServerResult handleRetryResponse(Object response, Long auctionId, double submittedMaxAmount) {
-        if (response instanceof SuccessResponse) {
+        OutbidDialogServerResult result = new DashboardOutbidDialogFlow()
+                .handleServerResponse(response, submittedMaxAmount);
+        if (result.shouldSyncAutoBidUi()) {
             return AutoBidRetryServerResult.success(submittedMaxAmount);
         }
-        if (response instanceof ErrorResponse error) {
-            return AutoBidRetryServerResult.error("Bật Auto-bid thất bại: " + error.message());
-        }
-        return AutoBidRetryServerResult.error("Bật Auto-bid thất bại.");
+        return AutoBidRetryServerResult.error(result.errorMessage());
     }
 
 
