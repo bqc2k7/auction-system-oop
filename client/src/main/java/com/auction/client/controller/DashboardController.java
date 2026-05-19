@@ -485,6 +485,23 @@ public class DashboardController {
             if ("CREATED".equals(eventType) || "DELETED".equals(eventType)) {
                 // Auction mới tạo hoặc xoá → cần reload cả items lẫn auctions
                 Platform.runLater(this::loadItemList);
+            } else if ("ANTI_SNIPING_EXTENDED".equals(eventType)) {
+
+                // Auction bị gia hạn → chỉ reload auctions
+                Platform.runLater(() -> {
+                    loadAuctionList();
+
+                    // Optional: nếu đang xem đúng auction này thì báo cho user
+                    if (selectedAuction != null
+                        && selectedAuction.getId() != null
+                        && selectedAuction.getId().equals(auctionUpdate.auctionId())) {
+
+                        showInfo(
+                            "Anti-sniping",
+                            "Auction has been extended by 120 seconds."
+                        );
+                    }
+                });
             } else {
                 // STATUS_CHANGED, UPDATED → chỉ cần reload auctions
                 Platform.runLater(this::loadAuctionList);
