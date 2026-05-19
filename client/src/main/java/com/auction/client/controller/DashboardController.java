@@ -1,5 +1,6 @@
 package com.auction.client.controller;
 
+import com.auction.client.AuctionDisplayIds;
 import com.auction.client.Client;
 import com.auction.client.MainApp;
 import com.auction.client.MoneyFormatter;
@@ -215,19 +216,7 @@ public class DashboardController {
 
     private void rebuildAuctionDisplayIds(List<AuctionSummary> auctionSummaries) {
         auctionDisplayIds.clear();
-        if (auctionSummaries == null || auctionSummaries.isEmpty()) {
-            return;
-        }
-
-        List<Auction> sortedAuctions = auctionSummaries.stream()
-                .map(AuctionSummary::auction)
-                .filter(auction -> auction != null && auction.getId() != null)
-                .sorted(Comparator.comparing(Auction::getId))
-                .toList();
-
-        for (int index = 0; index < sortedAuctions.size(); index++) {
-            auctionDisplayIds.put(sortedAuctions.get(index).getId(), String.valueOf(index + 1));
-        }
+        auctionDisplayIds.putAll(AuctionDisplayIds.buildFromSummaries(auctionSummaries));
     }
 
     private void applyLocalFilters() {
@@ -330,6 +319,7 @@ public class DashboardController {
             return;
         }
         Long selectedDialogAuctionId = sellerAuctionManagementController.getSelectedAuctionId();
+        sellerAuctionManagementController.updateDisplayIds(auctionDisplayIds);
         sellerAuctionManagementController.updateSummaries(auctionSummaries);
         if (selectedDialogAuctionId != null
                 && sellerAuctionManagementController.isShowingAuction(selectedDialogAuctionId)) {
@@ -438,7 +428,7 @@ public class DashboardController {
         if (auction == null || auction.getId() == null) {
             return "N/A";
         }
-        return auctionDisplayIds.getOrDefault(auction.getId(), "N/A");
+        return AuctionDisplayIds.resolve(auctionDisplayIds, auction.getId());
     }
 
     private String formatLeader(AuctionSummary summary) {
@@ -621,7 +611,12 @@ public class DashboardController {
                     sellerItemIds.add(item.getId());
                 }
             }
-            controller.setup(allAuctionSummaries, sellerItemIds, this::loadItemList);
+            controller.setup(
+                    allAuctionSummaries,
+                    sellerItemIds,
+                    Map.copyOf(auctionDisplayIds),
+                    this::loadItemList
+            );
 
             Stage dialogStage = new Stage();
             dialogStage.setTitle("Quan ly Auction");
