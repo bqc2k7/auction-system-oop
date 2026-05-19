@@ -12,6 +12,8 @@ import com.auction.client.flow.dashboard.BidValidationResult;
 import com.auction.client.flow.dashboard.DashboardAutoBidFlow;
 import com.auction.client.flow.dashboard.DashboardBidFlow;
 import com.auction.client.flow.dashboard.PlaceBidActionResult;
+import com.auction.client.flow.dashboard.DashboardDetailData;
+import com.auction.client.flow.dashboard.DashboardDetailFlow;
 import com.auction.model.Auction;
 import com.auction.model.Bid;
 import com.auction.model.Item;
@@ -58,7 +60,6 @@ import javafx.util.Duration;
 import java.io.IOException;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -112,7 +113,7 @@ public class DashboardController {
     private final Map<Long, String> auctionDisplayIds = new HashMap<>();
     private final DashboardBidFlow dashboardBidFlow = new DashboardBidFlow();
     private final DashboardAutoBidFlow dashboardAutoBidFlow = new DashboardAutoBidFlow();
-    private Map<Long, String> selectedBidderNamesById = Map.of();
+    private final DashboardDetailFlow dashboardDetailFlow = new DashboardDetailFlow(MoneyFormatter::formatVnd);
 
     @FXML
     public void initialize() {
@@ -364,23 +365,35 @@ public class DashboardController {
             clearDetailContext();
             return;
         }
-        Item item = MainApp.getCachedItem(selectedAuction.getItemId());
-        if (item != null) {
-            detailProductName.setText(item.getName());
-            detailDescription.setText(item.getDescription());
-        } else {
-            detailProductName.setText("Item #" + selectedAuction.getItemId());
-            detailDescription.setText("Client chưa có chi tiết Item này trong phiên hiện tại");
-        }
 
-        startPriceLabel.setText(MoneyFormatter.formatVnd(selectedAuction.getStartingPrice()));
-        currentPriceDetailLabel.setText(MoneyFormatter.formatVnd(getCurrentPrice(selectedAuction)));
+        AuctionSummary selectedSummary = resolveSelectedSummary(selectedAuction);
+        DashboardDetailData detailData = dashboardDetailFlow.buildDetail(
+                selectedSummary,
+                MainApp.getCachedItem(selectedAuction.getItemId())
+        );
+        renderDetailData(detailData);
+        syncAutoBidUI();
+    }
+
+    private AuctionSummary resolveSelectedSummary(Auction auction) {
+        return allAuctionSummaries.stream()
+                .filter(summary -> summary.auction() != null
+                        && Objects.equals(summary.auction().getId(), auction.getId()))
+                .findFirst()
+                .orElse(new AuctionSummary(auction, null, null, getCurrentPrice(auction), Map.of()));
+    }
+
+    private void renderDetailData(DashboardDetailData detailData) {
+        detailProductName.setText(detailData.productName());
+        detailDescription.setText(detailData.description());
+        startPriceLabel.setText(detailData.startingPriceText());
+        currentPriceDetailLabel.setText(detailData.currentPriceText());
         if (minStepDetailLabel != null) {
-            minStepDetailLabel.setText(formatMinStep(selectedAuction));
+            minStepDetailLabel.setText(detailData.minStepText());
         }
-        updateBidderNames(selectedAuction);
-        updateBidHistory(selectedAuction);
-        syncAutoBidUI(); // Đảm bảo nút Bật/Tắt luôn đúng trạng thái
+        if (bidHistoryListView != null) {
+            bidHistoryListView.getItems().setAll(detailData.bidHistoryRows());
+        }
     }
 
     private void clearDetailContext() {
@@ -389,7 +402,6 @@ public class DashboardController {
         watchedAuctionId = null;
         detailProductName.setText("");
         detailDescription.setText("");
-        selectedBidderNamesById = Map.of();
         startPriceLabel.setText("");
         currentPriceDetailLabel.setText("");
         if (minStepDetailLabel != null) {
@@ -400,41 +412,6 @@ public class DashboardController {
         }
     }
 
-
-    private void updateBidderNames(Auction auction) {
-        selectedBidderNamesById = allAuctionSummaries.stream()
-                .filter(summary -> summary.auction() != null
-                        && summary.auction().getId() != null
-                        && summary.auction().getId().equals(auction.getId()))
-                .findFirst()
-                .map(summary -> summary.bidderNamesById() == null ? Map.<Long, String>of() : summary.bidderNamesById())
-                .orElse(Map.of());
-    }
-
-    private void updateBidHistory(Auction auction) {
-        if (bidHistoryListView == null) {
-            return;
-        }
-
-        bidHistoryListView.getItems().clear();
-        if (auction.getBids() == null || auction.getBids().isEmpty()) {
-            return;
-        }
-
-        auction.getBids().stream()
-                .sorted(Comparator.comparing(Bid::getTime, Comparator.nullsLast(Comparator.naturalOrder())).reversed())
-                .forEach(bid -> bidHistoryListView.getItems().add(
-                        formatBidderName(bid.getBidderId()) + " - " + MoneyFormatter.formatVnd(bid.getAmount())
-                ));
-    }
-
-    private String formatBidderName(Long bidderId) {
-        if (bidderId == null) {
-            return "User";
-        }
-        String bidderName = selectedBidderNamesById.get(bidderId);
-        return bidderName != null && !bidderName.isBlank() ? bidderName : "User " + bidderId;
-    }
 
     private double getCurrentPrice(Auction auction) {
         Bid highestBid = auction.getHighestBid();

@@ -96,16 +96,6 @@ class DashboardControllerTest {
     }
 
     @Test
-    void formatBidderNameUsesKnownNameAndFallsBackToUserPrefix() throws Exception {
-        DashboardController controller = new DashboardController();
-        setField(controller, "selectedBidderNamesById", Map.of(5L, "Bob"));
-
-        assertEquals("Bob", invoke(controller, "formatBidderName", 5L));
-        assertEquals("User 8", invoke(controller, "formatBidderName", 8L));
-        assertEquals("User", invoke(controller, "formatBidderName", new Object[] {null}));
-    }
-
-    @Test
     void getCurrentPriceReturnsHighestBidOrStartingPrice() throws Exception {
         DashboardController controller = new DashboardController();
         Auction withoutBid = auction(1L, 1L, AuctionStatus.OPEN, 1000, 50, null);
