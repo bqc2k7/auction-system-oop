@@ -1,5 +1,6 @@
 package com.auction.client.flow.seller;
 
+import com.auction.client.AuctionDisplayIds;
 import com.auction.model.Auction;
 import com.auction.network.dto.AuctionSummary;
 import com.auction.network.dto.UpdateAuctionRequest;
@@ -8,6 +9,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class SellerAuctionFlow {
@@ -18,6 +20,22 @@ public class SellerAuctionFlow {
                 .map(AuctionSummary::auction)
                 .filter(auction -> sellerItemIds.contains(auction.getItemId()))
                 .toList();
+    }
+
+    public List<SellerAuctionRowData> buildAuctionRows(
+            Collection<AuctionSummary> summaries,
+            Set<Long> sellerItemIds,
+            Map<Long, String> displayIds
+    ) {
+        return filterSellerAuctions(summaries, sellerItemIds).stream()
+                .map(auction -> new SellerAuctionRowData(
+                        auction,
+                        AuctionDisplayIds.resolve(displayIds, auction.getId())
+                ))
+                .toList();
+    }
+
+    public record SellerAuctionRowData(Auction auction, String displayId) {
     }
 
     public SellerAuctionSaveDecision validateSaveInput(

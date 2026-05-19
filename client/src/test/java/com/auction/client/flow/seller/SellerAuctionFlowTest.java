@@ -166,6 +166,27 @@ class SellerAuctionFlowTest {
         assertEquals(31L, filtered.get(1).getId());
     }
 
+    @Test
+    void buildAuctionRowsFiltersBySellerItemsAndDecoratesDisplayIds() {
+        SellerAuctionFlow flow = new SellerAuctionFlow();
+        Auction sellerAuction = openAuction(41L, 101L);
+        Auction otherAuction = openAuction(42L, 202L);
+        List<AuctionSummary> summaries = List.of(
+                new AuctionSummary(sellerAuction, null, null, 1000.0, Map.of()),
+                new AuctionSummary(otherAuction, null, null, 1000.0, Map.of())
+        );
+
+        List<SellerAuctionFlow.SellerAuctionRowData> rows = flow.buildAuctionRows(
+                summaries,
+                Set.of(101L),
+                Map.of(41L, "7")
+        );
+
+        assertEquals(1, rows.size());
+        assertEquals(41L, rows.get(0).auction().getId());
+        assertEquals("7", rows.get(0).displayId());
+    }
+
     private static Auction openAuction(Long auctionId, Long itemId) {
         return new Auction(
                 auctionId,
