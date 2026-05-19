@@ -148,6 +148,18 @@ class DashboardAutoBidFlowTest {
     }
 
     @Test
+    void rejectsAutoBidToggleWhenSelectedAuctionIdIsMissing() {
+        DashboardAutoBidFlow flow = new DashboardAutoBidFlow();
+        Auction selectedAuction = runningAuction(null, 50);
+
+        AutoBidToggleDecision decision = flow.validateToggleInput(selectedAuction, "2500", Map.of());
+
+        assertFalse(decision.shouldSendRequest());
+        assertFalse(decision.shouldAskConfirmation());
+        assertEquals("Vui lòng chọn một phiên đấu giá hợp lệ!", decision.errorMessage());
+    }
+
+    @Test
     void rejectsToggleOnWhenMaxPriceBlank() {
         DashboardAutoBidFlow flow = new DashboardAutoBidFlow();
         Auction selectedAuction = runningAuction(10L, 50);

@@ -12,6 +12,7 @@ import com.auction.client.flow.dashboard.BidValidationResult;
 import com.auction.client.flow.dashboard.DashboardAutoBidFlow;
 import com.auction.client.flow.dashboard.DashboardBidFlow;
 import com.auction.client.flow.dashboard.PlaceBidActionResult;
+import com.auction.client.flow.dashboard.DashboardAuctionListFlow;
 import com.auction.client.flow.dashboard.DashboardDetailData;
 import com.auction.client.flow.dashboard.DashboardDetailFlow;
 import com.auction.model.Auction;
@@ -58,7 +59,6 @@ import javafx.stage.Stage;
 import javafx.util.Duration;
 
 import java.io.IOException;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -113,6 +113,10 @@ public class DashboardController {
     private final Map<Long, String> auctionDisplayIds = new HashMap<>();
     private final DashboardBidFlow dashboardBidFlow = new DashboardBidFlow();
     private final DashboardAutoBidFlow dashboardAutoBidFlow = new DashboardAutoBidFlow();
+    private final DashboardAuctionListFlow dashboardAuctionListFlow = new DashboardAuctionListFlow(
+            MoneyFormatter::format,
+            MoneyFormatter::formatVnd
+    );
     private final DashboardDetailFlow dashboardDetailFlow = new DashboardDetailFlow(MoneyFormatter::formatVnd);
 
     @FXML
@@ -282,26 +286,30 @@ public class DashboardController {
     }
 
     private void updateTableView(List<AuctionSummary> auctionSummaries) {
-        ObservableList<AuctionRow> rows = FXCollections.observableArrayList();
-
-        for (AuctionSummary summary : auctionSummaries) {
-            Auction auction = summary.auction();
-            Item item = MainApp.getCachedItem(auction.getItemId());
-            String itemName = item != null ? item.getName() : "Item #" + auction.getItemId();
-            String timeText = auction.getEndTime() == null
-                    ? "N/A"
-                    : auction.getEndTime().format(DateTimeFormatter.ofPattern("HH:mm dd/MM"));
-
-            rows.add(new AuctionRow(
-                    getAuctionDisplayId(auction),
-                    itemName,
-                    MoneyFormatter.format(summary.currentAmount()),
-                    formatLeader(summary),
-                    formatMinStep(auction),
-                    timeText,
-                    auction
-            ));
+        Map<Long, Item> itemsById = new HashMap<>();
+        for (Item item : MainApp.getCachedItems()) {
+            if (item != null && item.getId() != null) {
+                itemsById.put(item.getId(), item);
+            }
         }
+
+        ObservableList<AuctionRow> rows = FXCollections.observableArrayList(
+                dashboardAuctionListFlow.buildRows(
+                                auctionSummaries,
+                                Map.copyOf(auctionDisplayIds),
+                                Map.copyOf(itemsById)
+                        ).stream()
+                        .map(row -> new AuctionRow(
+                                row.id(),
+                                row.name(),
+                                row.currentPrice(),
+                                row.leader(),
+                                row.minStep(),
+                                row.time(),
+                                row.auction()
+                        ))
+                        .toList()
+        );
 
         // Guard cả setItems lẫn restore: setItems() trigger selection listener với newVal=null,
         // nếu không có flag thì clearDetailContext() sẽ reset selectedAuctionId trước khi restore.

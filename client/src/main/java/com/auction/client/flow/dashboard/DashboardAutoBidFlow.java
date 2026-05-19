@@ -19,7 +19,10 @@ public class DashboardAutoBidFlow {
         }
 
         Long auctionId = selectedAuction.getId();
-        if (auctionId != null && localAutoBids != null && localAutoBids.containsKey(auctionId)) {
+        if (auctionId == null) {
+            return AutoBidToggleDecision.invalid("Vui lòng chọn một phiên đấu giá hợp lệ!");
+        }
+        if (localAutoBids != null && localAutoBids.containsKey(auctionId)) {
             return AutoBidToggleDecision.requestToggleOff(auctionId);
         }
 
