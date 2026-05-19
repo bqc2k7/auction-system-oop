@@ -1,11 +1,13 @@
 import com.auction.model.Admin;
 import com.auction.model.Art;
 import com.auction.model.Auction;
+import com.auction.model.AutoBid;
 import com.auction.model.Bidder;
 import com.auction.model.Electronics;
 import com.auction.model.Item;
 import com.auction.model.Seller;
 import com.auction.model.User;
+import com.auction.network.dto.AutoBidOutbidResponse;
 import com.auction.model.Vehicle;
 import com.auction.network.dto.AuctionUpdateResponse;
 import com.auction.network.dto.BidUpdateResponse;
@@ -25,15 +27,18 @@ import com.auction.network.dto.LoginRequest;
 import com.auction.network.dto.LoginResponse;
 import com.auction.network.dto.PlaceBidRequest;
 import com.auction.network.dto.RegisterRequest;
+import com.auction.network.dto.SetAutoBidRequest;
 import com.auction.network.dto.SuccessResponse;
 import com.auction.network.dto.UpdateAuctionRequest;
 import com.auction.network.dto.UpdateItemRequest;
 import com.auction.network.dto.WatchAuctionRequest;
+import com.auction.server.manager.AutoBidManager;
 import com.auction.server.service.AuctionObserver;
 import com.auction.server.service.AuctionService;
 import com.auction.server.service.ItemService;
 import com.auction.server.service.UserService;
 import com.auction.exception.ValidationException;
+import com.auction.server.validator.AuctionValidator;
 
 import java.io.BufferedInputStream;
 import java.io.IOException;
@@ -157,8 +162,10 @@ public class ConnectedClient implements AuctionObserver {
                 handleDeleteAuction(request);
             } else if (req instanceof WatchAuctionRequest request) {
                 handleWatchAuction(request);
-            } else if (req instanceof GetAuctionsRequest) {
+            } else if (req instanceof GetAuctionsRequest request) {
                 handleGetAuctions();
+            } else if (req instanceof SetAutoBidRequest request) {
+                handleSetAutoBid(request);
             } else if (req instanceof GetItemsRequest) {
                 handleGetItems();
             } else {
@@ -252,7 +259,7 @@ public class ConnectedClient implements AuctionObserver {
         LocalDateTime endTime = request.getEndTime();
         double minStep = request.getMinStep();
 
-        Auction createdAuction = auctionService.createAuction(
+        Auction auction = auctionService.createAuction(
                 itemId,
                 startTime,
                 endTime,
@@ -261,7 +268,7 @@ public class ConnectedClient implements AuctionObserver {
                 currentUser.getRole()
         );
         try {
-            sendResponse(new CreateAuctionResponse(createdAuction));
+            sendResponse(new CreateAuctionResponse(auction));
         } catch (IOException e) {
             System.err.println("Failed to send create auction response");
         }
@@ -377,7 +384,6 @@ public class ConnectedClient implements AuctionObserver {
             System.err.println("Failed to send get items response");
         }
     }
-
     private void handleWatchAuction(WatchAuctionRequest request) {
         this.watchingAuctionId = request.getAuctionId();
         try {
@@ -401,6 +407,51 @@ public class ConnectedClient implements AuctionObserver {
         }
     }
 
+    private void handleSetAutoBid(SetAutoBidRequest request) {
+        requireRole("BIDDER");
+
+        if (request.getMaxAmount() <= 0) {
+            AutoBidManager.getInstance().removeAutoBid(request.getAuctionId(), currentUser.getId());
+            try {
+                sendResponse(new SuccessResponse("Đã tắt Auto-bid"));
+            } catch (IOException e) {
+                System.out.println("Failed to send SetAutoBid response");
+            }
+            return;
+        }
+
+        Auction auction = auctionService.getAuctionById(request.getAuctionId());
+        AuctionValidator.validateSetAutoBid(auction, request.getMaxAmount());
+
+        AutoBid autoBid = new AutoBid(currentUser.getId(), request.getAuctionId(), request.getMaxAmount());
+
+        AutoBidManager.getInstance().addAutoBids(autoBid);
+
+        // Trigger auto-bid immediately upon setup to ensure the user gets the leading position if possible
+        auctionService.triggerAutoBids(request.getAuctionId());
+
+        // Check if it's still active
+        boolean stillActive = false;
+        for (AutoBid activeBid : AutoBidManager.getInstance().getAutoBidsForAuction(request.getAuctionId())) {
+            if (activeBid.getUserId().equals(currentUser.getId())) {
+                stillActive = true;
+                break;
+            }
+        }
+
+        try {
+            if (stillActive) {
+                String msg = "Auto-bid đã được thiết lập thành công: Tối đa " + request.getMaxAmount() + " VND";
+                sendResponse(new SuccessResponse(msg));
+            } else {
+                // Ngay cả khi bị outbid tức thì, gửi mã đặc biệt để Client không hiện Alert thừa
+                sendResponse(new SuccessResponse("OUTBID_IMMEDIATELY"));
+            }
+        } catch (IOException e) {
+            System.out.println("Failed to send SetAutoBid response");
+        }
+    }
+
     @Override
     public boolean isWatching(Long auctionId) {
         return watchingAuctionId != null && watchingAuctionId.equals(auctionId);
@@ -413,6 +464,31 @@ public class ConnectedClient implements AuctionObserver {
         } catch (IOException e) {
             System.err.println("Failed to notify Client " + clientId + ". Removing from observers.");
             auctionService.removeObserver(this);
+        }
+    }
+
+    @Override
+    public void onAutoBidOutbid(Long auctionId, Long userId, double currentPrice, boolean isLeader) {
+        onAutoBidOutbid(auctionId, userId, currentPrice, 0.0, 0.0, isLeader);
+    }
+
+    @Override
+    public void onAutoBidOutbid(Long auctionId, Long userId, double currentPrice,
+                               double nextBidAmount, boolean isLeader) {
+        onAutoBidOutbid(auctionId, userId, currentPrice, nextBidAmount, 0.0, isLeader);
+    }
+
+    @Override
+    public void onAutoBidOutbid(Long auctionId, Long userId, double currentPrice,
+                               double nextBidAmount, double maxAmount, boolean isLeader) {
+        if (isAuthenticated() && currentUser.getId().equals(userId)) {
+            System.out.println("[Server Notification] Sending AutoBidOutbid to User "
+                + userId + " for Auction " + auctionId);
+            try {
+                sendResponse(new AutoBidOutbidResponse(auctionId, currentPrice, nextBidAmount, maxAmount, isLeader));
+            } catch (IOException e) {
+                System.out.println("Lỗi khi gửi thông báo Outbid cho Client " + clientId);
+            }
         }
     }
 

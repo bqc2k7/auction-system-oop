@@ -328,6 +328,11 @@ class ConnectedClientTest {
     }
 
     @Override
+    public void triggerAutoBids(Long auctionId) {
+      // not used in these tests
+    }
+
+    @Override
     public void addObserver(AuctionObserver observer) {
       this.observer = observer;
     }

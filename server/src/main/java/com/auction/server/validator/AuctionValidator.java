@@ -142,4 +142,24 @@ public final class AuctionValidator {
             );
         }
     }
+
+    // =========================
+    // AUTO-BID VALIDATION
+    // =========================
+
+    public static void validateSetAutoBid(Auction auction, double maxAmount) {
+        validateAuctionExists(auction, (auction != null) ? auction.getId() : null);
+
+        if (auction.getStatus() != AuctionStatus.RUNNING && auction.getStatus() != AuctionStatus.OPEN) {
+            throw new ValidationException("Chỉ có thể đặt Auto-bid cho cuộc đấu giá đang mở hoặc đang chạy.");
+        }
+
+        double currentPrice = (auction.getHighestBid() != null)
+                ? auction.getHighestBid().getAmount()
+                : auction.getStartingPrice();
+
+        if (maxAmount <= currentPrice) {
+            throw new ValidationException(("Giá tối đa phải lớn hơn giá hiện tại (" + currentPrice + ")"));
+        }
+    }
 }

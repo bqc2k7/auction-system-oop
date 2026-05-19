@@ -46,6 +46,8 @@ buildNumber.properties
 CLAUDE.md
 AGENTS.md
 data
+docs/superpowers/
+tmp/
 
 # Ignore specific report files
 checkstyle-result.xml

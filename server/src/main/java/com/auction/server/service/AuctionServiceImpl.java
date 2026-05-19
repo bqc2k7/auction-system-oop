@@ -1,11 +1,13 @@
 package com.auction.server.service;
 
 import com.auction.exception.ValidationException;
-import com.auction.server.manager.AuctionManager;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
+import com.auction.model.AutoBid;
 import com.auction.model.Bid;
 import com.auction.model.Item;
+import com.auction.server.manager.AuctionManager;
+import com.auction.server.manager.AutoBidManager;
 import com.auction.server.repository.AuctionRepository;
 
 
@@ -15,9 +17,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 import com.auction.server.validator.AuctionValidator;
+import com.auction.util.BidIncrementUtil;
 
 public class AuctionServiceImpl implements AuctionService {
   private final AuctionManager manager = AuctionManager.getInstance();
+  private final AutoBidManager autoBidManager = AutoBidManager.getInstance();
   private final AuctionRepository auctionRepository;
   private final ItemService itemService;
 
@@ -66,6 +70,13 @@ public class AuctionServiceImpl implements AuctionService {
     }
   }
 
+  private void notifyOutbid(Long auctionId, Long userId, double currentPrice,
+                           double nextBidAmount, double maxAmount, boolean isLeader) {
+    for (AuctionObserver observer : observers) {
+      observer.onAutoBidOutbid(auctionId, userId, currentPrice, nextBidAmount, maxAmount, isLeader);
+    }
+  }
+
   @Override
   public void notifyAuctionUpdated(Long auctionId, String eventType) {
     for (AuctionObserver observer : observers) {
@@ -76,7 +87,6 @@ public class AuctionServiceImpl implements AuctionService {
       }
     }
   }
-
   // =========================
   // CREATE
   // =========================
@@ -193,6 +203,9 @@ public class AuctionServiceImpl implements AuctionService {
       if (oldStatus != auction.getStatus()) {
         changed = true;
         notifyAuctionUpdated(auction.getId(), "STATUS_CHANGED");
+        if (auction.getStatus() == AuctionStatus.RUNNING) {
+          triggerAutoBids(auction.getId());
+        }
       }
     }
 
@@ -230,6 +243,8 @@ public class AuctionServiceImpl implements AuctionService {
     auctionRepository.save(manager.getAllAuctions());
 
     notifyObservers(auctionId, userId, bidPrice);
+
+    processAutoBids(auctionId, userId, bidPrice);
   }
 
   // =========================
@@ -255,6 +270,9 @@ public class AuctionServiceImpl implements AuctionService {
           manager.getAllAuctions()
       );
       notifyAuctionUpdated(auction.getId(), "STATUS_CHANGED");
+      if (auction.getStatus() == AuctionStatus.RUNNING) {
+          triggerAutoBids(auction.getId());
+      }
     }
 
     return new Auction(auction); // defensive copy
@@ -346,4 +364,111 @@ public class AuctionServiceImpl implements AuctionService {
       throw new ValidationException("Unauthorized: auction item does not belong to seller");
     }
   }
-}
+
+  @Override
+  public void triggerAutoBids(Long auctionId) {
+    Auction auction = manager.getAuction(auctionId);
+    if (auction == null) {
+      return;
+    }
+
+    synchronized (auction) {
+      auction.refreshStatus();
+      if (auction.getStatus() != AuctionStatus.RUNNING) {
+        return;
+      }
+    }
+
+    Bid highestBid = auction.getHighestBid();
+    Long lastBidderId = (highestBid != null) ? highestBid.getBidderId() : null;
+    double currentPrice = (highestBid != null) ? highestBid.getAmount() : auction.getStartingPrice();
+
+    processAutoBids(auctionId, lastBidderId, currentPrice);
+  }
+
+  private void processAutoBids(Long auctionId, Long lastBidderId, double currentPrice) {
+    Auction auction = manager.getAuction(auctionId);
+    if (auction == null) {
+      return;
+    }
+
+    java.util.Map<Long, Double> exhaustedUserMaxAmounts = new java.util.HashMap<>();
+    boolean warContinues = true;
+
+    while (warContinues) {
+      warContinues = performAutoBidIteration(auction, exhaustedUserMaxAmounts);
+    }
+
+    notifyExhaustedUsers(auction, exhaustedUserMaxAmounts);
+  }
+
+  private boolean performAutoBidIteration(Auction auction, java.util.Map<Long, Double> exhaustedUserMaxAmounts) {
+    Collection<AutoBid> activeAutoBids = autoBidManager.getAutoBidsForAuction(auction.getId());
+    if (activeAutoBids.isEmpty()) {
+      return false;
+    }
+
+    double minimumRequiredBid;
+    Long currentLeaderId;
+
+    synchronized (auction) {
+      Bid highest = auction.getHighestBid();
+      double currentMax = (highest == null) ? auction.getStartingPrice() : highest.getAmount();
+      currentLeaderId = (highest == null) ? null : highest.getBidderId();
+
+      double dynamicIncrement = BidIncrementUtil.calculateIncrement(currentMax);
+      double actualStep = Math.max(dynamicIncrement, auction.getMinStep());
+      minimumRequiredBid = currentMax + actualStep;
+    }
+
+    // Check for newly exhausted bids
+    for (AutoBid autoBid : activeAutoBids) {
+      if (minimumRequiredBid > autoBid.getMaxAmount()) {
+        autoBidManager.removeAutoBid(auction.getId(), autoBid.getUserId());
+        exhaustedUserMaxAmounts.put(autoBid.getUserId(), autoBid.getMaxAmount());
+      }
+    }
+
+    // Re-fetch active bids after removal and find next bidder
+    activeAutoBids = autoBidManager.getAutoBidsForAuction(auction.getId());
+    for (AutoBid autoBid : activeAutoBids) {
+      if (!autoBid.getUserId().equals(currentLeaderId)) {
+        placeAutoBid(auction, autoBid, minimumRequiredBid);
+        return true; // A bid was placed, war continues
+      }
+    }
+    return false;
+  }
+
+  private void placeAutoBid(Auction auction, AutoBid autoBid, double amount) {
+    try {
+      LocalDateTime now = LocalDateTime.now();
+      Bid nextBid = new Bid(null, auction.getId(), autoBid.getUserId(), amount, now);
+      manager.placeBid(auction.getId(), nextBid);
+      auctionRepository.save(manager.getAllAuctions());
+      notifyObservers(auction.getId(), autoBid.getUserId(), amount);
+      System.out.println("[Auto-bid War] Hệ thống đặt giá " + amount + " cho User " + autoBid.getUserId());
+    } catch (Exception e) {
+      System.err.println("[Auto-bid Error] " + e.getMessage());
+    }
+  }
+
+  private void notifyExhaustedUsers(Auction auction, java.util.Map<Long, Double> exhaustedUserMaxAmounts) {
+    double finalPrice;
+    double finalNextBid;
+    synchronized (auction) {
+      Bid highest = auction.getHighestBid();
+      finalPrice = (highest == null) ? auction.getStartingPrice() : highest.getAmount();
+      double dynamicIncrement = BidIncrementUtil.calculateIncrement(finalPrice);
+      double actualStep = Math.max(dynamicIncrement, auction.getMinStep());
+      finalNextBid = finalPrice + actualStep;
+    }
+
+    for (java.util.Map.Entry<Long, Double> entry : exhaustedUserMaxAmounts.entrySet()) {
+      Long userId = entry.getKey();
+      Double maxAmount = entry.getValue();
+      Bid highest = auction.getHighestBid();
+      boolean isLeader = highest != null && highest.getBidderId().equals(userId);
+      notifyOutbid(auction.getId(), userId, finalPrice, finalNextBid, maxAmount, isLeader);
+    }
+  }}
