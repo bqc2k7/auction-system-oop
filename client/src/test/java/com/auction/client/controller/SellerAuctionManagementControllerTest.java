@@ -165,6 +165,32 @@ class SellerAuctionManagementControllerTest {
         });
     }
 
+    @Test
+    void updateAuctionRowsRefreshesStatusBeforeRenderingRows() throws Exception {
+        runOnFxThread(() -> {
+            SellerAuctionManagementController controller = newController();
+            setField(controller, "sellerItemIds", java.util.Set.of(101L));
+            LocalDateTime now = LocalDateTime.now();
+            Auction endedAuction = new Auction(
+                    23L,
+                    101L,
+                    1000.0,
+                    100.0,
+                    now.minusHours(2),
+                    now.minusHours(1),
+                    AuctionStatus.OPEN
+            );
+            List<com.auction.network.dto.AuctionSummary> summaries = List.of(
+                    new com.auction.network.dto.AuctionSummary(endedAuction, null, null, 1000.0, java.util.Map.of())
+            );
+
+            invoke(controller, "updateAuctionRows", summaries);
+
+            assertEquals(AuctionStatus.CANCELED, table(controller).getItems().get(0).auction().getStatus());
+            assertEquals("CANCELED", table(controller).getItems().get(0).statusProperty().get());
+        });
+    }
+
     private static SellerAuctionManagementController newController() {
         SellerAuctionManagementController controller = new SellerAuctionManagementController();
         try {

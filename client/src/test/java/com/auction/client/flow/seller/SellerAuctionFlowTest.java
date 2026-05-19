@@ -187,6 +187,51 @@ class SellerAuctionFlowTest {
         assertEquals("7", rows.get(0).displayId());
     }
 
+    @Test
+    void buildAuctionRowsUsesNotAvailableDisplayIdWhenDashboardDisplayIdIsMissing() {
+        SellerAuctionFlow flow = new SellerAuctionFlow();
+        Auction sellerAuction = openAuction(43L, 101L);
+        List<AuctionSummary> summaries = List.of(
+                new AuctionSummary(sellerAuction, null, null, 1000.0, Map.of())
+        );
+
+        List<SellerAuctionFlow.SellerAuctionRowData> rows = flow.buildAuctionRows(
+                summaries,
+                Set.of(101L),
+                Map.of()
+        );
+
+        assertEquals(1, rows.size());
+        assertEquals("N/A", rows.get(0).displayId());
+    }
+
+    @Test
+    void buildAuctionRowsDoesNotRefreshAuctionStatus() {
+        SellerAuctionFlow flow = new SellerAuctionFlow();
+        LocalDateTime now = LocalDateTime.now();
+        Auction sellerAuction = new Auction(
+                44L,
+                101L,
+                1000.0,
+                100.0,
+                now.minusHours(2),
+                now.minusHours(1),
+                AuctionStatus.OPEN
+        );
+        List<AuctionSummary> summaries = List.of(
+                new AuctionSummary(sellerAuction, null, null, 1000.0, Map.of())
+        );
+
+        List<SellerAuctionFlow.SellerAuctionRowData> rows = flow.buildAuctionRows(
+                summaries,
+                Set.of(101L),
+                Map.of(44L, "1")
+        );
+
+        assertEquals(1, rows.size());
+        assertEquals(AuctionStatus.OPEN, rows.get(0).auction().getStatus());
+    }
+
     private static Auction openAuction(Long auctionId, Long itemId) {
         return new Auction(
                 auctionId,
