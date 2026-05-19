@@ -822,4 +822,112 @@ public class AuctionServiceTest {
       this.eventType = eventType;
     }
   }
+
+  // =========================
+// ANTI SNIPING
+// =========================
+
+  @Test
+  void shouldExtendAuctionWhenRemainingTimeWithinThreshold() {
+    LocalDateTime now = LocalDateTime.now();
+
+    Auction auction = new Auction(
+        1L,
+        1L,
+        100.0,
+        10.0,
+        now.minusMinutes(10),
+        now.plusSeconds(30), // remaining = 30s
+        AuctionStatus.OPEN
+    );
+
+    auctionService.antiSniping(auction, now);
+
+    // original end time + 120 seconds
+    assertEquals(
+        now.plusSeconds(150),
+        auction.getEndTime()
+    );
+  }
+
+  @Test
+  void shouldNotExtendAuctionWhenRemainingTimeExceedsThreshold() {
+    LocalDateTime now = LocalDateTime.now();
+
+    Auction auction = new Auction(
+        1L,
+        1L,
+        100.0,
+        10.0,
+        now.minusMinutes(10),
+        now.plusSeconds(300), // remaining = 5 min
+        AuctionStatus.OPEN
+    );
+
+    LocalDateTime originalEndTime = auction.getEndTime();
+
+    auctionService.antiSniping(auction, now);
+
+    assertEquals(
+        originalEndTime,
+        auction.getEndTime()
+    );
+  }
+
+  @Test
+  void shouldExtendAuctionMultipleTimesForMultipleLateBids() {
+    LocalDateTime now = LocalDateTime.now();
+
+    Auction auction = new Auction(
+        1L,
+        1L,
+        100.0,
+        10.0,
+        now.minusMinutes(10),
+        now.plusSeconds(60),
+        AuctionStatus.OPEN
+    );
+
+    // first extension
+    auctionService.antiSniping(auction, now);
+
+    assertEquals(
+        now.plusSeconds(180),
+        auction.getEndTime()
+    );
+
+    // simulate another late bid near the new end
+    LocalDateTime later = now.plusSeconds(100);
+
+    auctionService.antiSniping(auction, later);
+
+    assertEquals(
+        now.plusSeconds(300),
+        auction.getEndTime()
+    );
+  }
+
+  @Test
+  void shouldNotExtendAuctionWhenAlreadyExpired() {
+    LocalDateTime now = LocalDateTime.now();
+
+    Auction auction = new Auction(
+        1L,
+        1L,
+        100.0,
+        10.0,
+        now.minusMinutes(10),
+        now.minusSeconds(1), // already expired
+        AuctionStatus.OPEN
+    );
+
+    LocalDateTime originalEndTime = auction.getEndTime();
+
+    auctionService.antiSniping(auction, now);
+
+    assertEquals(
+        originalEndTime,
+        auction.getEndTime()
+    );
+  }
 }
