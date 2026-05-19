@@ -14,6 +14,8 @@ public interface AuctionService {
 
   void placeBid(Long auctionId, Long userId, double bidPrice);
 
+  void triggerAutoBids(Long auctionId);
+
   void closeAuction(Long auctionId);
 
   Collection<Auction> getAllAuctions();

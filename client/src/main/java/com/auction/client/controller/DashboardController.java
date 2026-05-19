@@ -9,6 +9,7 @@ import com.auction.model.Bid;
 import com.auction.model.Item;
 import com.auction.network.dto.AuctionSummary;
 import com.auction.network.dto.AuctionUpdateResponse;
+import com.auction.network.dto.AutoBidOutbidResponse;
 import com.auction.network.dto.BidUpdateResponse;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.GetAuctionsRequest;
@@ -18,8 +19,11 @@ import com.auction.network.dto.GetItemsResponse;
 import com.auction.network.dto.CancelAuctionRequest;
 import com.auction.network.dto.NotificationResponse;
 import com.auction.network.dto.PlaceBidRequest;
+import com.auction.network.dto.SetAutoBidRequest;
 import com.auction.network.dto.SuccessResponse;
 import com.auction.network.dto.WatchAuctionRequest;
+import com.auction.util.BidIncrementUtil;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -31,15 +35,19 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 import java.io.IOException;
 import java.time.format.DateTimeFormatter;
@@ -54,6 +62,7 @@ import java.util.Set;
 public class DashboardController {
 
     private static final int TIMEOUT_SECONDS = 10;
+    private static final int UI_REFRESH_DELAY_MS = 200;
 
     @FXML private Label userInfoLabel;
     @FXML private Label userRoleLabel;
@@ -81,11 +90,14 @@ public class DashboardController {
 
     @FXML private ListView<String> bidHistoryListView;
     @FXML private TextField bidAmountField;
+    @FXML private TextField maxPriceField;
+    @FXML private Button autoBidToggleButton;
 
     private String currentUsername;
     private String currentRole;
     private Client client;
     private Auction selectedAuction;
+    private final Map<Long, Double> localAutoBids = new HashMap<>();
     private Long selectedAuctionId;
     private Long watchedAuctionId;
     private boolean restoringAuctionSelection;
@@ -352,6 +364,7 @@ public class DashboardController {
         }
         updateBidderNames(selectedAuction);
         updateBidHistory(selectedAuction);
+        syncAutoBidUI(); // Đảm bảo nút Bật/Tắt luôn đúng trạng thái
     }
 
     private void clearDetailContext() {
@@ -464,6 +477,9 @@ public class DashboardController {
             // Gọi trực tiếp loadAuctionList() thay vì loadItemList() để tránh tạo chain
             // 2 request (GetItems → GetAuctions) gây rối thứ tự pendingRequests queue.
             Platform.runLater(this::loadAuctionList);
+        } else if (response instanceof AutoBidOutbidResponse outbid) {
+            handleAutoBidOutbidResponse(outbid.getAuctionId(), outbid.getCurrentPrice(),
+                outbid.getNextBidAmount(), outbid.getMaxAmount(), outbid.isLeader());
         } else if (response instanceof AuctionUpdateResponse auctionUpdate) {
             String eventType = auctionUpdate.eventType();
             if ("CREATED".equals(eventType) || "DELETED".equals(eventType)) {
@@ -685,6 +701,218 @@ public class DashboardController {
         }
     }
 
+    private void syncAutoBidUI() {
+        if (selectedAuction == null || autoBidToggleButton == null || maxPriceField == null) {
+            return;
+        }
+
+        Long auctionId = selectedAuction.getId();
+        Double maxPrice = null;
+        for (Map.Entry<Long, Double> entry : localAutoBids.entrySet()) {
+            if (safeIdEquals(entry.getKey(), auctionId)) {
+                maxPrice = entry.getValue();
+                break;
+            }
+        }
+
+        if (maxPrice != null) {
+            // Đã bật
+            autoBidToggleButton.setText("Tắt Auto-bid");
+            autoBidToggleButton.setStyle("-fx-background-color: #ffcccb; -fx-cursor: hand;");
+            maxPriceField.setText(String.valueOf(maxPrice));
+            maxPriceField.setDisable(true);
+        } else {
+            // Chưa bật
+            autoBidToggleButton.setText("Bật Auto-bid");
+            autoBidToggleButton.setStyle("-fx-background-color: #ffd700; -fx-cursor: hand;");
+            maxPriceField.clear();
+            maxPriceField.setDisable(false);
+        }
+    }
+
+    @FXML
+    private void onToggleAutoBidClicked() {
+        if (selectedAuction == null) {
+            showError("Vui lòng chọn một phiên đấu giá!");
+            return;
+        }
+
+        Long auctionId = selectedAuction.getId();
+
+        // Kiểm tra an toàn trạng thái hiện tại (dùng safeIdEquals)
+        boolean isCurrentlyOn = false;
+        for (Long id : localAutoBids.keySet()) {
+            if (safeIdEquals(id, auctionId)) {
+                isCurrentlyOn = true;
+                break;
+            }
+        }
+
+        if (isCurrentlyOn) {
+            // Muốn tắt
+            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+            confirm.setTitle("Xác nhận tắt Auto-bid");
+            confirm.setHeaderText(null);
+            confirm.setContentText("Bạn có chắc chắn muốn tắt tính năng Auto-bid cho phiên đấu giá này không?");
+
+            confirm.showAndWait().ifPresent(res -> {
+                if (res == ButtonType.OK) {
+                        client.sendRequestWithTimeout(new SetAutoBidRequest(auctionId, 0.0), response -> {
+                            Platform.runLater(() -> {
+                                if (response instanceof SuccessResponse success) {
+                                    // Xóa an toàn bằng removeIf
+                                    localAutoBids.keySet().removeIf(id -> safeIdEquals(id, auctionId));
+                                    syncAutoBidUI();
+                                } else if (response instanceof ErrorResponse error) {
+                                    showError("Tắt Auto-bid thất bại: " + error.message());
+                                }
+                            });
+                        }, TIMEOUT_SECONDS);
+                }
+            });
+        } else {
+            // Muốn bật
+            try {
+                double maxPrice = Double.parseDouble(maxPriceField.getText());
+
+                Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+                confirm.setTitle("Xác nhận bật Auto-bid");
+                confirm.setHeaderText(null);
+                confirm.setContentText("Bạn có chắc chắn muốn hệ thống tự động đặt giá thay bạn,\n"
+                        + "với mức giá tối đa là " + maxPrice + " VND không?");
+
+                confirm.showAndWait().ifPresent(res -> {
+                    if (res == ButtonType.OK) {
+                        client.sendRequestWithTimeout(new SetAutoBidRequest(auctionId, maxPrice), response -> {
+                            Platform.runLater(() -> {
+                                if (response instanceof SuccessResponse success) {
+                                    // CHỐNG RACE CONDITION:
+                                    // Nếu Server báo bị outbid ngay lập tức (OUTBID_IMMEDIATELY),
+                                    // ta KHÔNG lưu vào localAutoBids vì Server đã tự xóa nó rồi.
+                                    if (!"OUTBID_IMMEDIATELY".equals(success.message())) {
+                                        localAutoBids.put(auctionId, maxPrice);
+                                        syncAutoBidUI();
+                                    } else {
+                                        // Đảm bảo local rỗng nếu bị outbid ngay lập tức
+                                        localAutoBids.keySet().removeIf(id -> safeIdEquals(id, auctionId));
+                                        syncAutoBidUI();
+                                    }
+                                } else if (response instanceof ErrorResponse error) {
+                                    showError("Bật Auto-bid thất bại: " + error.message());
+                                }
+                            });
+                        }, TIMEOUT_SECONDS);
+                    }
+                });
+            } catch (NumberFormatException e) {
+                showError("Vui lòng nhập một số hợp lệ cho giá tối đa.");
+            }
+        }
+    }
+
+    private boolean safeIdEquals(Object id1, Object id2) {
+        if (id1 == null || id2 == null) {
+            return false;
+        }
+        return String.valueOf(id1).equals(String.valueOf(id2));
+    }
+
+    public void handleAutoBidOutbidResponse(Long outbidAuctionId, double currentPrice,
+                                           double serverNextBid, double serverMaxAmount, boolean isLeader) {
+        Platform.runLater(() -> {
+            // Lấy thông tin giá max cũ: ưu tiên từ Server gửi về để tránh lỗi "N/A"
+            String maxAmountStr = (serverMaxAmount > 0) ? String.valueOf(serverMaxAmount) : "N/A";
+
+            // Nếu Server không gửi (DTO cũ), mới tìm trong localAutoBids
+            if ("N/A".equals(maxAmountStr)) {
+                Double oldMax = null;
+                for (Map.Entry<Long, Double> entry : localAutoBids.entrySet()) {
+                    if (safeIdEquals(entry.getKey(), outbidAuctionId)) {
+                        oldMax = entry.getValue();
+                        break;
+                    }
+                }
+                if (oldMax != null) {
+                    maxAmountStr = String.valueOf(oldMax);
+                }
+            }
+
+            // Lập tức xóa trạng thái Auto-bid ở bộ nhớ
+            localAutoBids.keySet().removeIf(id -> safeIdEquals(id, outbidAuctionId));
+
+            // Nếu đang xem đúng auction bị outbid thì reset UI ngay
+            if (selectedAuction != null && safeIdEquals(selectedAuction.getId(), outbidAuctionId)) {
+                syncAutoBidUI();
+
+                // Ưu tiên dùng giá tiếp theo từ Server để tránh Race Condition
+                double nextBid = serverNextBid;
+                if (nextBid <= 0) {
+                    double dynamicIncrement = BidIncrementUtil.calculateIncrement(currentPrice);
+                    double actualStep = Math.max(dynamicIncrement, selectedAuction.getMinStep());
+                    nextBid = currentPrice + actualStep;
+                }
+
+                final double finalNextBid = nextBid;
+                final String finalMaxAmountStr = maxAmountStr;
+                PauseTransition delay = new PauseTransition(Duration.millis(UI_REFRESH_DELAY_MS));
+                delay.setOnFinished(event -> {
+                    // CHỐNG LỖI: showAndWait is not allowed during animation or layout processing
+                    Platform.runLater(() -> showOutbidDialog(outbidAuctionId, finalNextBid,
+                        finalMaxAmountStr));
+                });
+                delay.play();
+            }
+        });
+    }
+
+    private void showOutbidDialog(Long auctionId, double nextBid, String maxAmountStr) {
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.setTitle("Thông báo Auto-bid");
+        dialog.setHeaderText("Kết thúc Auto-bid!");
+        dialog.setContentText("Để tiếp tục Auto-bid, mức giá tối thiểu cần đặt là " + nextBid + " VND,\n"
+                + "nhưng mức này đã vượt quá giới hạn tối đa bạn cài đặt (" + maxAmountStr + " VND).\n\n"
+                + "Nếu muốn tiếp tục, vui lòng nhập giá tối đa mới:");
+
+
+        dialog.showAndWait().ifPresentOrElse(newMaxStr -> {
+            if (newMaxStr == null || newMaxStr.trim().isEmpty()) {
+                showError("Giá nhập vào không hợp lệ, vui lòng thử lại.");
+                // Hiển thị lại hộp thoại nếu nhập rỗng
+                Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
+                return;
+            }
+            try {
+                double newMax = Double.parseDouble(newMaxStr.trim());
+                if (newMax <= 0) {
+                    showError("Giá nhập vào không hợp lệ, vui lòng thử lại.");
+                    Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
+                    return;
+                }
+
+                client.sendRequestWithTimeout(new SetAutoBidRequest(auctionId, newMax), res -> {
+                    Platform.runLater(() -> {
+                        if (res instanceof SuccessResponse success) {
+                            localAutoBids.put(auctionId, newMax);
+                            syncAutoBidUI();
+                            // Đã loại bỏ showInfo tại đây
+                        } else if (res instanceof ErrorResponse error) {
+                            showError("Bật Auto-bid thất bại: " + error.message());
+                            Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
+                        }
+                    });
+                }, TIMEOUT_SECONDS);
+            } catch (NumberFormatException e) {
+                showError("Giá nhập vào không hợp lệ, vui lòng thử lại.");
+                Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
+            }
+        }, () -> {
+            // Trường hợp người dùng nhấn Cancel hoặc đóng dialog:
+            // Đảm bảo xóa trạng thái local và reset UI về nút "Bật" (Yellow)
+            localAutoBids.keySet().removeIf(id -> safeIdEquals(id, auctionId));
+            syncAutoBidUI();
+        });
+    }
+
     @FXML
     private void handleDeleteAuction(ActionEvent event) {
         if (selectedAuction == null) {
@@ -746,6 +974,14 @@ public class DashboardController {
     private void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Lỗi");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    private void showInfo(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
         alert.showAndWait();

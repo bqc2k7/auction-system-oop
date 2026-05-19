@@ -788,6 +788,11 @@ public class AuctionServiceTest {
     }
 
     @Override
+    public void onAutoBidOutbid(Long auctionId, Long userId, double currentPrice, boolean isLeader) {
+      // not used in these tests
+    }
+
+    @Override
     public void onAuctionUpdated(Long auctionId, String eventType) {
       events.add(new Event(auctionId, eventType));
     }

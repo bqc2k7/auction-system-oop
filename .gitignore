@@ -50,6 +50,8 @@ data
 skills-lock.json
 docs
 CONTEXT.md
+docs/superpowers/
+tmp/
 # Ignore specific report files
 checkstyle-result.xml
 fix_report.md

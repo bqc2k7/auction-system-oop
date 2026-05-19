@@ -148,6 +148,16 @@
                               <Button fx:id="bidButton" mnemonicParsing="false" onAction="#handlePlaceBid" prefHeight="35.0" style="-fx-background-color: #add8e6; -fx-cursor: hand;" text="Đặt giá" />
                            </children>
                         </HBox>
+                        <Separator prefWidth="200.0" />
+                        <Label text="Tự động đấu giá (Auto-bid)">
+                           <font><Font name="System Bold" size="12.0" /></font>
+                        </Label>
+                        <HBox spacing="10.0">
+                           <children>
+                              <TextField fx:id="maxPriceField" prefHeight="35.0" promptText="Nhập giá tối đa..." HBox.hgrow="ALWAYS" />
+                              <Button fx:id="autoBidToggleButton" mnemonicParsing="false" onAction="#onToggleAutoBidClicked" prefHeight="35.0" style="-fx-background-color: #ffd700; -fx-cursor: hand;" text="Bật Auto-bid" />
+                           </children>
+                        </HBox>
                      </children>
                   </VBox>
 
