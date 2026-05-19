@@ -3,10 +3,9 @@ package com.auction.client.controller;
 import com.auction.client.Client;
 import com.auction.client.MainApp;
 import com.auction.client.MoneyFormatter;
-import com.auction.model.Art;
-import com.auction.model.Electronics;
+import com.auction.client.flow.seller.SellerItemFlow;
+import com.auction.client.flow.seller.SellerItemSaveDecision;
 import com.auction.model.Item;
-import com.auction.model.Vehicle;
 import com.auction.network.dto.DeleteItemRequest;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.SuccessResponse;
@@ -47,6 +46,7 @@ public class SellerItemManagementController {
     @FXML private Button deleteButton;
 
     private final Set<Long> assignedItemIds = new HashSet<>();
+    private final SellerItemFlow sellerItemFlow = new SellerItemFlow();
     private Client client;
     private Runnable onChangedCallback;
 
@@ -96,24 +96,30 @@ public class SellerItemManagementController {
     @FXML
     private void handleSave() {
         ItemRow row = itemTable.getSelectionModel().getSelectedItem();
-        if (row == null || row.locked()) {
-            return;
-        }
-        Double price = parsePrice();
-        if (price == null) {
-            messageLabel.setText("Giá khởi điểm phải là số lớn hơn 0.");
-            return;
-        }
-        String type = typeComboBox.getValue();
-        String name = nameField.getText().trim();
-        String description = descriptionArea.getText().trim();
-        if (type == null || name.isBlank()) {
-            messageLabel.setText("Vui lòng nhập đủ loại và tên sản phẩm.");
+        SellerItemSaveDecision decision = sellerItemFlow.validateSaveInput(
+                row == null ? null : row.item(),
+                row != null && row.locked(),
+                typeComboBox.getValue(),
+                nameField.getText(),
+                descriptionArea.getText(),
+                priceField.getText()
+        );
+        if (!decision.shouldSendRequest()) {
+            if (decision.errorMessage() != null) {
+                messageLabel.setText(decision.errorMessage());
+            }
             return;
         }
 
-        UpdateItemRequest request = new UpdateItemRequest(row.item().getId(), type, name, description, price);
-        sendRequest(request, "Cập nhật Item thành công.");
+        sendRequest(decision.request(), "Cập nhật Item thành công.");
+    }
+
+    private Long currentOwnerId() {
+        return MainApp.getCurrentUser() == null ? null : MainApp.getCurrentUser().getId();
+    }
+
+    private Item mapUpdatedItem(UpdateItemRequest request) {
+        return sellerItemFlow.buildUpdatedItem(request, currentOwnerId());
     }
 
     @FXML
@@ -163,30 +169,12 @@ public class SellerItemManagementController {
         }
 
         if (request instanceof UpdateItemRequest updateRequest) {
-            Item updatedItem = buildItem(updateRequest);
+            Item updatedItem = mapUpdatedItem(updateRequest);
             int selectedIndex = itemTable.getSelectionModel().getSelectedIndex();
             itemTable.getItems().set(selectedIndex, new ItemRow(updatedItem, false));
             itemTable.getSelectionModel().select(selectedIndex);
             MainApp.cacheItem(updatedItem);
         }
-    }
-
-    private Item buildItem(UpdateItemRequest request) {
-        Long ownerId = MainApp.getCurrentUser() == null ? null : MainApp.getCurrentUser().getId();
-        return switch (request.getType().toUpperCase()) {
-            case "ART" -> new Art(
-                    request.getItemId(), request.getName(), request.getDescription(),
-                    request.getStartingPrice(), ownerId
-            );
-            case "VEHICLE" -> new Vehicle(
-                    request.getItemId(), request.getName(), request.getDescription(),
-                    request.getStartingPrice(), ownerId
-            );
-            default -> new Electronics(
-                    request.getItemId(), request.getName(), request.getDescription(),
-                    request.getStartingPrice(), ownerId
-            );
-        };
     }
 
     private void setBusy(boolean busy) {
@@ -201,15 +189,6 @@ public class SellerItemManagementController {
         descriptionArea.setDisable(disabled);
         saveButton.setDisable(disabled);
         deleteButton.setDisable(disabled);
-    }
-
-    private Double parsePrice() {
-        try {
-            double price = Double.parseDouble(priceField.getText().trim());
-            return price > 0 ? price : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
     }
 
     private void clearForm() {
