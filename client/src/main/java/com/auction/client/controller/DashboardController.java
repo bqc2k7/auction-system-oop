@@ -22,6 +22,7 @@ import com.auction.network.dto.PlaceBidRequest;
 import com.auction.network.dto.SetAutoBidRequest;
 import com.auction.network.dto.SuccessResponse;
 import com.auction.network.dto.WatchAuctionRequest;
+import com.auction.util.AppConstant;
 import com.auction.util.BidIncrementUtil;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -498,7 +499,7 @@ public class DashboardController {
 
                         showInfo(
                             "Anti-sniping",
-                            "Auction has been extended by 120 seconds."
+                            "Auction has been extended by " + AppConstant.ANTI_SNIPING_EXTENSION_SECONDS + " seconds."
                         );
                     }
                 });
