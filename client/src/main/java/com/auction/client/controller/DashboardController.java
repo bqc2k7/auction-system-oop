@@ -274,18 +274,6 @@ public class DashboardController {
         updateTableView(filtered);
     }
 
-    private boolean matchesSearch(Auction auction, String query) {
-        if (query == null || query.isEmpty()) {
-            return true;
-        }
-
-        Item item = MainApp.getCachedItem(auction.getItemId());
-        String itemName = item != null ? item.getName().toLowerCase() : "";
-        String auctionId = getAuctionDisplayId(auction).toLowerCase();
-        String itemId = auction.getItemId() == null ? "" : auction.getItemId().toString();
-
-        return itemName.contains(query) || auctionId.contains(query) || itemId.contains(query);
-    }
 
     private void updateTableView(List<AuctionSummary> auctionSummaries) {
         Map<Long, Item> itemsById = new HashMap<>();
@@ -431,30 +419,11 @@ public class DashboardController {
         return auction.getStartingPrice();
     }
 
-    private double getMinStep(Auction auction) {
-        return auction.getMinStep();
-    }
-
-    private String formatMinStep(Auction auction) {
-        double minStep = getMinStep(auction);
-        return minStep > 0 ? MoneyFormatter.formatVnd(minStep) : "N/A";
-    }
-
     private String getAuctionDisplayId(Auction auction) {
         if (auction == null || auction.getId() == null) {
             return "N/A";
         }
         return AuctionDisplayIds.resolve(auctionDisplayIds, auction.getId());
-    }
-
-    private String formatLeader(AuctionSummary summary) {
-        if (summary.highestBidderName() != null && !summary.highestBidderName().isBlank()) {
-            return summary.highestBidderName();
-        }
-        if (summary.highestBidderId() != null) {
-            return "User " + summary.highestBidderId();
-        }
-        return "--";
     }
 
     private void watchAuction(Auction auction) {
@@ -928,14 +897,6 @@ public class DashboardController {
     private void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Lỗi");
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
-    }
-
-    private void showInfo(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
         alert.showAndWait();

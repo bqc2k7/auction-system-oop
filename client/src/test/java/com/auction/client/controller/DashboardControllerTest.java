@@ -1,7 +1,6 @@
 package com.auction.client.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -69,31 +68,6 @@ class DashboardControllerTest {
         assertEquals("2", invoke(controller, "getAuctionDisplayId", auction10));
     }
 
-    @Test
-    void matchesSearchChecksItemNameDisplayIdAndItemId() throws Exception {
-        DashboardController controller = new DashboardController();
-        Auction auction = auction(7L, 11L, AuctionStatus.OPEN, 1000, 100, null);
-        Item item = new Art(11L, "Laptop Pro", "High end", 1000, 1L);
-        MainApp.cacheItem(item);
-        invoke(controller, "rebuildAuctionDisplayIds", List.of(summary(auction, null, null, 1000, Map.of())));
-
-        assertTrue((boolean) invoke(controller, "matchesSearch", auction, "laptop"));
-        assertTrue((boolean) invoke(controller, "matchesSearch", auction, "1"));
-        assertTrue((boolean) invoke(controller, "matchesSearch", auction, "11"));
-        assertFalse((boolean) invoke(controller, "matchesSearch", auction, "camera"));
-    }
-
-    @Test
-    void formatLeaderPrefersNameThenIdThenFallback() throws Exception {
-        DashboardController controller = new DashboardController();
-
-        assertEquals("Alice", invoke(controller, "formatLeader",
-                summary(auction(1L, 1L, AuctionStatus.OPEN, 100, 10, null), 9L, "Alice", 100, Map.of())));
-        assertEquals("User 9", invoke(controller, "formatLeader",
-                summary(auction(1L, 1L, AuctionStatus.OPEN, 100, 10, null), 9L, " ", 100, Map.of())));
-        assertEquals("--", invoke(controller, "formatLeader",
-                summary(auction(1L, 1L, AuctionStatus.OPEN, 100, 10, null), null, null, 100, Map.of())));
-    }
 
     @Test
     void getCurrentPriceReturnsHighestBidOrStartingPrice() throws Exception {
@@ -106,15 +80,6 @@ class DashboardControllerTest {
         assertEquals(1500.0, (double) invoke(controller, "getCurrentPrice", withBid));
     }
 
-    @Test
-    void formatMinStepReturnsFormattedMoneyOrNa() throws Exception {
-        DashboardController controller = new DashboardController();
-
-        assertEquals("2.500 VND", invoke(controller, "formatMinStep",
-                auction(1L, 1L, AuctionStatus.OPEN, 1000, 2500, null)));
-        assertEquals("N/A", invoke(controller, "formatMinStep",
-                auction(1L, 1L, AuctionStatus.OPEN, 1000, 0, null)));
-    }
 
     @Test
     void getAssignedItemIdsReturnsUniqueIdsFromAvailableAuctions() throws Exception {

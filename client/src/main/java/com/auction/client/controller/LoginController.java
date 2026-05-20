@@ -2,10 +2,10 @@ package com.auction.client.controller;
 
 import com.auction.client.Client;
 import com.auction.client.MainApp;
-import com.auction.model.User;
-import com.auction.network.dto.ErrorResponse;
+import com.auction.client.flow.login.LoginFlow;
+import com.auction.client.flow.login.LoginResponseAction;
+import com.auction.client.flow.login.LoginValidationResult;
 import com.auction.network.dto.LoginRequest;
-import com.auction.network.dto.LoginResponse;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -28,13 +28,16 @@ public class LoginController {
     @FXML private PasswordField passwordField;
     @FXML private Label messageLabel;
 
+    private final LoginFlow loginFlow = new LoginFlow();
+
     @FXML
     private void handleLogin(ActionEvent event) {
         String username = usernameField.getText().trim();
         String password = passwordField.getText();
 
-        if (username.isEmpty() || password.isEmpty()) {
-            messageLabel.setText("Vui lòng nhập đầy đủ tài khoản và mật khẩu!");
+        LoginValidationResult validation = loginFlow.validateInput(username, password);
+        if (!validation.ok()) {
+            messageLabel.setText(validation.errorMessage());
             return;
         }
 
@@ -51,18 +54,18 @@ public class LoginController {
     }
 
     private void handleLoginResponse(ActionEvent event, Object response) {
-        if (response instanceof LoginResponse loginResponse) {
-            User user = loginResponse.user();
-            MainApp.setCurrentUser(user);
-            openDashboard(event, user);
-        } else if (response instanceof ErrorResponse error) {
-            messageLabel.setText(error.message());
-        } else {
-            messageLabel.setText("Phản hồi đăng nhập không hợp lệ!");
+        LoginResponseAction action = loginFlow.mapResponse(response);
+        switch (action.kind()) {
+            case SUCCESS -> {
+                MainApp.setCurrentUser(action.user());
+                openDashboard(event, action.user());
+            }
+            case ERROR -> messageLabel.setText(action.errorMessage());
+            default -> messageLabel.setText(action.errorMessage());
         }
     }
 
-    private void openDashboard(ActionEvent event, User user) {
+    private void openDashboard(ActionEvent event, com.auction.model.User user) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/auction/client/view/dashboard-view.fxml"));
             Parent root = loader.load();
