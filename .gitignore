@@ -48,7 +48,7 @@ AGENTS.md
 data
 .AGENTS
 skills-lock.json
-docs
+docs/agents/
 CONTEXT.md
 docs/superpowers/
 tmp/

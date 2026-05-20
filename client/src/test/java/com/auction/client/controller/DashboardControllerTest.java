@@ -1,12 +1,19 @@
 package com.auction.client.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.auction.client.MainApp;
+import com.auction.client.flow.dashboard.AutoBidOutbidUiAction;
+import com.auction.client.flow.dashboard.AutoBidToggleUiAction;
+import com.auction.client.flow.dashboard.DashboardAutoBidCoordinator;
+import com.auction.client.flow.dashboard.DashboardRefreshAction;
+import com.auction.client.flow.dashboard.DashboardRefreshCoordinator;
+import com.auction.client.flow.dashboard.OutbidDialogServerResult;
 import com.auction.model.Bidder;
 import com.auction.model.Art;
 import com.auction.model.Auction;
@@ -14,6 +21,7 @@ import com.auction.model.AuctionStatus;
 import com.auction.model.Bid;
 import com.auction.model.Item;
 import com.auction.network.dto.AuctionSummary;
+import com.auction.network.dto.AuctionUpdateResponse;
 import com.auction.network.dto.SuccessResponse;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -226,6 +234,72 @@ class DashboardControllerTest {
 
         assertEquals(2, ownedItems.size());
         assertTrue(ownedItems.stream().allMatch(item -> Long.valueOf(5L).equals(item.getOwnerId())));
+    }
+
+    @Test
+    void autoBidToggleCoordinatorKeepsImmediateOutbidAsRemoveAndSync() {
+        DashboardAutoBidCoordinator coordinator = new DashboardAutoBidCoordinator();
+
+        AutoBidToggleUiAction action = coordinator.mapToggleResponse(
+                false,
+                10L,
+                2500,
+                new SuccessResponse("OUTBID_IMMEDIATELY")
+        );
+
+        assertTrue(action.shouldRemoveLocalMax());
+        assertTrue(action.shouldSyncUi());
+        assertFalse(action.shouldPutLocalMax());
+    }
+
+    @Test
+    void outbidCoordinatorKeepsUnselectedAuctionAsNoDialogNoSync() {
+        DashboardAutoBidCoordinator coordinator = new DashboardAutoBidCoordinator();
+
+        AutoBidOutbidUiAction action = coordinator.mapOutbidDecision(10L, false, "N/A", 0);
+
+        assertTrue(action.shouldRemoveLocalMax());
+        assertFalse(action.shouldOpenDialog());
+        assertFalse(action.shouldSyncUi());
+    }
+
+    @Test
+    void retryCoordinatorKeepsErrorAsShowErrorAndReopen() {
+        DashboardAutoBidCoordinator coordinator = new DashboardAutoBidCoordinator();
+
+        AutoBidOutbidUiAction action = coordinator.mapRetryServerResult(
+                10L,
+                OutbidDialogServerResult.error("Bật Auto-bid thất bại: boom")
+        );
+
+        assertTrue(action.shouldShowError());
+        assertTrue(action.shouldReopenDialog());
+    }
+
+    @Test
+    void handleServerPushKeepsCreatedAndDeletedAsItemsThenAuctionsPath() {
+        DashboardRefreshCoordinator coordinator = new DashboardRefreshCoordinator();
+
+        DashboardRefreshAction created = coordinator.decide(new AuctionUpdateResponse(10L, "CREATED"));
+        DashboardRefreshAction deleted = coordinator.decide(new AuctionUpdateResponse(10L, "DELETED"));
+
+        assertTrue(created.reloadItemsFirst());
+        assertTrue(created.reloadAuctions());
+        assertTrue(deleted.reloadItemsFirst());
+        assertTrue(deleted.reloadAuctions());
+    }
+
+    @Test
+    void handleServerPushKeepsStatusAndUpdatedAsAuctionsOnlyPath() {
+        DashboardRefreshCoordinator coordinator = new DashboardRefreshCoordinator();
+
+        DashboardRefreshAction statusChanged = coordinator.decide(new AuctionUpdateResponse(10L, "STATUS_CHANGED"));
+        DashboardRefreshAction updated = coordinator.decide(new AuctionUpdateResponse(10L, "UPDATED"));
+
+        assertFalse(statusChanged.reloadItemsFirst());
+        assertTrue(statusChanged.reloadAuctions());
+        assertFalse(updated.reloadItemsFirst());
+        assertTrue(updated.reloadAuctions());
     }
 
     @Test

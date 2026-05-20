@@ -5,8 +5,11 @@ import com.auction.client.Client;
 import com.auction.client.MainApp;
 import com.auction.client.MoneyFormatter;
 import com.auction.client.flow.dashboard.AutoBidOutbidDecision;
+import com.auction.client.flow.dashboard.AutoBidOutbidUiAction;
 import com.auction.client.flow.dashboard.AutoBidToggleDecision;
+import com.auction.client.flow.dashboard.AutoBidToggleUiAction;
 import com.auction.client.flow.dashboard.BidValidationResult;
+import com.auction.client.flow.dashboard.DashboardAutoBidCoordinator;
 import com.auction.client.flow.dashboard.DashboardAutoBidFlow;
 import com.auction.client.flow.dashboard.DashboardBidFlow;
 import com.auction.client.flow.dashboard.PlaceBidActionResult;
@@ -14,22 +17,21 @@ import com.auction.client.flow.dashboard.DashboardAuctionListFlow;
 import com.auction.client.flow.dashboard.DashboardDetailData;
 import com.auction.client.flow.dashboard.DashboardDetailFlow;
 import com.auction.client.flow.dashboard.DashboardOutbidDialogFlow;
+import com.auction.client.flow.dashboard.DashboardRefreshAction;
+import com.auction.client.flow.dashboard.DashboardRefreshCoordinator;
 import com.auction.client.flow.dashboard.OutbidDialogServerResult;
 import com.auction.client.flow.dashboard.OutbidDialogSubmissionResult;
 import com.auction.model.Auction;
 import com.auction.model.Bid;
 import com.auction.model.Item;
 import com.auction.network.dto.AuctionSummary;
-import com.auction.network.dto.AuctionUpdateResponse;
 import com.auction.network.dto.AutoBidOutbidResponse;
-import com.auction.network.dto.BidUpdateResponse;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.GetAuctionsRequest;
 import com.auction.network.dto.GetAuctionsResponse;
 import com.auction.network.dto.GetItemsRequest;
 import com.auction.network.dto.GetItemsResponse;
 import com.auction.network.dto.CancelAuctionRequest;
-import com.auction.network.dto.NotificationResponse;
 import com.auction.network.dto.PlaceBidRequest;
 import com.auction.network.dto.SuccessResponse;
 import com.auction.network.dto.WatchAuctionRequest;
@@ -114,7 +116,9 @@ public class DashboardController {
     private final Map<Long, String> auctionDisplayIds = new HashMap<>();
     private final DashboardBidFlow dashboardBidFlow = new DashboardBidFlow();
     private final DashboardAutoBidFlow dashboardAutoBidFlow = new DashboardAutoBidFlow();
+    private final DashboardAutoBidCoordinator dashboardAutoBidCoordinator = new DashboardAutoBidCoordinator();
     private final DashboardOutbidDialogFlow dashboardOutbidDialogFlow = new DashboardOutbidDialogFlow();
+    private final DashboardRefreshCoordinator dashboardRefreshCoordinator = new DashboardRefreshCoordinator();
     private final DashboardAuctionListFlow dashboardAuctionListFlow = new DashboardAuctionListFlow(
             MoneyFormatter::format,
             MoneyFormatter::formatVnd
@@ -444,32 +448,43 @@ public class DashboardController {
     }
 
     private void handleServerPush(Object response) {
-        if (response instanceof BidUpdateResponse) {
-            // Chỉ cần reload danh sách auction — items không thay đổi khi có bid mới.
-            // Gọi trực tiếp loadAuctionList() thay vì loadItemList() để tránh tạo chain
-            // 2 request (GetItems → GetAuctions) gây rối thứ tự pendingRequests queue.
+        DashboardRefreshAction action = dashboardRefreshCoordinator.decide(response);
+        executeRefreshAction(action);
+
+        if (response instanceof AutoBidOutbidResponse outbid) {
+            handleAutoBidOutbidResponse(
+                    outbid.getAuctionId(),
+                    outbid.getCurrentPrice(),
+                    outbid.getNextBidAmount(),
+                    outbid.getMaxAmount(),
+                    outbid.isLeader()
+            );
+        }
+    }
+
+    private void executeRefreshAction(DashboardRefreshAction action) {
+        if (action == null) {
+            return;
+        }
+
+        if (action.reloadItemsFirst()) {
+            Platform.runLater(this::loadItemList);
+            return;
+        }
+
+        if (action.reloadAuctions()) {
             Platform.runLater(this::loadAuctionList);
-        } else if (response instanceof AutoBidOutbidResponse outbid) {
-            handleAutoBidOutbidResponse(outbid.getAuctionId(), outbid.getCurrentPrice(),
-                outbid.getNextBidAmount(), outbid.getMaxAmount(), outbid.isLeader());
-        } else if (response instanceof AuctionUpdateResponse auctionUpdate) {
-            String eventType = auctionUpdate.eventType();
-            if ("CREATED".equals(eventType) || "DELETED".equals(eventType)) {
-                // Auction mới tạo hoặc xoá → cần reload cả items lẫn auctions
-                Platform.runLater(this::loadItemList);
-            } else {
-                // STATUS_CHANGED, UPDATED → chỉ cần reload auctions
-                Platform.runLater(this::loadAuctionList);
-            }
-        } else if (response instanceof NotificationResponse notification) {
+            return;
+        }
+
+        if (action.showNotification()) {
             Platform.runLater(() -> {
                 Alert alert = new Alert(Alert.AlertType.WARNING);
-                alert.setTitle(notification.title());
+                alert.setTitle(action.notificationTitle());
                 alert.setHeaderText(null);
-                alert.setContentText(notification.message());
+                alert.setContentText(action.notificationMessage());
                 alert.showAndWait();
-
-                if (notification.forceLogout()) {
+                if (action.forceLogout()) {
                     performLogout();
                 }
             });
@@ -687,6 +702,21 @@ public class DashboardController {
         }
     }
 
+    private void executeToggleUiAction(AutoBidToggleUiAction action, Long auctionId) {
+        if (action.shouldRemoveLocalMax()) {
+            localAutoBids.keySet().removeIf(id -> Objects.equals(id, auctionId));
+        }
+        if (action.shouldPutLocalMax() && action.updatedLocalMaxAmount() != null) {
+            localAutoBids.put(auctionId, action.updatedLocalMaxAmount());
+        }
+        if (action.shouldSyncUi()) {
+            syncAutoBidUI();
+        }
+        if (action.shouldShowError() && action.errorMessage() != null) {
+            showError(action.errorMessage());
+        }
+    }
+
     @FXML
     private void onToggleAutoBidClicked() {
         AutoBidToggleDecision decision = dashboardAutoBidFlow.validateToggleInput(
@@ -709,13 +739,13 @@ public class DashboardController {
                 if (res == ButtonType.OK) {
                     client.sendRequestWithTimeout(decision.request(), response -> {
                         Platform.runLater(() -> {
-                            if (response instanceof SuccessResponse) {
-                                localAutoBids.keySet()
-                                        .removeIf(id -> Objects.equals(id, decision.request().getAuctionId()));
-                                syncAutoBidUI();
-                            } else if (response instanceof ErrorResponse error) {
-                                showError("Tắt Auto-bid thất bại: " + error.message());
-                            }
+                            AutoBidToggleUiAction action = dashboardAutoBidCoordinator.mapToggleResponse(
+                                    decision.toggleOff(),
+                                    decision.request().getAuctionId(),
+                                    decision.submittedMaxAmount(),
+                                    response
+                            );
+                            executeToggleUiAction(action, decision.request().getAuctionId());
                         });
                     }, TIMEOUT_SECONDS);
                 }
@@ -733,18 +763,13 @@ public class DashboardController {
             if (res == ButtonType.OK) {
                 client.sendRequestWithTimeout(decision.request(), response -> {
                     Platform.runLater(() -> {
-                        if (response instanceof SuccessResponse success) {
-                            if (!"OUTBID_IMMEDIATELY".equals(success.message())) {
-                                localAutoBids.put(decision.request().getAuctionId(), decision.submittedMaxAmount());
-                                syncAutoBidUI();
-                            } else {
-                                localAutoBids.keySet()
-                                        .removeIf(id -> Objects.equals(id, decision.request().getAuctionId()));
-                                syncAutoBidUI();
-                            }
-                        } else if (response instanceof ErrorResponse error) {
-                            showError("Bật Auto-bid thất bại: " + error.message());
-                        }
+                        AutoBidToggleUiAction action = dashboardAutoBidCoordinator.mapToggleResponse(
+                                decision.toggleOff(),
+                                decision.request().getAuctionId(),
+                                decision.submittedMaxAmount(),
+                                response
+                        );
+                        executeToggleUiAction(action, decision.request().getAuctionId());
                     });
                 }, TIMEOUT_SECONDS);
             }
@@ -762,15 +787,15 @@ public class DashboardController {
                     Map.copyOf(localAutoBids),
                     selectedAuction
             );
+            AutoBidOutbidUiAction action = dashboardAutoBidCoordinator.mapOutbidDecision(
+                    outbidAuctionId,
+                    decision.shouldShowOutbidDialog(),
+                    decision.maxAmountDisplay(),
+                    decision.nextBid()
+            );
+            executeOutbidUiAction(action, outbidAuctionId);
 
-            localAutoBids.keySet().removeIf(id -> Objects.equals(id, outbidAuctionId));
-
-            if (!decision.shouldSyncAutoBidUi()) {
-                return;
-            }
-            syncAutoBidUI();
-
-            if (!decision.shouldShowOutbidDialog()) {
+            if (!action.shouldOpenDialog()) {
                 return;
             }
 
@@ -779,12 +804,27 @@ public class DashboardController {
                 // CHỐNG LỖI: showAndWait is not allowed during animation or layout processing
                 Platform.runLater(() -> showOutbidDialog(
                         outbidAuctionId,
-                        decision.nextBid(),
-                        decision.maxAmountDisplay()
+                        action.nextBid(),
+                        action.maxAmountDisplay()
                 ));
             });
             delay.play();
         });
+    }
+
+    private void executeOutbidUiAction(AutoBidOutbidUiAction action, Long auctionId) {
+        if (action.shouldRemoveLocalMax()) {
+            localAutoBids.keySet().removeIf(id -> Objects.equals(id, auctionId));
+        }
+        if (action.shouldPutLocalMax() && action.updatedLocalMaxAmount() != null) {
+            localAutoBids.put(auctionId, action.updatedLocalMaxAmount());
+        }
+        if (action.shouldSyncUi()) {
+            syncAutoBidUI();
+        }
+        if (action.shouldShowError() && action.errorMessage() != null) {
+            showError(action.errorMessage());
+        }
     }
 
     private void showOutbidDialog(Long auctionId, double nextBid, String maxAmountStr) {
@@ -815,15 +855,12 @@ public class DashboardController {
                             res,
                             submissionResult.submittedMaxAmount()
                     );
-
-                    if (serverResult.shouldSyncAutoBidUi() && serverResult.updatedLocalMaxAmount() != null) {
-                        localAutoBids.put(auctionId, serverResult.updatedLocalMaxAmount());
-                        syncAutoBidUI();
-                    }
-                    if (serverResult.errorMessage() != null) {
-                        showError(serverResult.errorMessage());
-                    }
-                    if (serverResult.shouldReopenDialog()) {
+                    AutoBidOutbidUiAction retryAction = dashboardAutoBidCoordinator.mapRetryServerResult(
+                            auctionId,
+                            serverResult
+                    );
+                    executeOutbidUiAction(retryAction, auctionId);
+                    if (retryAction.shouldReopenDialog()) {
                         Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
                     }
                 });
