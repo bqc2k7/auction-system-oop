@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.auction.client.Client;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
+import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.UpdateAuctionRequest;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -14,6 +16,7 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -130,6 +133,79 @@ class SellerAuctionManagementControllerTest {
         });
     }
 
+    @Test
+    void updateAuctionRowsWithNoSellerAuctionClearsTableSelection() throws Exception {
+        runOnFxThread(() -> {
+            SellerAuctionManagementController controller = newController();
+            setField(controller, "sellerItemIds", java.util.Set.of(777L));
+
+            table(controller).getItems().add(
+                    new SellerAuctionManagementController.AuctionRow(openAuction(99L, 777L), "1")
+            );
+            table(controller).getSelectionModel().select(0);
+
+            List<com.auction.network.dto.AuctionSummary> summaries = List.of(
+                    new com.auction.network.dto.AuctionSummary(
+                            openAuction(21L, 101L), null, null, 1000.0, java.util.Map.of())
+            );
+
+            invoke(controller, "updateAuctionRows", summaries);
+
+            assertTrue(table(controller).getItems().isEmpty());
+            assertTrue(table(controller).getSelectionModel().isEmpty());
+        });
+    }
+
+    @Test
+    void sendRequestShowsInvalidServerResponseMessage() throws Exception {
+        SellerAuctionManagementController controller = newController();
+        runOnFxThread(() -> {
+            setField(controller, "client", new RespondingClientStub(new Object()));
+            table(controller).getItems().add(
+                    new SellerAuctionManagementController.AuctionRow(openAuction(31L, 301L), "1")
+            );
+            table(controller).getSelectionModel().select(0);
+
+            invoke(controller, "sendRequest", new UpdateAuctionRequest(
+                    31L,
+                    LocalDateTime.now().plusHours(3),
+                    LocalDateTime.now().plusHours(4),
+                    150.0
+            ), "ok");
+        });
+        waitForFxQueue();
+        runOnFxThread(() -> {
+            assertEquals("Phản hồi Server không hợp lệ.", ((Label) getField(controller, "messageLabel")).getText());
+            assertFalse(((Button) getField(controller, "saveButton")).isDisable());
+            assertFalse(((Button) getField(controller, "deleteButton")).isDisable());
+        });
+    }
+
+    @Test
+    void sendRequestShowsErrorResponseMessage() throws Exception {
+        SellerAuctionManagementController controller = newController();
+        runOnFxThread(() -> {
+            setField(controller, "client", new RespondingClientStub(new ErrorResponse("bad input")));
+            table(controller).getItems().add(
+                    new SellerAuctionManagementController.AuctionRow(openAuction(32L, 302L), "1")
+            );
+            table(controller).getSelectionModel().select(0);
+
+            invoke(controller, "sendRequest", new UpdateAuctionRequest(
+                    32L,
+                    LocalDateTime.now().plusHours(3),
+                    LocalDateTime.now().plusHours(4),
+                    150.0
+            ), "ok");
+        });
+        waitForFxQueue();
+        runOnFxThread(() -> {
+            assertEquals("Lỗi: bad input", ((Label) getField(controller, "messageLabel")).getText());
+            assertFalse(((Button) getField(controller, "saveButton")).isDisable());
+            assertFalse(((Button) getField(controller, "deleteButton")).isDisable());
+        });
+    }
+
     private static SellerAuctionManagementController newController() {
         SellerAuctionManagementController controller = new SellerAuctionManagementController();
         try {
@@ -228,6 +304,19 @@ class SellerAuctionManagementControllerTest {
         }
     }
 
+    private static void waitForFxQueue() {
+        CountDownLatch latch = new CountDownLatch(1);
+        Platform.runLater(latch::countDown);
+        try {
+            if (!latch.await(5, TimeUnit.SECONDS)) {
+                throw new AssertionError("Timed out waiting FX queue");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(e);
+        }
+    }
+
     private static Object invoke(Object target, String methodName, Object... args) {
         try {
             Method method = findMethod(target.getClass(), methodName, args.length);
@@ -261,6 +350,24 @@ class SellerAuctionManagementControllerTest {
         Field field = target.getClass().getDeclaredField(fieldName);
         field.setAccessible(true);
         field.set(target, value);
+    }
+
+    private static final class RespondingClientStub extends Client {
+        private final Object response;
+
+        private RespondingClientStub(Object response) {
+            this.response = response;
+        }
+
+        @Override
+        public boolean isConnected() {
+            return true;
+        }
+
+        @Override
+        public void sendRequestWithTimeout(Object request, Consumer<Object> callback, int timeoutSeconds) {
+            callback.accept(response);
+        }
     }
 
     @FunctionalInterface
