@@ -15,6 +15,8 @@ import com.auction.model.AuctionStatus;
 import com.auction.model.Bid;
 import com.auction.model.Item;
 import com.auction.network.dto.AuctionSummary;
+import com.auction.network.dto.AuctionUpdateResponse;
+import com.auction.network.dto.BidUpdateResponse;
 import com.auction.network.dto.SuccessResponse;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -346,6 +348,49 @@ class DashboardControllerTest {
         });
     }
 
+    @Test
+    void handleServerPushAcceptsBidUpdate() throws Exception {
+        DashboardController controller = controllerWithDetailControls();
+
+        runOnFxThread(() -> invokeUnchecked(
+                controller,
+                "handleServerPush",
+                new BidUpdateResponse(7L, 5L, 1500.0)
+        ));
+        waitForFxQueue();
+    }
+
+    @Test
+    void handleServerPushAcceptsCreatedAuctionUpdate() throws Exception {
+        DashboardController controller = controllerWithDetailControls();
+
+        runOnFxThread(() -> invokeUnchecked(
+                controller,
+                "handleServerPush",
+                new AuctionUpdateResponse(7L, "CREATED")
+        ));
+        waitForFxQueue();
+    }
+
+    @Test
+    void handleServerPushAcceptsUpdatedAuctionUpdate() throws Exception {
+        DashboardController controller = controllerWithDetailControls();
+
+        runOnFxThread(() -> invokeUnchecked(
+                controller,
+                "handleServerPush",
+                new AuctionUpdateResponse(7L, "UPDATED")
+        ));
+        waitForFxQueue();
+    }
+
+    @Test
+    void handleServerPushIgnoresRegularResponse() throws Exception {
+        DashboardController controller = controllerWithDetailControls();
+
+        runOnFxThread(() -> invokeUnchecked(controller, "handleServerPush", new SuccessResponse("ok")));
+        waitForFxQueue();
+    }
 
     private static AuctionSummary summary(
             Auction auction,
@@ -416,6 +461,19 @@ class DashboardControllerTest {
                 throw err;
             }
             throw new RuntimeException(error);
+        }
+    }
+
+    private static void waitForFxQueue() {
+        CountDownLatch latch = new CountDownLatch(1);
+        Platform.runLater(latch::countDown);
+        try {
+            if (!latch.await(5, TimeUnit.SECONDS)) {
+                throw new AssertionError("Timed out waiting FX queue");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(e);
         }
     }
 
