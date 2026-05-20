@@ -1,3 +1,5 @@
+[![Java CI — Build, Test & Checkstyle](https://github.com/bqc2k7/auction-system-oop/actions/workflows/build.yml/badge.svg)](https://github.com/bqc2k7/auction-system-oop/actions/workflows/build.yml)
+
 # Hệ thống Đấu giá trực tuyến (Online Auction System)
 > Dự án bài tập lớn môn Lập trình nâng cao (IT3100) - Nhóm 4. Hệ thống đấu giá thời gian thực sử dụng kiến trúc Client-Server với giao diện JavaFX.
 
