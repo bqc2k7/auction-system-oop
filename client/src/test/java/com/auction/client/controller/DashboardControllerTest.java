@@ -15,6 +15,8 @@ import com.auction.model.AuctionStatus;
 import com.auction.model.Bid;
 import com.auction.model.Item;
 import com.auction.network.dto.AuctionSummary;
+import com.auction.network.dto.AuctionUpdateResponse;
+import com.auction.network.dto.BidUpdateResponse;
 import com.auction.network.dto.SuccessResponse;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -210,6 +212,36 @@ class DashboardControllerTest {
     }
 
     @Test
+    void applyLocalFiltersWithEmptyQueryKeepsEligibleSelection() throws Exception {
+        runOnFxThread(() -> {
+            DashboardController controller = controllerWithDetailControls();
+            Auction auctionA = auction(1L, 10L, AuctionStatus.OPEN, 1000, 50,
+                    new Bid(1L, 1L, 5L, 1200, LocalDateTime.now()));
+            Auction auctionB = auction(2L, 20L, AuctionStatus.OPEN, 2000, 50, null);
+            MainApp.replaceCachedItems(List.of(
+                    new Art(10L, "Painting A", "Desc A", 1000, 1L),
+                    new Art(20L, "Painting B", "Desc B", 2000, 1L)
+            ));
+
+            List<AuctionSummary> summaries = List.of(
+                    summary(auctionA, 5L, "Alice", 1200, Map.of(5L, "Alice")),
+                    summary(auctionB, null, null, 2000, Map.of())
+            );
+            setFieldUnchecked(controller, "allAuctionSummaries", summaries);
+            setFieldUnchecked(controller, "selectedAuctionId", 1L);
+            invokeUnchecked(controller, "updateTableView", summaries);
+            ((TextField) getFieldUnchecked(controller, "searchField")).setText("  ");
+
+            invokeUnchecked(controller, "applyLocalFilters");
+
+            assertSame(auctionA, getFieldUnchecked(controller, "selectedAuction"));
+            assertEquals(1L, getFieldUnchecked(controller, "selectedAuctionId"));
+            assertEquals("Painting A", ((Label) getFieldUnchecked(controller, "detailProductName")).getText());
+            assertEquals("1.200 VND", ((Label) getFieldUnchecked(controller, "currentPriceDetailLabel")).getText());
+        });
+    }
+
+    @Test
     void switchingAuctionUpdatesDetailContextAndBidHistory() throws Exception {
         runOnFxThread(() -> {
             DashboardController controller = controllerWithDetailControls();
@@ -288,6 +320,78 @@ class DashboardControllerTest {
         });
     }
 
+    @Test
+    void applyLocalFiltersHonorsStatusFilter() throws Exception {
+        runOnFxThread(() -> {
+            DashboardController controller = controllerWithDetailControls();
+            javafx.scene.control.ComboBox<String> statusFilter = new javafx.scene.control.ComboBox<>();
+            setFieldUnchecked(controller, "statusFilterComboBox", statusFilter);
+
+            Auction openAuction = auction(1L, 10L, AuctionStatus.OPEN, 1000, 50, null);
+            Auction finishedAuction = auction(2L, 20L, AuctionStatus.FINISHED, 2000, 50, null);
+            MainApp.replaceCachedItems(List.of(
+                    new Art(10L, "Painting A", "Desc A", 1000, 1L),
+                    new Art(20L, "Painting B", "Desc B", 2000, 1L)
+            ));
+            setFieldUnchecked(controller, "allAuctionSummaries", List.of(
+                    summary(openAuction, null, null, 1000, Map.of()),
+                    summary(finishedAuction, null, null, 2000, Map.of())
+            ));
+
+            statusFilter.setValue("FINISHED");
+            invokeUnchecked(controller, "applyLocalFilters");
+
+            TableView<?> auctionTable = (TableView<?>) getFieldUnchecked(controller, "auctionTable");
+            assertEquals(1, auctionTable.getItems().size());
+            DashboardController.AuctionRow row = (DashboardController.AuctionRow) auctionTable.getItems().get(0);
+            assertSame(finishedAuction, row.getAuction());
+        });
+    }
+
+    @Test
+    void handleServerPushAcceptsBidUpdate() throws Exception {
+        DashboardController controller = controllerWithDetailControls();
+
+        runOnFxThread(() -> invokeUnchecked(
+                controller,
+                "handleServerPush",
+                new BidUpdateResponse(7L, 5L, 1500.0)
+        ));
+        waitForFxQueue();
+    }
+
+    @Test
+    void handleServerPushAcceptsCreatedAuctionUpdate() throws Exception {
+        DashboardController controller = controllerWithDetailControls();
+
+        runOnFxThread(() -> invokeUnchecked(
+                controller,
+                "handleServerPush",
+                new AuctionUpdateResponse(7L, "CREATED")
+        ));
+        waitForFxQueue();
+    }
+
+    @Test
+    void handleServerPushAcceptsUpdatedAuctionUpdate() throws Exception {
+        DashboardController controller = controllerWithDetailControls();
+
+        runOnFxThread(() -> invokeUnchecked(
+                controller,
+                "handleServerPush",
+                new AuctionUpdateResponse(7L, "UPDATED")
+        ));
+        waitForFxQueue();
+    }
+
+    @Test
+    void handleServerPushIgnoresRegularResponse() throws Exception {
+        DashboardController controller = controllerWithDetailControls();
+
+        runOnFxThread(() -> invokeUnchecked(controller, "handleServerPush", new SuccessResponse("ok")));
+        waitForFxQueue();
+    }
+
     private static AuctionSummary summary(
             Auction auction,
             Long highestBidderId,
@@ -357,6 +461,19 @@ class DashboardControllerTest {
                 throw err;
             }
             throw new RuntimeException(error);
+        }
+    }
+
+    private static void waitForFxQueue() {
+        CountDownLatch latch = new CountDownLatch(1);
+        Platform.runLater(latch::countDown);
+        try {
+            if (!latch.await(5, TimeUnit.SECONDS)) {
+                throw new AssertionError("Timed out waiting FX queue");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(e);
         }
     }
 
