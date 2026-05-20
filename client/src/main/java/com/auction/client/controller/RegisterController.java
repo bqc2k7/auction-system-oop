@@ -5,6 +5,8 @@ import com.auction.client.MainApp;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.RegisterRequest;
 import com.auction.network.dto.SuccessResponse;
+import javafx.animation.FadeTransition;
+import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -17,14 +19,26 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 import java.io.IOException;
 
 public class RegisterController {
 
     private static final int TIMEOUT_SECONDS = 10;
+    private static final int ENTRANCE_OFFSET_Y = 18;
+    private static final int ENTRANCE_DURATION_MS = 260;
+    private static final String MESSAGE_INFO_CLASS = "auth-message-info";
+    private static final String MESSAGE_ERROR_CLASS = "auth-message-error";
+    private static final String MESSAGE_SUCCESS_CLASS = "auth-message-success";
+    private static final String[] MESSAGE_STATE_CLASSES = {
+            MESSAGE_INFO_CLASS,
+            MESSAGE_ERROR_CLASS,
+            MESSAGE_SUCCESS_CLASS
+    };
 
     @FXML private TextField usernameField;
     @FXML private PasswordField passwordField;
@@ -33,6 +47,7 @@ public class RegisterController {
     @FXML private Label messageLabel;
     @FXML private Button registerButton;
     @FXML private Button backButton;
+    @FXML private VBox authCard;
 
     @FXML
     public void initialize() {
@@ -40,6 +55,7 @@ public class RegisterController {
             roleComboBox.getItems().addAll("Seller", "Bidder");
             roleComboBox.setValue("Bidder");
         }
+        playEntranceAnimation();
     }
 
     @FXML
@@ -50,22 +66,22 @@ public class RegisterController {
         String role = roleComboBox.getValue();
 
         if (username.isEmpty() || password.isEmpty() || role == null) {
-            showMessage("Vui lòng nhập đầy đủ thông tin!", Color.RED);
+            showMessage("Vui lòng nhập đầy đủ thông tin!", MESSAGE_ERROR_CLASS);
             return;
         }
         if (!password.equals(confirmPassword)) {
-            showMessage("Mật khẩu xác nhận không khớp!", Color.RED);
+            showMessage("Mật khẩu xác nhận không khớp!", MESSAGE_ERROR_CLASS);
             return;
         }
 
         Client client = MainApp.getGlobalClient();
         if (client == null || !client.isConnected()) {
-            showMessage("Lỗi kết nối: Server không khả dụng.", Color.RED);
+            showMessage("Lỗi kết nối: Server không khả dụng.", MESSAGE_ERROR_CLASS);
             return;
         }
 
         setButtonsDisabled(true);
-        showMessage("Đang đăng ký...", Color.BLACK);
+        showMessage("Đang đăng ký...", MESSAGE_INFO_CLASS);
 
         RegisterRequest request = new RegisterRequest(
                 username,
@@ -83,12 +99,12 @@ public class RegisterController {
     private void handleRegisterResponse(String username, String role, Object response) {
         setButtonsDisabled(false);
         if (response instanceof SuccessResponse success) {
-            showMessage(success.message() + ". Hãy quay lại để đăng nhập.", Color.GREEN);
+            showMessage(success.message() + ". Hãy quay lại để đăng nhập.", MESSAGE_SUCCESS_CLASS);
             System.out.println("Registered user: " + username + " | Role: " + role.toUpperCase());
         } else if (response instanceof ErrorResponse error) {
-            showMessage(error.message(), Color.RED);
+            showMessage(error.message(), MESSAGE_ERROR_CLASS);
         } else {
-            showMessage("Phản hồi đăng ký không hợp lệ!", Color.RED);
+            showMessage("Phản hồi đăng ký không hợp lệ!", MESSAGE_ERROR_CLASS);
         }
     }
 
@@ -97,8 +113,16 @@ public class RegisterController {
         backButton.setDisable(disabled);
     }
 
-    private void showMessage(String message, Color color) {
-        messageLabel.setTextFill(color);
+    private void showMessage(String message, String messageClass) {
+        messageLabel.getStyleClass().removeAll(MESSAGE_STATE_CLASSES);
+        messageLabel.getStyleClass().add(messageClass);
+        if (MESSAGE_ERROR_CLASS.equals(messageClass)) {
+            messageLabel.setTextFill(Color.RED);
+        } else if (MESSAGE_SUCCESS_CLASS.equals(messageClass)) {
+            messageLabel.setTextFill(Color.GREEN);
+        } else {
+            messageLabel.setTextFill(Color.BLACK);
+        }
         messageLabel.setText(message);
     }
 
@@ -115,5 +139,24 @@ public class RegisterController {
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
+
+    private void playEntranceAnimation() {
+        if (authCard == null) {
+            return;
+        }
+        authCard.setOpacity(0);
+        authCard.setTranslateY(ENTRANCE_OFFSET_Y);
+
+        FadeTransition fade = new FadeTransition(Duration.millis(ENTRANCE_DURATION_MS), authCard);
+        fade.setFromValue(0);
+        fade.setToValue(1);
+
+        TranslateTransition slide = new TranslateTransition(Duration.millis(ENTRANCE_DURATION_MS), authCard);
+        slide.setFromY(ENTRANCE_OFFSET_Y);
+        slide.setToY(0);
+
+        fade.play();
+        slide.play();
     }
 }
