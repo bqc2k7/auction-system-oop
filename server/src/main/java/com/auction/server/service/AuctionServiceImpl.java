@@ -237,8 +237,9 @@ public class AuctionServiceImpl implements AuctionService {
     Bid bid = new Bid(null, auctionId, userId, bidPrice, now);
 
     manager.placeBid(auctionId, bid);
+    boolean extended;
     synchronized (auction) {
-      antiSniping(auction, now);
+      extended = antiSniping(auction, now);
     }
 
     // Nếu lệnh trên chạy thành công không văng Exception
@@ -246,6 +247,13 @@ public class AuctionServiceImpl implements AuctionService {
 
     // BUG FIX: Phải save lại xuống cơ sở dữ liệu sau khi quản lý in-memory đã thêm xong
     auctionRepository.save(manager.getAllAuctions());
+
+    if (extended) {
+      notifyAuctionUpdated(
+          auction.getId(),
+          "ANTI_SNIPING_EXTENDED"
+      );
+    }
 
     notifyObservers(auctionId, userId, bidPrice);
 
@@ -255,7 +263,7 @@ public class AuctionServiceImpl implements AuctionService {
   // =========================
   // ANTI_SNIPING
   // =========================
-  public void antiSniping(Auction auction, LocalDateTime now){
+  public boolean antiSniping(Auction auction, LocalDateTime now){
     Duration remaining = Duration.between(
         now,
         auction.getEndTime()
@@ -270,11 +278,10 @@ public class AuctionServiceImpl implements AuctionService {
               .plusSeconds(AppConstant.ANTI_SNIPING_EXTENSION_SECONDS)
       );
 
-      notifyAuctionUpdated(
-          auction.getId(),
-          "ANTI_SNIPING_EXTENDED"
-      );
+      return true;
     }
+
+    return false;
   }
 
   // =========================
@@ -549,7 +556,22 @@ public class AuctionServiceImpl implements AuctionService {
       LocalDateTime now = LocalDateTime.now();
       Bid nextBid = new Bid(null, auction.getId(), autoBid.getUserId(), amount, now);
       manager.placeBid(auction.getId(), nextBid);
+
+      boolean extended;
+
+      synchronized (auction) {
+        extended = antiSniping(auction, now);
+      }
+
       auctionRepository.save(manager.getAllAuctions());
+
+      if (extended) {
+        notifyAuctionUpdated(
+            auction.getId(),
+            "ANTI_SNIPING_EXTENDED"
+        );
+      }
+
       notifyObservers(auction.getId(), autoBid.getUserId(), amount);
       System.out.println("[Auto-bid War] Hệ thống đặt giá " + amount + " cho User " + autoBid.getUserId());
     } catch (Exception e) {
