@@ -210,6 +210,36 @@ class DashboardControllerTest {
     }
 
     @Test
+    void applyLocalFiltersWithEmptyQueryKeepsEligibleSelection() throws Exception {
+        runOnFxThread(() -> {
+            DashboardController controller = controllerWithDetailControls();
+            Auction auctionA = auction(1L, 10L, AuctionStatus.OPEN, 1000, 50,
+                    new Bid(1L, 1L, 5L, 1200, LocalDateTime.now()));
+            Auction auctionB = auction(2L, 20L, AuctionStatus.OPEN, 2000, 50, null);
+            MainApp.replaceCachedItems(List.of(
+                    new Art(10L, "Painting A", "Desc A", 1000, 1L),
+                    new Art(20L, "Painting B", "Desc B", 2000, 1L)
+            ));
+
+            List<AuctionSummary> summaries = List.of(
+                    summary(auctionA, 5L, "Alice", 1200, Map.of(5L, "Alice")),
+                    summary(auctionB, null, null, 2000, Map.of())
+            );
+            setFieldUnchecked(controller, "allAuctionSummaries", summaries);
+            setFieldUnchecked(controller, "selectedAuctionId", 1L);
+            invokeUnchecked(controller, "updateTableView", summaries);
+            ((TextField) getFieldUnchecked(controller, "searchField")).setText("  ");
+
+            invokeUnchecked(controller, "applyLocalFilters");
+
+            assertSame(auctionA, getFieldUnchecked(controller, "selectedAuction"));
+            assertEquals(1L, getFieldUnchecked(controller, "selectedAuctionId"));
+            assertEquals("Painting A", ((Label) getFieldUnchecked(controller, "detailProductName")).getText());
+            assertEquals("1.200 VND", ((Label) getFieldUnchecked(controller, "currentPriceDetailLabel")).getText());
+        });
+    }
+
+    @Test
     void switchingAuctionUpdatesDetailContextAndBidHistory() throws Exception {
         runOnFxThread(() -> {
             DashboardController controller = controllerWithDetailControls();
@@ -287,6 +317,35 @@ class DashboardControllerTest {
             assertTrue(MainApp.getCachedItems().isEmpty());
         });
     }
+
+    @Test
+    void applyLocalFiltersHonorsStatusFilter() throws Exception {
+        runOnFxThread(() -> {
+            DashboardController controller = controllerWithDetailControls();
+            javafx.scene.control.ComboBox<String> statusFilter = new javafx.scene.control.ComboBox<>();
+            setFieldUnchecked(controller, "statusFilterComboBox", statusFilter);
+
+            Auction openAuction = auction(1L, 10L, AuctionStatus.OPEN, 1000, 50, null);
+            Auction finishedAuction = auction(2L, 20L, AuctionStatus.FINISHED, 2000, 50, null);
+            MainApp.replaceCachedItems(List.of(
+                    new Art(10L, "Painting A", "Desc A", 1000, 1L),
+                    new Art(20L, "Painting B", "Desc B", 2000, 1L)
+            ));
+            setFieldUnchecked(controller, "allAuctionSummaries", List.of(
+                    summary(openAuction, null, null, 1000, Map.of()),
+                    summary(finishedAuction, null, null, 2000, Map.of())
+            ));
+
+            statusFilter.setValue("FINISHED");
+            invokeUnchecked(controller, "applyLocalFilters");
+
+            TableView<?> auctionTable = (TableView<?>) getFieldUnchecked(controller, "auctionTable");
+            assertEquals(1, auctionTable.getItems().size());
+            DashboardController.AuctionRow row = (DashboardController.AuctionRow) auctionTable.getItems().get(0);
+            assertSame(finishedAuction, row.getAuction());
+        });
+    }
+
 
     private static AuctionSummary summary(
             Auction auction,
