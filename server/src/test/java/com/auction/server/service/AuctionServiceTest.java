@@ -3,13 +3,16 @@ package com.auction.server.service;
 import com.auction.exception.AuctionClosedException;
 import com.auction.exception.InvalidBidException;
 import com.auction.exception.ValidationException;
-import com.auction.server.manager.AuctionManager;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
-import com.auction.model.Electronics;
 import com.auction.model.Bid;
 import com.auction.model.Item;
+import com.auction.model.Electronics;
+import com.auction.model.AutoBid;
+import com.auction.server.manager.AuctionManager;
+import com.auction.server.manager.AutoBidManager;
 import com.auction.server.repository.AuctionRepository;
+import com.auction.util.AppConstant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -159,7 +162,10 @@ public class AuctionServiceTest {
 
   @AfterEach
   void tearDown() {
+
     AuctionManager.getInstance().reset();
+
+    AutoBidManager.getInstance().reset();
   }
 
   @Test
@@ -845,7 +851,7 @@ public class AuctionServiceTest {
 
     // original end time + 120 seconds
     assertEquals(
-        now.plusSeconds(150),
+        now.plusSeconds(30 + AppConstant.ANTI_SNIPING_EXTENSION_SECONDS),
         auction.getEndTime()
     );
   }
@@ -892,17 +898,17 @@ public class AuctionServiceTest {
     auctionService.antiSniping(auction, now);
 
     assertEquals(
-        now.plusSeconds(180),
+        now.plusSeconds(60 + AppConstant.ANTI_SNIPING_EXTENSION_SECONDS),
         auction.getEndTime()
     );
 
     // simulate another late bid near the new end
-    LocalDateTime later = now.plusSeconds(100);
+    LocalDateTime later = now.plusSeconds(60 + AppConstant.ANTI_SNIPING_EXTENSION_SECONDS);
 
     auctionService.antiSniping(auction, later);
 
     assertEquals(
-        now.plusSeconds(300),
+        now.plusSeconds(60 + 2 * AppConstant.ANTI_SNIPING_EXTENSION_SECONDS),
         auction.getEndTime()
     );
   }
@@ -928,6 +934,199 @@ public class AuctionServiceTest {
     assertEquals(
         originalEndTime,
         auction.getEndTime()
+    );
+  }
+
+  @Test
+  void testPlaceBidNearDeadlineExtendsAuction() {
+    LocalDateTime now = LocalDateTime.now();
+
+    Auction auction = new Auction(
+        500L,
+        800L,
+        1000.0,
+        50.0,
+        now.minusHours(1),
+        now.plusSeconds(30),
+        AuctionStatus.RUNNING
+    );
+
+    fakeRepo.seed(auction);
+    AuctionManager.getInstance().upsertAuction(auction);
+
+    LocalDateTime originalEndTime = auction.getEndTime();
+
+    auctionService.placeBid(500L, 99L, 1200.0);
+
+    Auction updatedAuction = auctionService.getAuctionById(500L);
+
+    assertEquals(
+        originalEndTime.plusSeconds(
+            AppConstant.ANTI_SNIPING_EXTENSION_SECONDS
+        ),
+        updatedAuction.getEndTime()
+    );
+  }
+
+  @Test
+  void testPlaceBidNearDeadlinePersistsExtendedEndTime() {
+    LocalDateTime now = LocalDateTime.now();
+
+    Auction auction = new Auction(
+        501L,
+        801L,
+        1000.0,
+        50.0,
+        now.minusHours(1),
+        now.plusSeconds(30),
+        AuctionStatus.RUNNING
+    );
+
+    fakeRepo.seed(auction);
+    AuctionManager.getInstance().upsertAuction(auction);
+
+    LocalDateTime originalEndTime = auction.getEndTime();
+
+    auctionService.placeBid(501L, 99L, 1200.0);
+
+    Auction persistedAuction =
+        fakeRepo.load().get(501L);
+
+    assertNotNull(persistedAuction);
+
+    assertEquals(
+        originalEndTime.plusSeconds(
+            AppConstant.ANTI_SNIPING_EXTENSION_SECONDS
+        ),
+        persistedAuction.getEndTime()
+    );
+  }
+
+  @Test
+  void testPlaceBidNearDeadlineNotifiesAntiSnipingExtendedEvent() {
+    LocalDateTime now = LocalDateTime.now();
+
+    Auction auction = new Auction(
+        502L,
+        802L,
+        1000.0,
+        50.0,
+        now.minusHours(1),
+        now.plusSeconds(30),
+        AuctionStatus.RUNNING
+    );
+
+    fakeRepo.seed(auction);
+    AuctionManager.getInstance().upsertAuction(auction);
+
+    RecordingObserver observer =
+        new RecordingObserver();
+
+    auctionService.addObserver(observer);
+
+    auctionService.placeBid(502L, 99L, 1200.0);
+
+    assertTrue(
+        observer.events.stream().anyMatch(event ->
+            Long.valueOf(502L).equals(event.auctionId)
+                && "ANTI_SNIPING_EXTENDED".equals(event.eventType)
+        )
+    );
+  }
+
+  @Test
+  void testAutoBidNearDeadlineExtendsAuction() {
+    LocalDateTime now = LocalDateTime.now();
+
+    Auction auction = new Auction(
+        503L,
+        803L,
+        1000.0,
+        50.0,
+        now.minusHours(1),
+        now.plusSeconds(30),
+        AuctionStatus.RUNNING
+    );
+
+    fakeRepo.seed(auction);
+    AuctionManager.getInstance().upsertAuction(auction);
+
+    AutoBidManager autoBidManager =
+        AutoBidManager.getInstance();
+
+    autoBidManager.addAutoBids(
+        new AutoBid(
+            503L,
+            200L,
+            2000.0
+        )
+    );
+
+    LocalDateTime originalEndTime =
+        auction.getEndTime();
+
+    // manual bid triggers auto-bid war
+    auctionService.placeBid(
+        503L,
+        100L,
+        1200.0
+    );
+
+    Auction updatedAuction =
+        auctionService.getAuctionById(503L);
+
+    assertEquals(
+        originalEndTime.plusSeconds(
+            AppConstant.ANTI_SNIPING_EXTENSION_SECONDS
+        ),
+        updatedAuction.getEndTime()
+    );
+  }
+
+  @Test
+  void testAutoBidNearDeadlineNotifiesAntiSnipingExtendedEvent() {
+    LocalDateTime now = LocalDateTime.now();
+
+    Auction auction = new Auction(
+        504L,
+        804L,
+        1000.0,
+        50.0,
+        now.minusHours(1),
+        now.plusSeconds(30),
+        AuctionStatus.RUNNING
+    );
+
+    fakeRepo.seed(auction);
+    AuctionManager.getInstance().upsertAuction(auction);
+
+    AutoBidManager autoBidManager =
+        AutoBidManager.getInstance();
+
+    autoBidManager.addAutoBids(
+        new AutoBid(
+            504L,
+            200L,
+            2000.0
+        )
+    );
+
+    RecordingObserver observer =
+        new RecordingObserver();
+
+    auctionService.addObserver(observer);
+
+    auctionService.placeBid(
+        504L,
+        100L,
+        1200.0
+    );
+
+    assertTrue(
+        observer.events.stream().anyMatch(event ->
+            Long.valueOf(504L).equals(event.auctionId)
+                && "ANTI_SNIPING_EXTENDED".equals(event.eventType)
+        )
     );
   }
 }
