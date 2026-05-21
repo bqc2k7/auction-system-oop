@@ -65,6 +65,7 @@ auction-system/
 │   ├── src/main/java/com/auction/client/
 │   │   ├── Launcher.java    # Khởi chạy ứng dụng (tránh các xung đột đồ họa JavaFX)
 │   │   ├── MainApp.java     # Cấu hình JavaFX Application & Client Socket Global
+│   │   ├── Client.java      # Thành phần client chính xử lý kết nối/giao tiếp với server
 │   │   └── controller/      # Các Controller điều hướng giao diện (Login, Register, Dashboard, Dialogs...)
 │   └── src/main/resources/com/auction/client/view/  # Các file giao diện FXML và CSS styling
 ```
