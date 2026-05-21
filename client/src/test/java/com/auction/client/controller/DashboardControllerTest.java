@@ -23,6 +23,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -405,6 +406,46 @@ class DashboardControllerTest {
         );
 
         assertTrue(pattern.matcher(fxml).find());
+    }
+
+    @Test
+    void dashboardFxmlBindsSellerMenusToDedicatedMouseHandlers() {
+        String fxml = readResource("/com/auction/client/view/dashboard-view.fxml");
+
+        Pattern sellerItemsMenuPattern = Pattern.compile(
+                "<HBox[^>]*fx:id=\"menuSellerItemsLabel\"[^>]*onMouseClicked=\"#handleSellerItemsMenuClick\"[^>]*>",
+                Pattern.DOTALL
+        );
+        String sellerAuctionsMenuRegex = "<HBox[^>]*fx:id=\"menuSellerAuctionsLabel\""
+                + "[^>]*onMouseClicked=\"#handleSellerAuctionsMenuClick\"[^>]*>";
+        Pattern sellerAuctionsMenuPattern = Pattern.compile(sellerAuctionsMenuRegex, Pattern.DOTALL);
+
+        assertTrue(sellerItemsMenuPattern.matcher(fxml).find());
+        assertTrue(sellerAuctionsMenuPattern.matcher(fxml).find());
+    }
+
+    @Test
+    void dashboardControllerDoesNotOverloadManageHandlersByEventType() {
+        long manageItemsMethods = Arrays.stream(DashboardController.class.getDeclaredMethods())
+                .filter(method -> "handleManageItems".equals(method.getName()))
+                .count();
+        long manageAuctionsMethods = Arrays.stream(DashboardController.class.getDeclaredMethods())
+                .filter(method -> "handleManageAuctions".equals(method.getName()))
+                .count();
+
+        assertEquals(1, manageItemsMethods);
+        assertEquals(1, manageAuctionsMethods);
+    }
+
+    @Test
+    void dashboardFxmlDoesNotContainDuplicateSellerManageButtonsInSellerPanel() {
+        String fxml = readResource("/com/auction/client/view/dashboard-view.fxml");
+
+        String duplicateButtonsRegex = "<VBox[^>]*fx:id=\"sellerPanel\"[\\s\\S]*?"
+                + "Quản lý sản phẩm đã tạo[\\s\\S]*?Quản lý Auction đã tạo[\\s\\S]*?</VBox>";
+        Pattern duplicateButtonsPattern = Pattern.compile(duplicateButtonsRegex, Pattern.DOTALL);
+
+        assertFalse(duplicateButtonsPattern.matcher(fxml).find());
     }
 
     @Test

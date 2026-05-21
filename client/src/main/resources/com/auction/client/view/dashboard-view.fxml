@@ -42,13 +42,13 @@
                                         <Label text="Dashboard" styleClass="sidebar-menu-text" />
                                     </children>
                                 </HBox>
-                                <HBox fx:id="menuSellerItemsLabel" alignment="CENTER_LEFT" spacing="10.0" styleClass="sidebar-menu-item">
+                                <HBox fx:id="menuSellerItemsLabel" alignment="CENTER_LEFT" spacing="10.0" styleClass="sidebar-menu-item" onMouseClicked="#handleSellerItemsMenuClick">
                                     <children>
                                         <FontIcon iconLiteral="fas-box-open" styleClass="sidebar-menu-icon" />
                                         <Label text="Quản lý sản phẩm" styleClass="sidebar-menu-text" />
                                     </children>
                                 </HBox>
-                                <HBox fx:id="menuSellerAuctionsLabel" alignment="CENTER_LEFT" spacing="10.0" styleClass="sidebar-menu-item">
+                                <HBox fx:id="menuSellerAuctionsLabel" alignment="CENTER_LEFT" spacing="10.0" styleClass="sidebar-menu-item" onMouseClicked="#handleSellerAuctionsMenuClick">
                                     <children>
                                         <FontIcon iconLiteral="fas-gavel" styleClass="sidebar-menu-icon" />
                                         <Label text="Quản lý Auction" styleClass="sidebar-menu-text" />
@@ -89,8 +89,6 @@
                             </padding>
                             <children>
                                 <Label text="CÔNG CỤ SELLER" styleClass="section-title" />
-                                <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleManageItems" text="Quản lý sản phẩm đã tạo" styleClass="button-secondary" />
-                                <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleManageAuctions" text="Quản lý Auction đã tạo" styleClass="button-secondary" />
                                 <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleCreateItem" text="Tạo sản phẩm mới" styleClass="button-outline-neon" />
                                 <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleCreateAuction" text="Tạo phiên mới" styleClass="button-neon-solid" />
                             </children>

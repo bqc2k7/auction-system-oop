@@ -46,6 +46,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
@@ -706,6 +707,15 @@ public class DashboardController {
 
     @FXML
     private void handleManageItems(ActionEvent event) {
+        openManageItemsDialog((Node) event.getSource());
+    }
+
+    @FXML
+    private void handleSellerItemsMenuClick(MouseEvent event) {
+        openManageItemsDialog((Node) event.getSource());
+    }
+
+    private void openManageItemsDialog(Node ownerNode) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
                     "/com/auction/client/view/seller-item-management-dialog.fxml"));
@@ -717,7 +727,7 @@ public class DashboardController {
             Stage dialogStage = new Stage();
             dialogStage.setTitle("Quan ly san pham");
             dialogStage.initModality(Modality.WINDOW_MODAL);
-            dialogStage.initOwner(((Node) event.getSource()).getScene().getWindow());
+            dialogStage.initOwner(ownerNode.getScene().getWindow());
             dialogStage.setScene(new Scene(root));
             dialogStage.showAndWait();
         } catch (IOException e) {
@@ -728,6 +738,15 @@ public class DashboardController {
 
     @FXML
     private void handleManageAuctions(ActionEvent event) {
+        openManageAuctionsDialog((Node) event.getSource());
+    }
+
+    @FXML
+    private void handleSellerAuctionsMenuClick(MouseEvent event) {
+        openManageAuctionsDialog((Node) event.getSource());
+    }
+
+    private void openManageAuctionsDialog(Node ownerNode) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
                     "/com/auction/client/view/seller-auction-management-dialog.fxml"));
@@ -751,7 +770,7 @@ public class DashboardController {
             Stage dialogStage = new Stage();
             dialogStage.setTitle("Quan ly Auction");
             dialogStage.initModality(Modality.WINDOW_MODAL);
-            dialogStage.initOwner(((Node) event.getSource()).getScene().getWindow());
+            dialogStage.initOwner(ownerNode.getScene().getWindow());
             dialogStage.setScene(new Scene(root));
             dialogStage.setOnHidden(e -> sellerAuctionManagementController = null);
             dialogStage.showAndWait();
