@@ -74,12 +74,8 @@
                                 <TextField fx:id="bidAmountField" promptText="Nhập số tiền..." styleClass="dashboard-input" />
                                 <Button fx:id="bidButton" mnemonicParsing="false" onAction="#handlePlaceBid" text="Đặt giá" styleClass="button-primary" maxWidth="1.7976931348623157E308" />
                                 <Label text="Auto-bid" styleClass="detail-label" />
-                                <HBox spacing="8.0">
-                                    <children>
-                                        <TextField fx:id="maxPriceField" promptText="Giá tối đa..." styleClass="dashboard-input" HBox.hgrow="ALWAYS" />
-                                        <Button fx:id="autoBidToggleButton" mnemonicParsing="false" onAction="#onToggleAutoBidClicked" text="Bật" styleClass="button-secondary" />
-                                    </children>
-                                </HBox>
+                                <TextField fx:id="maxPriceField" promptText="Giá tối đa..." styleClass="dashboard-input" />
+                                <Button fx:id="autoBidToggleButton" mnemonicParsing="false" onAction="#onToggleAutoBidClicked" text="Bật" styleClass="button-primary" maxWidth="1.7976931348623157E308" />
                             </children>
                         </VBox>
 
