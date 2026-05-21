@@ -46,6 +46,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -68,10 +69,11 @@ public class DashboardController {
 
     @FXML private Label userInfoLabel;
     @FXML private Label userRoleLabel;
-    @FXML private Label menuDashboardLabel;
-    @FXML private Label menuSellerItemsLabel;
-    @FXML private Label menuSellerAuctionsLabel;
-    @FXML private Label menuAdminUsersLabel;
+    @FXML private HBox menuDashboardLabel;
+    @FXML private HBox menuSellerItemsLabel;
+    @FXML private HBox menuSellerAuctionsLabel;
+    @FXML private HBox menuAdminUsersLabel;
+    @FXML private Label menuAdminUsersTextLabel;
     @FXML private TextField searchField;
     @FXML private ComboBox<String> statusFilterComboBox;
 
@@ -178,6 +180,7 @@ public class DashboardController {
 
         hideAllPanels();
         showMenuForRole(role);
+        setDashboardMenuActive();
         if ("BIDDER".equalsIgnoreCase(role)) {
             bidderPanel.setVisible(true);
             bidderPanel.setManaged(true);
@@ -247,6 +250,21 @@ public class DashboardController {
                 menuAdminUsersLabel.setVisible(true);
                 menuAdminUsersLabel.setManaged(true);
             }
+        }
+    }
+
+    private void setDashboardMenuActive() {
+        if (menuDashboardLabel != null && !menuDashboardLabel.getStyleClass().contains("active")) {
+            menuDashboardLabel.getStyleClass().add("active");
+        }
+        if (menuSellerItemsLabel != null) {
+            menuSellerItemsLabel.getStyleClass().remove("active");
+        }
+        if (menuSellerAuctionsLabel != null) {
+            menuSellerAuctionsLabel.getStyleClass().remove("active");
+        }
+        if (menuAdminUsersLabel != null) {
+            menuAdminUsersLabel.getStyleClass().remove("active");
         }
     }
 
@@ -1037,7 +1055,7 @@ public class DashboardController {
     }
 
     @FXML
-    private void handleManageUsers(ActionEvent event) {
+    private void handleManageUsers() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
                     "/com/auction/client/view/admin-user-management-dialog.fxml"));
@@ -1046,7 +1064,7 @@ public class DashboardController {
             Stage dialogStage = new Stage();
             dialogStage.setTitle("Quản lý người dùng");
             dialogStage.initModality(Modality.WINDOW_MODAL);
-            dialogStage.initOwner(((Node) event.getSource()).getScene().getWindow());
+            dialogStage.initOwner(menuAdminUsersTextLabel.getScene().getWindow());
             dialogStage.setScene(new Scene(root));
             dialogStage.showAndWait();
         } catch (IOException e) {

@@ -18,8 +18,10 @@ import com.auction.network.dto.AuctionSummary;
 import com.auction.network.dto.AuctionUpdateResponse;
 import com.auction.network.dto.BidUpdateResponse;
 import com.auction.network.dto.SuccessResponse;
+import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +29,7 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Pattern;
 import javafx.application.Platform;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -394,11 +397,33 @@ class DashboardControllerTest {
     }
 
     @Test
+    void dashboardFxmlBindsAdminUserMenuLabelToManageUsersHandler() {
+        String fxml = readResource("/com/auction/client/view/dashboard-view.fxml");
+        Pattern pattern = Pattern.compile(
+                "<HBox[^>]*fx:id=\"menuAdminUsersLabel\"[^>]*onMouseClicked=\"#handleManageUsers\"[^>]*>",
+                Pattern.DOTALL
+        );
+
+        assertTrue(pattern.matcher(fxml).find());
+    }
+
+    @Test
     void handleServerPushIgnoresRegularResponse() throws Exception {
         DashboardController controller = controllerWithDetailControls();
 
         runOnFxThread(() -> invokeUnchecked(controller, "handleServerPush", new SuccessResponse("ok")));
         waitForFxQueue();
+    }
+
+    private static String readResource(String resourcePath) {
+        try (InputStream inputStream = DashboardControllerTest.class.getResourceAsStream(resourcePath)) {
+            if (inputStream == null) {
+                throw new IllegalArgumentException("Resource not found: " + resourcePath);
+            }
+            return new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static AuctionSummary summary(

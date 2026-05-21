@@ -14,6 +14,7 @@
 <?import javafx.scene.layout.Priority?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
 
 <AnchorPane prefHeight="760.0" prefWidth="1320.0" stylesheets="@styles/dashboard.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.DashboardController">
     <styleClass>
@@ -35,10 +36,30 @@
 
                         <VBox spacing="8.0" styleClass="sidebar-menu-wrap">
                             <children>
-                                <Label fx:id="menuDashboardLabel" text="◻ Dashboard" styleClass="sidebar-menu-item" />
-                                <Label fx:id="menuSellerItemsLabel" text="◻ Quản lý sản phẩm" styleClass="sidebar-menu-item" />
-                                <Label fx:id="menuSellerAuctionsLabel" text="◻ Quản lý Auction" styleClass="sidebar-menu-item" />
-                                <Label fx:id="menuAdminUsersLabel" text="◻ Quản lý người dùng" styleClass="sidebar-menu-item" />
+                                <HBox fx:id="menuDashboardLabel" alignment="CENTER_LEFT" spacing="10.0" styleClass="sidebar-menu-item">
+                                    <children>
+                                        <FontIcon iconLiteral="fas-tachometer-alt" styleClass="sidebar-menu-icon" />
+                                        <Label text="Dashboard" styleClass="sidebar-menu-text" />
+                                    </children>
+                                </HBox>
+                                <HBox fx:id="menuSellerItemsLabel" alignment="CENTER_LEFT" spacing="10.0" styleClass="sidebar-menu-item">
+                                    <children>
+                                        <FontIcon iconLiteral="fas-box-open" styleClass="sidebar-menu-icon" />
+                                        <Label text="Quản lý sản phẩm" styleClass="sidebar-menu-text" />
+                                    </children>
+                                </HBox>
+                                <HBox fx:id="menuSellerAuctionsLabel" alignment="CENTER_LEFT" spacing="10.0" styleClass="sidebar-menu-item">
+                                    <children>
+                                        <FontIcon iconLiteral="fas-gavel" styleClass="sidebar-menu-icon" />
+                                        <Label text="Quản lý Auction" styleClass="sidebar-menu-text" />
+                                    </children>
+                                </HBox>
+                                <HBox fx:id="menuAdminUsersLabel" alignment="CENTER_LEFT" spacing="10.0" styleClass="sidebar-menu-item" onMouseClicked="#handleManageUsers">
+                                    <children>
+                                        <FontIcon iconLiteral="fas-users" styleClass="sidebar-menu-icon" />
+                                        <Label fx:id="menuAdminUsersTextLabel" text="Quản lý người dùng" styleClass="sidebar-menu-text" />
+                                    </children>
+                                </HBox>
                             </children>
                         </VBox>
 
