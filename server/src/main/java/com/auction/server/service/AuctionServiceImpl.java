@@ -11,12 +11,14 @@ import com.auction.server.manager.AutoBidManager;
 import com.auction.server.repository.AuctionRepository;
 
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 import com.auction.server.validator.AuctionValidator;
+import com.auction.util.AppConstant;
 import com.auction.util.BidIncrementUtil;
 
 public class AuctionServiceImpl implements AuctionService {
@@ -235,6 +237,10 @@ public class AuctionServiceImpl implements AuctionService {
     Bid bid = new Bid(null, auctionId, userId, bidPrice, now);
 
     manager.placeBid(auctionId, bid);
+    boolean extended;
+    synchronized (auction) {
+      extended = antiSniping(auction, now);
+    }
 
     // Nếu lệnh trên chạy thành công không văng Exception
     System.out.println("[Thành công] User " + userId + " đặt giá " + bidPrice + " cho Auction " + auctionId);
@@ -242,9 +248,40 @@ public class AuctionServiceImpl implements AuctionService {
     // BUG FIX: Phải save lại xuống cơ sở dữ liệu sau khi quản lý in-memory đã thêm xong
     auctionRepository.save(manager.getAllAuctions());
 
+    if (extended) {
+      notifyAuctionUpdated(
+          auction.getId(),
+          "ANTI_SNIPING_EXTENDED"
+      );
+    }
+
     notifyObservers(auctionId, userId, bidPrice);
 
     processAutoBids(auctionId, userId, bidPrice);
+  }
+
+  // =========================
+  // ANTI_SNIPING
+  // =========================
+  public boolean antiSniping(Auction auction, LocalDateTime now){
+    Duration remaining = Duration.between(
+        now,
+        auction.getEndTime()
+    );
+
+    if (!remaining.isNegative()
+        && remaining.getSeconds()
+        <= AppConstant.ANTI_SNIPING_THRESHOLD_SECONDS) {
+
+      auction.setEndTime(
+          auction.getEndTime()
+              .plusSeconds(AppConstant.ANTI_SNIPING_EXTENSION_SECONDS)
+      );
+
+      return true;
+    }
+
+    return false;
   }
 
   // =========================
@@ -519,7 +556,22 @@ public class AuctionServiceImpl implements AuctionService {
       LocalDateTime now = LocalDateTime.now();
       Bid nextBid = new Bid(null, auction.getId(), autoBid.getUserId(), amount, now);
       manager.placeBid(auction.getId(), nextBid);
+
+      boolean extended;
+
+      synchronized (auction) {
+        extended = antiSniping(auction, now);
+      }
+
       auctionRepository.save(manager.getAllAuctions());
+
+      if (extended) {
+        notifyAuctionUpdated(
+            auction.getId(),
+            "ANTI_SNIPING_EXTENDED"
+        );
+      }
+
       notifyObservers(auction.getId(), autoBid.getUserId(), amount);
       System.out.println("[Auto-bid War] Hệ thống đặt giá " + amount + " cho User " + autoBid.getUserId());
     } catch (Exception e) {

@@ -54,4 +54,8 @@ public class AutoBidManager {
             auctionBids.remove(userId);
         }
     }
+
+    public void reset() {
+        autoBids.clear();
+    }
 }
