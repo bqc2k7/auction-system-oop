@@ -455,6 +455,105 @@
     -fx-background-radius: 12;
 }
 
+.bid-history-header-separator {
+    -fx-opacity: 0.35;
+    -fx-padding: 2 0 4 0;
+}
+
+.bid-history-shell {
+    -fx-background-color: rgba(18, 34, 62, 0.92);
+    -fx-background-radius: 10;
+    -fx-border-color: rgba(148, 163, 184, 0.24);
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 4 10 4 10;
+}
+
+.bid-history-scroll {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-border-color: transparent;
+}
+
+.bid-history-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.bid-history-scroll .scroll-bar:vertical,
+.bid-history-scroll .scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+
+.bid-history-scroll .scroll-bar .track,
+.bid-history-scroll .scroll-bar .thumb,
+.bid-history-scroll .increment-button,
+.bid-history-scroll .decrement-button,
+.bid-history-scroll .increment-arrow,
+.bid-history-scroll .decrement-arrow {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.bid-history-container {
+    -fx-spacing: 0;
+    -fx-fill-width: true;
+}
+
+.bid-row {
+    -fx-alignment: center-left;
+    -fx-padding: 10 4 10 4;
+    -fx-spacing: 10;
+}
+
+.bid-row-divider {
+    -fx-border-color: transparent transparent rgba(148, 163, 184, 0.24) transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.bidder-name,
+.bid-amount,
+.bid-unit {
+    -fx-font-size: 13px;
+}
+
+.bid-amount,
+.bid-unit {
+    -fx-font-weight: 700;
+}
+
+.top-bid-row .bid-row-dot {
+    -fx-fill: #FFD700;
+}
+
+.top-bid-row .bidder-name {
+    -fx-text-fill: #f8fafc;
+}
+
+.top-bid-row .bid-amount,
+.top-bid-row .bid-unit {
+    -fx-text-fill: #FFD700;
+    -fx-font-weight: 700;
+}
+
+.normal-bid-row .bid-row-dot {
+    -fx-fill: #555555;
+}
+
+.normal-bid-row .bidder-name,
+.normal-bid-row .bid-amount,
+.normal-bid-row .bid-unit {
+    -fx-text-fill: #94a3b8;
+    -fx-font-weight: 500;
+}
+
+.bid-history-empty {
+    -fx-text-fill: #94a3b8;
+    -fx-font-size: 13px;
+    -fx-font-style: italic;
+    -fx-padding: 24 0 24 0;
+}
+
 .chart-placeholder-card {
     -fx-border-style: segments(6, 6);
 }

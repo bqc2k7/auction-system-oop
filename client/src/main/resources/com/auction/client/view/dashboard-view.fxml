@@ -5,7 +5,8 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
@@ -180,7 +181,16 @@
                                             </padding>
                                             <children>
                                                 <Label text="Lịch sử đặt giá" styleClass="section-title" />
-                                                <ListView fx:id="bidHistoryListView" styleClass="dashboard-list" VBox.vgrow="ALWAYS" prefHeight="200.0" />
+                                                <Separator styleClass="bid-history-header-separator" />
+                                                <VBox styleClass="bid-history-shell" VBox.vgrow="ALWAYS">
+                                                    <children>
+                                                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" styleClass="bid-history-scroll" VBox.vgrow="ALWAYS">
+                                                            <content>
+                                                                <VBox fx:id="bidHistoryContainer" styleClass="bid-history-container" spacing="0.0" fillWidth="true" />
+                                                            </content>
+                                                        </ScrollPane>
+                                                    </children>
+                                                </VBox>
                                             </children>
                                         </VBox>
                                     </children>

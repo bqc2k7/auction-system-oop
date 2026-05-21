@@ -33,9 +33,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 import javafx.application.Platform;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -214,7 +214,8 @@ class DashboardControllerTest {
             assertNull(getFieldUnchecked(controller, "selectedAuctionId"));
             assertEquals("", ((Label) getFieldUnchecked(controller, "detailProductName")).getText());
             assertEquals("", ((Label) getFieldUnchecked(controller, "currentPriceDetailLabel")).getText());
-            assertTrue(((ListView<?>) getFieldUnchecked(controller, "bidHistoryListView")).getItems().isEmpty());
+            VBox bidHistoryContainer = (VBox) getFieldUnchecked(controller, "bidHistoryContainer");
+            assertTrue(bidHistoryContainer.getChildren().isEmpty());
         });
     }
 
@@ -278,8 +279,9 @@ class DashboardControllerTest {
                     ((Label) getFieldUnchecked(controller, "detailProductName")).getText()
             );
             assertEquals("2.300 VND", ((Label) getFieldUnchecked(controller, "currentPriceDetailLabel")).getText());
-            assertEquals(List.of("Bob - 2.300 VND"),
-                    ((ListView<String>) getFieldUnchecked(controller, "bidHistoryListView")).getItems());
+            VBox bidHistoryContainer = (VBox) getFieldUnchecked(controller, "bidHistoryContainer");
+            assertEquals(1, bidHistoryContainer.getChildren().size());
+            assertTrue(bidHistoryContainer.getChildren().get(0).getStyleClass().contains("top-bid-row"));
         });
     }
 
@@ -567,7 +569,7 @@ class DashboardControllerTest {
             setField(controller, "startPriceLabel", new Label());
             setField(controller, "currentPriceDetailLabel", new Label());
             setField(controller, "minStepDetailLabel", new Label());
-            setField(controller, "bidHistoryListView", new ListView<String>());
+            setField(controller, "bidHistoryContainer", new VBox());
             setField(controller, "bidAmountField", new TextField());
             return controller;
         } catch (Exception e) {

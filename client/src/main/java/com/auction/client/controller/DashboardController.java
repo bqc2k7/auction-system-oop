@@ -39,8 +39,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
-import javafx.scene.control.ListView;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -49,7 +47,10 @@ import javafx.scene.control.TextInputDialog;
 import javafx.scene.input.MouseEvent;
 import javafx.geometry.Pos;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Circle;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.Duration;
@@ -69,6 +70,10 @@ public class DashboardController {
     private static final int TIMEOUT_SECONDS = 10;
     private static final int UI_REFRESH_DELAY_MS = 200;
     private static final int STATUS_BADGE_SPACING = 6;
+    private static final double BID_HISTORY_DOT_RADIUS = 4.0;
+    private static final double BID_HISTORY_LEFT_GROUP_SPACING = 8.0;
+    private static final double BID_HISTORY_RIGHT_GROUP_SPACING = 6.0;
+    private static final double BID_HISTORY_ROW_SPACING = 10.0;
 
     @FXML private Label userInfoLabel;
     @FXML private Label userRoleLabel;
@@ -99,7 +104,7 @@ public class DashboardController {
     @FXML private VBox sellerPanel;
     @FXML private VBox adminPanel;
 
-    @FXML private ListView<String> bidHistoryListView;
+    @FXML private VBox bidHistoryContainer;
     @FXML private TextField bidAmountField;
     @FXML private TextField maxPriceField;
     @FXML private Button autoBidToggleButton;
@@ -159,15 +164,6 @@ public class DashboardController {
                 setGraphic(badge);
             }
         });
-        if (bidHistoryListView != null) {
-            bidHistoryListView.setCellFactory(list -> new ListCell<>() {
-                @Override
-                protected void updateItem(String bid, boolean empty) {
-                    super.updateItem(bid, empty);
-                    setText(empty || bid == null ? null : "●  " + bid);
-                }
-            });
-        }
 
         if (auctionTable != null) {
             auctionTable.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
@@ -485,8 +481,8 @@ public class DashboardController {
         if (minStepDetailLabel != null) {
             minStepDetailLabel.setText("");
         }
-        if (bidHistoryListView != null) {
-            bidHistoryListView.getItems().clear();
+        if (bidHistoryContainer != null) {
+            bidHistoryContainer.getChildren().clear();
         }
     }
 
@@ -501,21 +497,69 @@ public class DashboardController {
                 .orElse(Map.of());
     }
 
+    private Label createBidHistoryPlaceholder() {
+        Label placeholder = new Label("Chưa có lượt đặt giá nào");
+        placeholder.getStyleClass().add("bid-history-empty");
+        return placeholder;
+    }
+
+    private HBox createBidHistoryRow(Bid bid, boolean topBid, boolean isLast) {
+        Circle dot = new Circle(BID_HISTORY_DOT_RADIUS);
+        dot.getStyleClass().add("bid-row-dot");
+
+        Label bidderName = new Label(formatBidderName(bid.getBidderId()));
+        bidderName.getStyleClass().add("bidder-name");
+
+        HBox leftGroup = new HBox(BID_HISTORY_LEFT_GROUP_SPACING, dot, bidderName);
+        leftGroup.setAlignment(Pos.CENTER_LEFT);
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Label amountLabel = new Label(MoneyFormatter.format(bid.getAmount()));
+        amountLabel.getStyleClass().add("bid-amount");
+
+        Label unitLabel = new Label("VND");
+        unitLabel.getStyleClass().add("bid-unit");
+
+        HBox rightGroup = new HBox(BID_HISTORY_RIGHT_GROUP_SPACING, amountLabel, unitLabel);
+        rightGroup.setAlignment(Pos.CENTER_RIGHT);
+
+        HBox row = new HBox(BID_HISTORY_ROW_SPACING, leftGroup, spacer, rightGroup);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().add("bid-row");
+        row.getStyleClass().add(topBid ? "top-bid-row" : "normal-bid-row");
+        if (!isLast) {
+            row.getStyleClass().add("bid-row-divider");
+        }
+        return row;
+    }
+
     private void updateBidHistory(Auction auction) {
-        if (bidHistoryListView == null) {
+        if (bidHistoryContainer == null) {
             return;
         }
 
-        bidHistoryListView.getItems().clear();
+        bidHistoryContainer.getChildren().clear();
+
         if (auction.getBids() == null || auction.getBids().isEmpty()) {
+            bidHistoryContainer.setAlignment(Pos.CENTER);
+            bidHistoryContainer.getChildren().add(createBidHistoryPlaceholder());
             return;
         }
 
-        auction.getBids().stream()
+        bidHistoryContainer.setAlignment(Pos.TOP_LEFT);
+
+        List<Bid> sortedBids = auction.getBids().stream()
                 .sorted(Comparator.comparing(Bid::getTime, Comparator.nullsLast(Comparator.naturalOrder())).reversed())
-                .forEach(bid -> bidHistoryListView.getItems().add(
-                        formatBidderName(bid.getBidderId()) + " - " + MoneyFormatter.formatVnd(bid.getAmount())
-                ));
+                .toList();
+
+        for (int i = 0; i < sortedBids.size(); i++) {
+            Bid bid = sortedBids.get(i);
+            boolean isTopBid = i == 0;
+            boolean isLast = i == sortedBids.size() - 1;
+            bidHistoryContainer.getChildren().add(createBidHistoryRow(bid, isTopBid, isLast));
+        }
     }
 
     private String formatBidderName(Long bidderId) {
