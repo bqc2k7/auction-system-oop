@@ -2,6 +2,7 @@ package com.auction.client.controller;
 
 import com.auction.client.Client;
 import com.auction.client.MainApp;
+import com.auction.client.SceneNavigator;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.RegisterRequest;
 import com.auction.network.dto.SuccessResponse;
@@ -13,7 +14,6 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
@@ -148,10 +148,7 @@ public class RegisterController {
             Parent root = loader.load();
 
             Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            stage.setScene(new Scene(root));
-            stage.setTitle("Auction System - Login");
-            stage.setMaximized(true);
-            stage.show();
+            SceneNavigator.switchScenePreserveWindowState(stage, root, "Auction System - Login");
         } catch (IOException e) {
             e.printStackTrace();
         }

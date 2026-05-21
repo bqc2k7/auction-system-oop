@@ -3,6 +3,7 @@ package com.auction.client.controller;
 import com.auction.client.AuctionDisplayIds;
 import com.auction.client.Client;
 import com.auction.client.MainApp;
+import com.auction.client.SceneNavigator;
 import com.auction.client.MoneyFormatter;
 import com.auction.model.Auction;
 import com.auction.model.Bid;
@@ -683,10 +684,7 @@ public class DashboardController {
             Parent root = loader.load();
 
             Stage stage = (Stage) userInfoLabel.getScene().getWindow();
-            stage.setScene(new Scene(root));
-            stage.setTitle("Auction System - Login");
-            stage.setMaximized(true);
-            stage.show();
+            SceneNavigator.switchScenePreserveWindowState(stage, root, "Auction System - Login");
         } catch (IOException e) {
             e.printStackTrace();
         }

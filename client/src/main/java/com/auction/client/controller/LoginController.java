@@ -2,6 +2,7 @@ package com.auction.client.controller;
 
 import com.auction.client.Client;
 import com.auction.client.MainApp;
+import com.auction.client.SceneNavigator;
 import com.auction.model.User;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.LoginRequest;
@@ -14,7 +15,6 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
@@ -91,10 +91,7 @@ public class LoginController {
             controller.setupUserContext(user.getUsername(), user.getRole());
 
             Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            stage.setScene(new Scene(root));
-            stage.setTitle("Auction System - Dashboard");
-            stage.setMaximized(true);
-            stage.show();
+            SceneNavigator.switchScenePreserveWindowState(stage, root, "Auction System - Dashboard");
         } catch (IOException e) {
             showMessage("Lỗi: Không thể tải màn hình hợp lệ!", MESSAGE_ERROR_CLASS);
             e.printStackTrace();
@@ -108,9 +105,7 @@ public class LoginController {
             Parent root = loader.load();
 
             Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            stage.setScene(new Scene(root));
-            stage.setTitle("Auction System - Dang ky");
-            stage.show();
+            SceneNavigator.switchScenePreserveWindowState(stage, root, "Auction System - Dang ky");
         } catch (IOException e) {
             showMessage("Không thể tải màn hình đăng ký!", MESSAGE_ERROR_CLASS);
             e.printStackTrace();
