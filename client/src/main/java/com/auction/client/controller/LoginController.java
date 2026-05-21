@@ -93,6 +93,7 @@ public class LoginController {
             Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
             stage.setScene(new Scene(root));
             stage.setTitle("Auction System - Dashboard");
+            stage.setMaximized(true);
             stage.show();
         } catch (IOException e) {
             showMessage("Lỗi: Không thể tải màn hình hợp lệ!", MESSAGE_ERROR_CLASS);

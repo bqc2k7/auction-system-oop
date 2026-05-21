@@ -175,7 +175,10 @@ class DashboardControllerTest {
 
             assertSame(auctionA, getFieldUnchecked(controller, "selectedAuction"));
             assertEquals(1L, getFieldUnchecked(controller, "selectedAuctionId"));
-            assertEquals("Painting A", ((Label) getFieldUnchecked(controller, "detailProductName")).getText());
+            assertEquals(
+                    "Tên sản phẩm : Painting A",
+                    ((Label) getFieldUnchecked(controller, "detailProductName")).getText()
+            );
         });
     }
 
@@ -236,7 +239,10 @@ class DashboardControllerTest {
 
             assertSame(auctionA, getFieldUnchecked(controller, "selectedAuction"));
             assertEquals(1L, getFieldUnchecked(controller, "selectedAuctionId"));
-            assertEquals("Painting A", ((Label) getFieldUnchecked(controller, "detailProductName")).getText());
+            assertEquals(
+                    "Tên sản phẩm : Painting A",
+                    ((Label) getFieldUnchecked(controller, "detailProductName")).getText()
+            );
             assertEquals("1.200 VND", ((Label) getFieldUnchecked(controller, "currentPriceDetailLabel")).getText());
         });
     }
@@ -263,7 +269,10 @@ class DashboardControllerTest {
 
             assertSame(auctionB, getFieldUnchecked(controller, "selectedAuction"));
             assertEquals(2L, getFieldUnchecked(controller, "selectedAuctionId"));
-            assertEquals("Painting B", ((Label) getFieldUnchecked(controller, "detailProductName")).getText());
+            assertEquals(
+                    "Tên sản phẩm : Painting B",
+                    ((Label) getFieldUnchecked(controller, "detailProductName")).getText()
+            );
             assertEquals("2.300 VND", ((Label) getFieldUnchecked(controller, "currentPriceDetailLabel")).getText());
             assertEquals(List.of("Bob - 2.300 VND"),
                     ((ListView<String>) getFieldUnchecked(controller, "bidHistoryListView")).getItems());

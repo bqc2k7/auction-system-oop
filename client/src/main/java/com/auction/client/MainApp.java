@@ -38,6 +38,7 @@ public class MainApp extends Application {
         Scene scene = new Scene(fxmlLoader.load(), WIDTH, HEIGHT);
         stage.setTitle("Auction System - Login");
         stage.setScene(scene);
+        stage.setMaximized(true);
         stage.show();
     }
 

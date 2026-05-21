@@ -39,7 +39,9 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -66,6 +68,10 @@ public class DashboardController {
 
     @FXML private Label userInfoLabel;
     @FXML private Label userRoleLabel;
+    @FXML private Label menuDashboardLabel;
+    @FXML private Label menuSellerItemsLabel;
+    @FXML private Label menuSellerAuctionsLabel;
+    @FXML private Label menuAdminUsersLabel;
     @FXML private TextField searchField;
     @FXML private ComboBox<String> statusFilterComboBox;
 
@@ -122,6 +128,29 @@ public class DashboardController {
         minStepColumn.setCellValueFactory(cellData -> cellData.getValue().minStepProperty());
         timeColumn.setCellValueFactory(cellData -> cellData.getValue().timeProperty());
         statusColumn.setCellValueFactory(cellData -> cellData.getValue().statusProperty());
+        statusColumn.setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(String status, boolean empty) {
+                super.updateItem(status, empty);
+                getStyleClass().removeAll("status-running", "status-finished", "status-canceled",
+                        "status-open", "status-paid");
+                if (empty || status == null) {
+                    setText(null);
+                    return;
+                }
+                setText(formatStatusBadge(status));
+                getStyleClass().add(statusStyleClass(status));
+            }
+        });
+        if (bidHistoryListView != null) {
+            bidHistoryListView.setCellFactory(list -> new ListCell<>() {
+                @Override
+                protected void updateItem(String bid, boolean empty) {
+                    super.updateItem(bid, empty);
+                    setText(empty || bid == null ? null : "●  " + bid);
+                }
+            });
+        }
 
         if (auctionTable != null) {
             auctionTable.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
@@ -144,10 +173,11 @@ public class DashboardController {
         currentUsername = username;
         currentRole = role;
 
-        userInfoLabel.setText("Xin chào, " + username + "!");
-        userRoleLabel.setText("Vai trò: " + role);
+        userInfoLabel.setText(username);
+        userRoleLabel.setText(formatRoleHeader(role));
 
         hideAllPanels();
+        showMenuForRole(role);
         if ("BIDDER".equalsIgnoreCase(role)) {
             bidderPanel.setVisible(true);
             bidderPanel.setManaged(true);
@@ -162,6 +192,15 @@ public class DashboardController {
         loadItemList();
     }
 
+    private String formatRoleHeader(String role) {
+        return switch (role == null ? "" : role.toUpperCase()) {
+            case "SELLER" -> "BÁN HÀNG: seller";
+            case "ADMIN" -> "QUẢN TRỊ: admin";
+            case "BIDDER" -> "ĐẤU GIÁ: bidder";
+            default -> "VAI TRÒ: " + role;
+        };
+    }
+
     private void hideAllPanels() {
         if (bidderPanel != null) {
             bidderPanel.setVisible(false);
@@ -174,6 +213,40 @@ public class DashboardController {
         if (adminPanel != null) {
             adminPanel.setVisible(false);
             adminPanel.setManaged(false);
+        }
+        if (menuSellerItemsLabel != null) {
+            menuSellerItemsLabel.setVisible(false);
+            menuSellerItemsLabel.setManaged(false);
+        }
+        if (menuSellerAuctionsLabel != null) {
+            menuSellerAuctionsLabel.setVisible(false);
+            menuSellerAuctionsLabel.setManaged(false);
+        }
+        if (menuAdminUsersLabel != null) {
+            menuAdminUsersLabel.setVisible(false);
+            menuAdminUsersLabel.setManaged(false);
+        }
+    }
+
+    private void showMenuForRole(String role) {
+        if (menuDashboardLabel != null) {
+            menuDashboardLabel.setVisible(true);
+            menuDashboardLabel.setManaged(true);
+        }
+        if ("SELLER".equalsIgnoreCase(role)) {
+            if (menuSellerItemsLabel != null) {
+                menuSellerItemsLabel.setVisible(true);
+                menuSellerItemsLabel.setManaged(true);
+            }
+            if (menuSellerAuctionsLabel != null) {
+                menuSellerAuctionsLabel.setVisible(true);
+                menuSellerAuctionsLabel.setManaged(true);
+            }
+        } else if ("ADMIN".equalsIgnoreCase(role)) {
+            if (menuAdminUsersLabel != null) {
+                menuAdminUsersLabel.setVisible(true);
+                menuAdminUsersLabel.setManaged(true);
+            }
         }
     }
 
@@ -350,11 +423,11 @@ public class DashboardController {
         }
         Item item = MainApp.getCachedItem(selectedAuction.getItemId());
         if (item != null) {
-            detailProductName.setText(item.getName());
-            detailDescription.setText(item.getDescription());
+            detailProductName.setText("Tên sản phẩm : " + item.getName());
+            detailDescription.setText("Mô tả : " + item.getDescription());
         } else {
-            detailProductName.setText("Item #" + selectedAuction.getItemId());
-            detailDescription.setText("Client chưa có chi tiết Item này trong phiên hiện tại");
+            detailProductName.setText("Tên sản phẩm : Item #" + selectedAuction.getItemId());
+            detailDescription.setText("Mô tả : Client chưa có chi tiết Item này trong phiên hiện tại");
         }
 
         startPriceLabel.setText(MoneyFormatter.formatVnd(selectedAuction.getStartingPrice()));
@@ -454,6 +527,28 @@ public class DashboardController {
         return "--";
     }
 
+    private String formatStatusBadge(String status) {
+        return switch (status == null ? "" : status.toUpperCase()) {
+            case "RUNNING" -> "● RUNNING";
+            case "OPEN" -> "● OPEN";
+            case "PAID" -> "● PAID";
+            case "FINISHED" -> "● FINISHED";
+            case "CANCELED" -> "● CANCELED";
+            default -> status;
+        };
+    }
+
+    private String statusStyleClass(String status) {
+        return switch (status == null ? "" : status.toUpperCase()) {
+            case "RUNNING" -> "status-running";
+            case "FINISHED" -> "status-finished";
+            case "CANCELED" -> "status-canceled";
+            case "OPEN" -> "status-open";
+            case "PAID" -> "status-paid";
+            default -> "status-finished";
+        };
+    }
+
     private void watchAuction(Auction auction) {
         if (client == null || !client.isConnected() || auction == null || auction.getId() == null) {
             return;
@@ -513,6 +608,7 @@ public class DashboardController {
             Stage stage = (Stage) userInfoLabel.getScene().getWindow();
             stage.setScene(new Scene(root));
             stage.setTitle("Auction System - Login");
+            stage.setMaximized(true);
             stage.show();
         } catch (IOException e) {
             e.printStackTrace();
@@ -715,16 +811,16 @@ public class DashboardController {
             }
         }
 
+        autoBidToggleButton.getStyleClass().removeAll("button-primary", "button-secondary", "button-danger");
+
         if (maxPrice != null) {
-            // Đã bật
             autoBidToggleButton.setText("Tắt Auto-bid");
-            autoBidToggleButton.setStyle("-fx-background-color: #ffcccb; -fx-cursor: hand;");
+            autoBidToggleButton.getStyleClass().add("button-danger");
             maxPriceField.setText(String.valueOf(maxPrice));
             maxPriceField.setDisable(true);
         } else {
-            // Chưa bật
             autoBidToggleButton.setText("Bật Auto-bid");
-            autoBidToggleButton.setStyle("-fx-background-color: #ffd700; -fx-cursor: hand;");
+            autoBidToggleButton.getStyleClass().add("button-secondary");
             maxPriceField.clear();
             maxPriceField.setDisable(false);
         }
@@ -759,8 +855,7 @@ public class DashboardController {
                 if (res == ButtonType.OK) {
                         client.sendRequestWithTimeout(new SetAutoBidRequest(auctionId, 0.0), response -> {
                             Platform.runLater(() -> {
-                                if (response instanceof SuccessResponse success) {
-                                    // Xóa an toàn bằng removeIf
+                                if (response instanceof SuccessResponse) {
                                     localAutoBids.keySet().removeIf(id -> safeIdEquals(id, auctionId));
                                     syncAutoBidUI();
                                 } else if (response instanceof ErrorResponse error) {
@@ -891,10 +986,9 @@ public class DashboardController {
 
                 client.sendRequestWithTimeout(new SetAutoBidRequest(auctionId, newMax), res -> {
                     Platform.runLater(() -> {
-                        if (res instanceof SuccessResponse success) {
+                        if (res instanceof SuccessResponse) {
                             localAutoBids.put(auctionId, newMax);
                             syncAutoBidUI();
-                            // Đã loại bỏ showInfo tại đây
                         } else if (res instanceof ErrorResponse error) {
                             showError("Bật Auto-bid thất bại: " + error.message());
                             Platform.runLater(() -> showOutbidDialog(auctionId, nextBid, maxAmountStr));
@@ -974,14 +1068,6 @@ public class DashboardController {
     private void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Lỗi");
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
-    }
-
-    private void showInfo(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
         alert.showAndWait();
