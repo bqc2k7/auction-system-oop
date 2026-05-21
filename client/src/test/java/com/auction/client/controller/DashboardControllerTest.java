@@ -33,8 +33,11 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 import javafx.application.Platform;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -258,15 +261,15 @@ class DashboardControllerTest {
             DashboardController controller = controllerWithDetailControls();
             Auction auctionA = auction(1L, 10L, AuctionStatus.OPEN, 1000, 50,
                     new Bid(1L, 1L, 5L, 1200, LocalDateTime.now()));
-            Auction auctionB = auction(2L, 20L, AuctionStatus.OPEN, 2000, 50,
-                    new Bid(2L, 2L, 6L, 2300, LocalDateTime.now()));
+            Auction auctionB = auction(2L, 20L, AuctionStatus.OPEN, 2_000_000, 100_000,
+                    new Bid(2L, 2L, 6L, 2_300_000, LocalDateTime.now()));
             MainApp.replaceCachedItems(List.of(
                     new Art(10L, "Painting A", "Desc A", 1000, 1L),
                     new Art(20L, "Painting B", "Desc B", 2000, 1L)
             ));
             setFieldUnchecked(controller, "allAuctionSummaries", List.of(
                     summary(auctionA, 5L, "Alice", 1200, Map.of(5L, "Alice")),
-                    summary(auctionB, 6L, "Bob", 2300, Map.of(6L, "Bob"))
+                    summary(auctionB, 6L, "Bob", 2_300_000, Map.of(6L, "Bob"))
             ));
 
             invokeUnchecked(controller, "updateDetailPanel", row(auctionA));
@@ -278,10 +281,16 @@ class DashboardControllerTest {
                     "Tên sản phẩm : Painting B",
                     ((Label) getFieldUnchecked(controller, "detailProductName")).getText()
             );
-            assertEquals("2.300 VND", ((Label) getFieldUnchecked(controller, "currentPriceDetailLabel")).getText());
+            assertEquals("2,3 triệu", ((Label) getFieldUnchecked(controller, "currentPriceDetailLabel")).getText());
+            assertEquals("2 triệu", ((Label) getFieldUnchecked(controller, "startPriceLabel")).getText());
+            assertEquals("100.000 VND", ((Label) getFieldUnchecked(controller, "minStepDetailLabel")).getText());
             VBox bidHistoryContainer = (VBox) getFieldUnchecked(controller, "bidHistoryContainer");
             assertEquals(1, bidHistoryContainer.getChildren().size());
             assertTrue(bidHistoryContainer.getChildren().get(0).getStyleClass().contains("top-bid-row"));
+            HBox bidRow = (HBox) bidHistoryContainer.getChildren().get(0);
+            HBox rightGroup = (HBox) bidRow.getChildren().get(2);
+            Label amountLabel = (Label) rightGroup.getChildren().get(0);
+            assertEquals("2,3 triệu", amountLabel.getText());
         });
     }
 
@@ -451,6 +460,45 @@ class DashboardControllerTest {
     }
 
     @Test
+    void currentPriceColumnUsesCompactTextAndFullAmountTooltip() throws Exception {
+        runOnFxThread(() -> {
+            DashboardController controller = controllerWithDetailControls();
+            TableColumn<DashboardController.AuctionRow, String> currentPriceColumn = new TableColumn<>();
+            setFieldUnchecked(controller, "currentPriceColumn", currentPriceColumn);
+            setFieldUnchecked(controller, "idColumn", new TableColumn<DashboardController.AuctionRow, String>());
+            setFieldUnchecked(controller, "nameColumn", new TableColumn<DashboardController.AuctionRow, String>());
+            setFieldUnchecked(controller, "leaderColumn", new TableColumn<DashboardController.AuctionRow, String>());
+            setFieldUnchecked(controller, "minStepColumn", new TableColumn<DashboardController.AuctionRow, String>());
+            setFieldUnchecked(controller, "timeColumn", new TableColumn<DashboardController.AuctionRow, String>());
+            setFieldUnchecked(controller, "statusColumn", new TableColumn<DashboardController.AuctionRow, String>());
+            setFieldUnchecked(controller, "statusFilterComboBox", new javafx.scene.control.ComboBox<String>());
+            setFieldUnchecked(controller, "bidderPanel", new VBox());
+            setFieldUnchecked(controller, "sellerPanel", new VBox());
+            setFieldUnchecked(controller, "adminPanel", new VBox());
+
+            invokeUnchecked(controller, "initialize");
+
+            MainApp.replaceCachedItems(List.of(new Art(10L, "Painting A", "Desc A", 1000, 1L)));
+            invokeUnchecked(controller, "updateTableView", List.of(
+                    summary(auction(1L, 10L, AuctionStatus.OPEN, 1000, 50_000, null), null, null, 100_000_000, Map.of())
+            ));
+
+            @SuppressWarnings("unchecked")
+            TableView<DashboardController.AuctionRow> table =
+                    (TableView<DashboardController.AuctionRow>) getFieldUnchecked(controller, "auctionTable");
+            DashboardController.AuctionRow row = table.getItems().get(0);
+            assertEquals("100 triệu", row.currentPriceProperty().get());
+            assertEquals("50.000 VND", row.minStepProperty().get());
+            Tooltip tooltip = row.getCurrentPriceTooltip();
+            assertEquals("100.000.000 VND", tooltip.getText());
+            assertEquals(1000.0, tooltip.getShowDelay().toMillis());
+            Tooltip minStepTooltip = row.getMinStepTooltip();
+            assertEquals("50.000 VND", minStepTooltip.getText());
+            assertEquals(1000.0, minStepTooltip.getShowDelay().toMillis());
+        });
+    }
+
+    @Test
     void handleServerPushIgnoresRegularResponse() throws Exception {
         DashboardController controller = controllerWithDetailControls();
 
@@ -581,7 +629,7 @@ class DashboardControllerTest {
         return new DashboardController.AuctionRow(
                 String.valueOf(auction.getId()),
                 "Item",
-                "0 VND",
+                0,
                 "--",
                 "N/A",
                 "N/A",

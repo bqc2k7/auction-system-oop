@@ -45,6 +45,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseEvent;
 import javafx.geometry.Pos;
 import javafx.scene.layout.HBox;
@@ -71,6 +72,7 @@ public class DashboardController {
     private static final int TIMEOUT_SECONDS = 10;
     private static final int UI_REFRESH_DELAY_MS = 200;
     private static final int STATUS_BADGE_SPACING = 6;
+    private static final int MONEY_TOOLTIP_DELAY_MS = 1000;
     private static final double BID_HISTORY_DOT_RADIUS = 4.0;
     private static final double BID_HISTORY_LEFT_GROUP_SPACING = 8.0;
     private static final double BID_HISTORY_RIGHT_GROUP_SPACING = 6.0;
@@ -132,12 +134,7 @@ public class DashboardController {
             statusFilterComboBox.setOnAction(event -> applyLocalFilters());
         }
 
-        idColumn.setCellValueFactory(cellData -> cellData.getValue().idProperty());
-        nameColumn.setCellValueFactory(cellData -> cellData.getValue().nameProperty());
-        currentPriceColumn.setCellValueFactory(cellData -> cellData.getValue().currentPriceProperty());
-        leaderColumn.setCellValueFactory(cellData -> cellData.getValue().leaderProperty());
-        minStepColumn.setCellValueFactory(cellData -> cellData.getValue().minStepProperty());
-        timeColumn.setCellValueFactory(cellData -> cellData.getValue().timeProperty());
+        configureAuctionTableColumns();
         statusColumn.setCellValueFactory(cellData -> cellData.getValue().statusProperty());
         statusColumn.setCellFactory(column -> new TableCell<>() {
             @Override
@@ -280,6 +277,36 @@ public class DashboardController {
         }
     }
 
+    private void configureAuctionTableColumns() {
+        idColumn.setCellValueFactory(cellData -> cellData.getValue().idProperty());
+        nameColumn.setCellValueFactory(cellData -> cellData.getValue().nameProperty());
+        currentPriceColumn.setCellValueFactory(cellData -> cellData.getValue().currentPriceProperty());
+        currentPriceColumn.setCellFactory(column -> createTooltipCell(AuctionRow::getCurrentPriceTooltip));
+        leaderColumn.setCellValueFactory(cellData -> cellData.getValue().leaderProperty());
+        minStepColumn.setCellValueFactory(cellData -> cellData.getValue().minStepProperty());
+        minStepColumn.setCellFactory(column -> createTooltipCell(AuctionRow::getMinStepTooltip));
+        timeColumn.setCellValueFactory(cellData -> cellData.getValue().timeProperty());
+    }
+
+    private TableCell<AuctionRow, String> createTooltipCell(
+            java.util.function.Function<AuctionRow, Tooltip> tooltipGetter
+    ) {
+        return new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || getTableRow() == null || getTableRow().getItem() == null) {
+                    setText(null);
+                    setTooltip(null);
+                    return;
+                }
+                AuctionRow row = (AuctionRow) getTableRow().getItem();
+                setText(item);
+                setTooltip(tooltipGetter.apply(row));
+            }
+        };
+    }
+
     private void loadItemList() {
         if (client == null || !client.isConnected()) {
             showError("Client khong kha dung!");
@@ -381,7 +408,7 @@ public class DashboardController {
             rows.add(new AuctionRow(
                     getAuctionDisplayId(auction),
                     itemName,
-                    MoneyFormatter.format(summary.currentAmount()),
+                    summary.currentAmount(),
                     formatLeader(summary),
                     formatMinStep(auction),
                     timeText,
@@ -460,10 +487,17 @@ public class DashboardController {
             detailDescription.setText("Mô tả : Client chưa có chi tiết Item này trong phiên hiện tại");
         }
 
-        startPriceLabel.setText(MoneyFormatter.formatVnd(selectedAuction.getStartingPrice()));
-        currentPriceDetailLabel.setText(MoneyFormatter.formatVnd(getCurrentPrice(selectedAuction)));
+        startPriceLabel.setText(MoneyFormatter.formatCompactVnd(selectedAuction.getStartingPrice()));
+        startPriceLabel.setTooltip(createMoneyTooltip(MoneyFormatter.formatVnd(selectedAuction.getStartingPrice())));
+        currentPriceDetailLabel.setText(MoneyFormatter.formatCompactVnd(getCurrentPrice(selectedAuction)));
+        currentPriceDetailLabel.setTooltip(
+                createMoneyTooltip(MoneyFormatter.formatVnd(getCurrentPrice(selectedAuction)))
+        );
         if (minStepDetailLabel != null) {
-            minStepDetailLabel.setText(formatMinStep(selectedAuction));
+            double minStep = getMinStep(selectedAuction);
+            String minStepText = minStep > 0 ? MoneyFormatter.formatCompactVnd(minStep) : "N/A";
+            minStepDetailLabel.setText(minStepText);
+            minStepDetailLabel.setTooltip(minStep > 0 ? createMoneyTooltip(MoneyFormatter.formatVnd(minStep)) : null);
         }
         updateBidderNames(selectedAuction);
         updateBidHistory(selectedAuction);
@@ -517,10 +551,11 @@ public class DashboardController {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Label amountLabel = new Label(MoneyFormatter.format(bid.getAmount()));
+        Label amountLabel = new Label(MoneyFormatter.formatCompactVnd(bid.getAmount()));
         amountLabel.getStyleClass().add("bid-amount");
+        amountLabel.setTooltip(createMoneyTooltip(MoneyFormatter.formatVnd(bid.getAmount())));
 
-        Label unitLabel = new Label("VND");
+        Label unitLabel = new Label("");
         unitLabel.getStyleClass().add("bid-unit");
 
         HBox rightGroup = new HBox(BID_HISTORY_RIGHT_GROUP_SPACING, amountLabel, unitLabel);
@@ -569,6 +604,12 @@ public class DashboardController {
         }
         String bidderName = selectedBidderNamesById.get(bidderId);
         return bidderName != null && !bidderName.isBlank() ? bidderName : "User " + bidderId;
+    }
+
+    private static Tooltip createMoneyTooltip(String text) {
+        Tooltip tooltip = new Tooltip(text);
+        tooltip.setShowDelay(Duration.millis(MONEY_TOOLTIP_DELAY_MS));
+        return tooltip;
     }
 
     private double getCurrentPrice(Auction auction) {
@@ -1170,19 +1211,25 @@ public class DashboardController {
         private final SimpleStringProperty id;
         private final SimpleStringProperty name;
         private final SimpleStringProperty currentPrice;
+        private final Tooltip currentPriceTooltip;
         private final SimpleStringProperty leader;
         private final SimpleStringProperty minStep;
+        private final Tooltip minStepTooltip;
         private final SimpleStringProperty time;
         private final SimpleStringProperty status;
         private final Auction auction;
 
-        public AuctionRow(String id, String name, String currentPrice,
+        public AuctionRow(String id, String name, double currentPriceAmount,
                           String leader, String minStep, String time, Auction auction) {
             this.id = new SimpleStringProperty(id);
             this.name = new SimpleStringProperty(name);
-            this.currentPrice = new SimpleStringProperty(currentPrice);
+            this.currentPrice = new SimpleStringProperty(MoneyFormatter.formatCompactVnd(currentPriceAmount));
+            this.currentPriceTooltip = createMoneyTooltip(MoneyFormatter.formatVnd(currentPriceAmount));
             this.leader = new SimpleStringProperty(leader);
             this.minStep = new SimpleStringProperty(minStep);
+            this.minStepTooltip = "N/A".equals(minStep)
+                    ? null
+                    : createMoneyTooltip(MoneyFormatter.formatVnd(auction.getMinStep()));
             this.time = new SimpleStringProperty(time);
             this.status = new SimpleStringProperty(auction.getStatus().toString());
             this.auction = auction;
@@ -1198,6 +1245,14 @@ public class DashboardController {
 
         public SimpleStringProperty currentPriceProperty() {
             return currentPrice;
+        }
+
+        public Tooltip getCurrentPriceTooltip() {
+            return currentPriceTooltip;
+        }
+
+        public Tooltip getMinStepTooltip() {
+            return minStepTooltip;
         }
 
         public SimpleStringProperty leaderProperty() {

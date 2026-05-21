@@ -133,11 +133,11 @@
                                         <Label text="Danh sách phiên đấu giá" styleClass="section-title" />
                                         <TableView fx:id="auctionTable" styleClass="dashboard-table" VBox.vgrow="ALWAYS">
                                             <columns>
-                                                <TableColumn fx:id="idColumn" prefWidth="70.0" text="ID" />
+                                                <TableColumn fx:id="idColumn" prefWidth="70.0" styleClass="column-id-center" text="ID" />
                                                 <TableColumn fx:id="nameColumn" prefWidth="170.0" text="Tên sản phẩm" />
-                                                <TableColumn fx:id="currentPriceColumn" prefWidth="130.0" text="Giá hiện tại" />
+                                                <TableColumn fx:id="currentPriceColumn" prefWidth="130.0" styleClass="column-money-right" text="Giá hiện tại" />
                                                 <TableColumn fx:id="leaderColumn" prefWidth="130.0" text="Người dẫn đầu" />
-                                                <TableColumn fx:id="minStepColumn" prefWidth="125.0" text="Bước nhảy" />
+                                                <TableColumn fx:id="minStepColumn" prefWidth="125.0" styleClass="column-money-right" text="Bước nhảy" />
                                                 <TableColumn fx:id="timeColumn" prefWidth="175.0" text="Thời gian" />
                                                 <TableColumn fx:id="statusColumn" prefWidth="155.0" text="TRẠNG THÁI" />
                                             </columns>

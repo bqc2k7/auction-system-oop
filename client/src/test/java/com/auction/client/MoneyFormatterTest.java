@@ -15,4 +15,12 @@ class MoneyFormatterTest {
     void formatVndAppendsCurrencySuffix() {
         assertEquals("50.000 VND", MoneyFormatter.formatVnd(50000));
     }
+
+    @Test
+    void formatCompactVndUsesTrieuAndTy() {
+        assertEquals("100 triệu", MoneyFormatter.formatCompactVnd(100_000_000));
+        assertEquals("1,25 tỷ", MoneyFormatter.formatCompactVnd(1_250_000_000));
+        assertEquals("950.000 VND", MoneyFormatter.formatCompactVnd(950_000));
+    }
 }
+
