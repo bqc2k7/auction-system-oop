@@ -83,7 +83,7 @@ Sau khi tiến hành đóng gói dự án thông qua Maven, các file `.jar` ch�
 ## 🚀 5. Hướng dẫn xây dựng và Chạy hệ thống
 
 ### Bước 1: Biên dịch và Đóng gói dự án
-Mở terminal tại thư mục gốc của dự án (`Auction System/`) và chạy lệnh sau để build ra các file executable fat JAR:
+Mở terminal tại thư mục root của repo (nơi chứa file `pom.xml`) và chạy lệnh sau để build ra các file executable fat JAR:
 ```bash
 mvn package -DskipTests
 ```
