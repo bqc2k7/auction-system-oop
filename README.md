@@ -100,7 +100,7 @@ mvn package -DskipTests
 
 ### Bước 3: Khởi động Client
 > [!NOTE]
-> Khi Server khởi động, tiến trình của nó sẽ chạy liên tục để lắng nghe kết nối và chiếm dụng (block) cửa sổ terminal hiện tại. Do đó, bạn **phải mở một cửa sổ Terminal (Command Prompt / PowerShell) mới**, di chuyển đến thư mục dự án (`cd "Auction System"`), rồi mới thực hiện lệnh chạy Client.
+> Khi Server khởi động, tiến trình của nó sẽ chạy liên tục để lắng nghe kết nối và chiếm dụng (block) cửa sổ terminal hiện tại. Do đó, bạn **phải mở một cửa sổ Terminal (Command Prompt / PowerShell) mới**, cd tới thư mục root chứa pom.xml, rồi mới thực hiện lệnh chạy Client.
 
 Sau khi Server đã khởi động thành công và hiển thị thông báo `Auction Server Is Ready At Port: 3080`:
 *   **Cách 1 (Dùng dòng lệnh):** Khởi chạy client bằng lệnh:
