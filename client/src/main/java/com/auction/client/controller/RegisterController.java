@@ -15,10 +15,11 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
@@ -43,17 +44,21 @@ public class RegisterController {
     @FXML private TextField usernameField;
     @FXML private PasswordField passwordField;
     @FXML private PasswordField confirmPasswordField;
-    @FXML private ComboBox<String> roleComboBox;
+    @FXML private ToggleButton bidderToggle;
+    @FXML private ToggleButton sellerToggle;
     @FXML private Label messageLabel;
     @FXML private Button registerButton;
     @FXML private Button backButton;
     @FXML private VBox authCard;
 
+    private final ToggleGroup roleToggleGroup = new ToggleGroup();
+
     @FXML
     public void initialize() {
-        if (roleComboBox != null) {
-            roleComboBox.getItems().addAll("Seller", "Bidder");
-            roleComboBox.setValue("Bidder");
+        if (bidderToggle != null && sellerToggle != null) {
+            bidderToggle.setToggleGroup(roleToggleGroup);
+            sellerToggle.setToggleGroup(roleToggleGroup);
+            roleToggleGroup.selectToggle(bidderToggle);
         }
         playEntranceAnimation();
     }
@@ -63,7 +68,7 @@ public class RegisterController {
         String username = usernameField.getText().trim();
         String password = passwordField.getText();
         String confirmPassword = confirmPasswordField.getText();
-        String role = roleComboBox.getValue();
+        String role = resolveSelectedRole();
 
         if (username.isEmpty() || password.isEmpty() || role == null) {
             showMessage("Vui lòng nhập đầy đủ thông tin!", MESSAGE_ERROR_CLASS);
@@ -88,7 +93,7 @@ public class RegisterController {
                 password,
                 username + "@auction.com",
                 "Default Address",
-                role.toUpperCase()
+                role
         );
 
         client.sendRequestWithTimeout(request, response -> {
@@ -100,12 +105,22 @@ public class RegisterController {
         setButtonsDisabled(false);
         if (response instanceof SuccessResponse success) {
             showMessage(success.message() + ". Hãy quay lại để đăng nhập.", MESSAGE_SUCCESS_CLASS);
-            System.out.println("Registered user: " + username + " | Role: " + role.toUpperCase());
+            System.out.println("Registered user: " + username + " | Role: " + role);
         } else if (response instanceof ErrorResponse error) {
             showMessage(error.message(), MESSAGE_ERROR_CLASS);
         } else {
             showMessage("Phản hồi đăng ký không hợp lệ!", MESSAGE_ERROR_CLASS);
         }
+    }
+
+    private String resolveSelectedRole() {
+        if (roleToggleGroup.getSelectedToggle() == bidderToggle) {
+            return "BIDDER";
+        }
+        if (roleToggleGroup.getSelectedToggle() == sellerToggle) {
+            return "SELLER";
+        }
+        return null;
     }
 
     private void setButtonsDisabled(boolean disabled) {
