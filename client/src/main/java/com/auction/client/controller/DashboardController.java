@@ -47,6 +47,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.input.MouseEvent;
+import javafx.geometry.Pos;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
@@ -67,6 +68,7 @@ public class DashboardController {
 
     private static final int TIMEOUT_SECONDS = 10;
     private static final int UI_REFRESH_DELAY_MS = 200;
+    private static final int STATUS_BADGE_SPACING = 6;
 
     @FXML private Label userInfoLabel;
     @FXML private Label userRoleLabel;
@@ -139,10 +141,22 @@ public class DashboardController {
                         "status-open", "status-paid");
                 if (empty || status == null) {
                     setText(null);
+                    setGraphic(null);
                     return;
                 }
-                setText(formatStatusBadge(status));
-                getStyleClass().add(statusStyleClass(status));
+
+                Label dot = new Label("●");
+                dot.getStyleClass().add("status-dot");
+
+                Label text = new Label(formatStatusText(status));
+                text.getStyleClass().add("status-text");
+
+                HBox badge = new HBox(STATUS_BADGE_SPACING, dot, text);
+                badge.setAlignment(Pos.CENTER_LEFT);
+                badge.getStyleClass().addAll("status-badge", statusStyleClass(status));
+
+                setText(null);
+                setGraphic(badge);
             }
         });
         if (bidHistoryListView != null) {
@@ -546,13 +560,13 @@ public class DashboardController {
         return "--";
     }
 
-    private String formatStatusBadge(String status) {
+    private String formatStatusText(String status) {
         return switch (status == null ? "" : status.toUpperCase()) {
-            case "RUNNING" -> "● RUNNING";
-            case "OPEN" -> "● OPEN";
-            case "PAID" -> "● PAID";
-            case "FINISHED" -> "● FINISHED";
-            case "CANCELED" -> "● CANCELED";
+            case "RUNNING" -> "RUNNING";
+            case "OPEN" -> "OPEN";
+            case "PAID" -> "PAID";
+            case "FINISHED" -> "FINISHED";
+            case "CANCELED" -> "CANCELED";
             default -> status;
         };
     }

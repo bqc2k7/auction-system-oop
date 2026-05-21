@@ -138,7 +138,7 @@
                                                 <TableColumn fx:id="leaderColumn" prefWidth="130.0" text="Người dẫn đầu" />
                                                 <TableColumn fx:id="minStepColumn" prefWidth="125.0" text="Bước nhảy" />
                                                 <TableColumn fx:id="timeColumn" prefWidth="175.0" text="Thời gian" />
-                                                <TableColumn fx:id="statusColumn" prefWidth="155.0" text="Trạng thái" />
+                                                <TableColumn fx:id="statusColumn" prefWidth="155.0" text="TRẠNG THÁI" />
                                             </columns>
                                         </TableView>
                                     </children>

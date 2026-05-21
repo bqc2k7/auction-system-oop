@@ -313,49 +313,92 @@
     -fx-alignment: CENTER-LEFT;
 }
 
-.status-running,
-.status-finished,
-.status-canceled,
-.status-open,
-.status-paid {
-    -fx-background-radius: 999;
-    -fx-border-radius: 999;
-    -fx-padding: 4 10 4 10;
+.status-badge {
+    -fx-background-radius: 18;
+    -fx-border-radius: 18;
+    -fx-border-width: 1;
+    -fx-padding: 4 12 4 12;
+    -fx-alignment: CENTER-LEFT;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 4, 0.12, 0, 0);
+}
+
+.status-badge .status-dot,
+.status-badge .status-text {
+    -fx-font-family: "JetBrains Mono", "Share Tech Mono", "Roboto Mono", "Consolas";
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.status-badge .status-dot {
+    -fx-font-size: 9px;
+    -fx-font-weight: bold;
+}
+
+.status-badge .status-text {
+    -fx-letter-spacing: 0.7px;
+    -fx-font-weight: bold;
 }
 
 .status-running {
-    -fx-text-fill: #22d3ee;
-    -fx-font-weight: 700;
-    -fx-background-color: rgba(34, 211, 238, 0.12);
-    -fx-border-color: rgba(34, 211, 238, 0.28);
+    -fx-background-color: rgba(15, 45, 65, 0.40);
+    -fx-border-color: #00ffff;
+    -fx-effect: dropshadow(gaussian, rgba(0, 255, 255, 0.30), 8, 0.18, 0, 0);
+}
+
+.status-running .status-dot,
+.status-running .status-text {
+    -fx-text-fill: #00ffff;
 }
 
 .status-finished {
-    -fx-text-fill: #4ade80;
-    -fx-font-weight: 700;
-    -fx-background-color: rgba(74, 222, 128, 0.12);
-    -fx-border-color: rgba(74, 222, 128, 0.28);
+    -fx-background-color: rgba(20, 50, 35, 0.40);
+    -fx-border-color: #2ecc71;
+    -fx-effect: dropshadow(gaussian, rgba(46, 204, 113, 0.24), 8, 0.18, 0, 0);
+}
+
+.status-finished .status-dot,
+.status-finished .status-text {
+    -fx-text-fill: #2ecc71;
 }
 
 .status-canceled {
-    -fx-text-fill: #f87171;
-    -fx-font-weight: 700;
-    -fx-background-color: rgba(248, 113, 113, 0.12);
-    -fx-border-color: rgba(248, 113, 113, 0.28);
+    -fx-background-color: rgba(60, 30, 35, 0.40);
+    -fx-border-color: #ff6b6b;
+    -fx-effect: dropshadow(gaussian, rgba(255, 107, 107, 0.30), 8, 0.18, 0, 0);
+}
+
+.status-canceled .status-dot,
+.status-canceled .status-text {
+    -fx-text-fill: #ff6b6b;
 }
 
 .status-open {
-    -fx-text-fill: #67e8f9;
-    -fx-font-weight: 700;
-    -fx-background-color: rgba(103, 232, 249, 0.12);
-    -fx-border-color: rgba(103, 232, 249, 0.28);
+    -fx-background-color: rgba(22, 40, 58, 0.40);
+    -fx-border-color: #7dd3fc;
+    -fx-effect: dropshadow(gaussian, rgba(125, 211, 252, 0.28), 8, 0.18, 0, 0);
+}
+
+.status-open .status-dot,
+.status-open .status-text {
+    -fx-text-fill: #7dd3fc;
 }
 
 .status-paid {
+    -fx-background-color: rgba(52, 34, 88, 0.40);
+    -fx-border-color: #a78bfa;
+    -fx-effect: dropshadow(gaussian, rgba(167, 139, 250, 0.28), 8, 0.18, 0, 0);
+}
+
+.status-paid .status-dot,
+.status-paid .status-text {
     -fx-text-fill: #a78bfa;
+}
+
+.dashboard-table .column-header-background .label {
+    -fx-font-family: "JetBrains Mono", "Share Tech Mono", "Roboto Mono", "Consolas";
     -fx-font-weight: 700;
-    -fx-background-color: rgba(167, 139, 250, 0.12);
-    -fx-border-color: rgba(167, 139, 250, 0.28);
+    -fx-letter-spacing: 0.7px;
+    -fx-text-fill: #b8ecff;
 }
 
 .dashboard-table .table-row-cell {
