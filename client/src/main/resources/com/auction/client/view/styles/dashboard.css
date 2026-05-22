@@ -68,7 +68,7 @@
 .sidebar-action-box,
 .sidebar-account-box,
 .dashboard-panel,
-.chart-placeholder-card {
+.chart-card {
     -fx-background-color: rgba(255, 255, 255, 0.11);
     -fx-background-radius: 22;
     -fx-border-color: rgba(125, 211, 252, 0.24);
@@ -124,7 +124,7 @@
 
 .detail-value,
 .detail-value-muted,
-.chart-placeholder-text,
+.chart-caption-text,
 .detail-dynamic-value,
 .detail-description-value {
     -fx-font-size: 14px;
@@ -136,7 +136,7 @@
 }
 
 .detail-value-muted,
-.chart-placeholder-text,
+.chart-caption-text,
 .detail-description-value {
     -fx-text-fill: #cbd5e1;
 }
@@ -672,14 +672,78 @@
     -fx-padding: 24 0 24 0;
 }
 
-.chart-placeholder-card {
-    -fx-border-style: segments(6, 6);
+.chart-card {
+    -fx-border-style: solid;
 }
 
-.chart-placeholder-region {
-    -fx-background-color: linear-gradient(to bottom right, rgba(37, 99, 235, 0.36), rgba(99, 102, 241, 0.26));
+.chart-caption-text {
+    -fx-text-fill: #cbd5e1;
+    -fx-font-size: 14px;
+}
+
+.price-bid-line-chart {
+    -fx-background-color: rgba(14, 25, 47, 0.65);
     -fx-background-radius: 18;
-    -fx-border-color: rgba(125, 211, 252, 0.35);
-    -fx-border-radius: 18;
+    -fx-padding: 8;
+}
+
+.price-bid-line-chart .chart-plot-background {
+    -fx-background-color: rgba(17, 33, 63, 0.75);
+    -fx-background-radius: 12;
+}
+
+.price-bid-line-chart .chart-vertical-grid-lines,
+.price-bid-line-chart .chart-horizontal-grid-lines {
+    -fx-stroke: rgba(148, 163, 184, 0.22);
+}
+
+.price-bid-line-chart .chart-alternative-column-fill,
+.price-bid-line-chart .chart-alternative-row-fill {
+    -fx-fill: transparent;
+}
+
+.price-bid-line-chart .chart-series-line {
+    -fx-effect: dropshadow(gaussian, rgba(34, 211, 238, 0.25), 8, 0.2, 0, 0);
+}
+
+.price-bid-line-chart .axis {
+    -fx-tick-label-fill: #cbd5e1;
+    -fx-minor-tick-visible: false;
+}
+
+.price-bid-line-chart .axis-label {
+    -fx-text-fill: #e2e8f0;
+    -fx-font-size: 12px;
+    -fx-font-weight: 700;
+}
+
+.price-bid-line-chart .axis-tick-mark,
+.price-bid-line-chart .axis-minor-tick-mark {
+    -fx-stroke: rgba(148, 163, 184, 0.35);
+}
+
+.price-bid-line-chart .chart-legend {
+    -fx-background-color: transparent;
+}
+
+.price-bid-line-chart .default-color0.chart-series-line {
+    -fx-stroke: #22d3ee;
+    -fx-stroke-width: 2px;
+}
+
+.price-bid-line-chart .default-color0.chart-line-symbol {
+    -fx-background-color: #22d3ee, #0f172a;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 7px;
+    -fx-padding: 5px;
+}
+
+.price-bid-line-chart .chart-content {
+    -fx-padding: 10 12 8 8;
+}
+
+.price-bid-line-chart .chart-plot-background,
+.price-bid-line-chart .chart-content {
+    -fx-border-color: transparent;
 }
 

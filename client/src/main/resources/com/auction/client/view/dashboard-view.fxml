@@ -2,6 +2,8 @@
 
 <?import java.lang.String?>
 <?import javafx.geometry.Insets?>
+<?import javafx.scene.chart.LineChart?>
+<?import javafx.scene.chart.NumberAxis?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
@@ -204,14 +206,22 @@
                                     </children>
                                 </VBox>
 
-                                <VBox styleClass="chart-placeholder-card right-card" spacing="8.0">
+                                <VBox styleClass="chart-card right-card" spacing="8.0">
                                     <padding>
                                         <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
                                     </padding>
                                     <children>
                                         <Label text="Biểu đồ giá" styleClass="section-title" />
-                                        <Region prefHeight="290.0" minHeight="290.0" maxHeight="290.0" styleClass="chart-placeholder-region" />
-                                        <Label text="Trục Time / Price sẽ nối vào chart realtime ở giai đoạn sau." styleClass="chart-placeholder-text" wrapText="true" />
+                                        <LineChart fx:id="priceBidLineChart" animated="false" createSymbols="true" legendVisible="false"
+                                                   styleClass="price-bid-line-chart" prefHeight="290.0" minHeight="290.0" maxHeight="290.0">
+                                            <xAxis>
+                                                <NumberAxis fx:id="bidCountAxis" label="Lượt đấu giá" forceZeroInRange="true" autoRanging="true" />
+                                            </xAxis>
+                                            <yAxis>
+                                                <NumberAxis fx:id="priceAxis" label="Giá (VND)" forceZeroInRange="false" autoRanging="true" />
+                                            </yAxis>
+                                        </LineChart>
+                                        <Label text="Realtime theo lượt đấu giá của phiên đang chọn." styleClass="chart-caption-text" wrapText="true" />
                                     </children>
                                 </VBox>
 

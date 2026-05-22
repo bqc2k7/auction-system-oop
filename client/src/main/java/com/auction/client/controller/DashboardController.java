@@ -36,6 +36,9 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.chart.LineChart;
+import javafx.scene.chart.NumberAxis;
+import javafx.scene.chart.XYChart;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
@@ -103,6 +106,9 @@ public class DashboardController {
     @FXML private Label startPriceLabel;
     @FXML private Label currentPriceDetailLabel;
     @FXML private Label minStepDetailLabel;
+    @FXML private LineChart<Number, Number> priceBidLineChart;
+    @FXML private NumberAxis bidCountAxis;
+    @FXML private NumberAxis priceAxis;
 
     @FXML private VBox bidderPanel;
     @FXML private VBox sellerPanel;
@@ -502,6 +508,7 @@ public class DashboardController {
         }
         updateBidderNames(selectedAuction);
         updateBidHistory(selectedAuction);
+        updatePriceBidChart(selectedAuction);
         syncAutoBidUI(); // Đảm bảo nút Bật/Tắt luôn đúng trạng thái
     }
 
@@ -520,6 +527,7 @@ public class DashboardController {
         if (bidHistoryContainer != null) {
             bidHistoryContainer.getChildren().clear();
         }
+        clearPriceBidChart();
     }
 
 
@@ -596,6 +604,50 @@ public class DashboardController {
             boolean isTopBid = i == 0;
             boolean isLast = i == sortedBids.size() - 1;
             bidHistoryContainer.getChildren().add(createBidHistoryRow(bid, isTopBid, isLast));
+        }
+    }
+
+    private void updatePriceBidChart(Auction auction) {
+        if (priceBidLineChart == null || auction == null) {
+            return;
+        }
+
+        XYChart.Series<Number, Number> series = new XYChart.Series<>();
+
+        List<Bid> bids = auction.getBids() == null ? List.of() : auction.getBids().stream()
+                .sorted(Comparator.comparing(Bid::getTime, Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
+
+        if (bids.isEmpty()) {
+            series.getData().add(new XYChart.Data<>(0, auction.getStartingPrice()));
+        } else {
+            for (int i = 0; i < bids.size(); i++) {
+                Bid bid = bids.get(i);
+                series.getData().add(new XYChart.Data<>(i + 1, bid.getAmount()));
+            }
+        }
+
+        priceBidLineChart.getData().setAll(series);
+        Platform.runLater(() -> applyPriceBidTooltips(series));
+    }
+
+    private void applyPriceBidTooltips(XYChart.Series<Number, Number> series) {
+        for (XYChart.Data<Number, Number> data : series.getData()) {
+            Node node = data.getNode();
+            if (node == null) {
+                continue;
+            }
+            String tooltipText = "Lượt " + data.getXValue().intValue() + " - Giá "
+                    + MoneyFormatter.formatVnd(data.getYValue().doubleValue());
+            Tooltip tooltip = new Tooltip(tooltipText);
+            tooltip.setShowDelay(Duration.millis(MONEY_TOOLTIP_DELAY_MS));
+            Tooltip.install(node, tooltip);
+        }
+    }
+
+    private void clearPriceBidChart() {
+        if (priceBidLineChart != null) {
+            priceBidLineChart.getData().clear();
         }
     }
 
