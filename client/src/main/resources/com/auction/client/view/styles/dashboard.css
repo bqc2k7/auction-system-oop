@@ -348,6 +348,7 @@
     -fx-background-color: transparent;
     -fx-size: 48px;
     -fx-border-color: transparent transparent rgba(255,255,255,0.08) transparent;
+    -fx-padding: 0 8 0 8;
     -fx-alignment: CENTER;
 }
 
@@ -355,6 +356,7 @@
     -fx-text-fill: #cbd5e1;
     -fx-font-size: 15px;
     -fx-font-weight: 700;
+    -fx-padding: 0;
     -fx-alignment: CENTER;
 }
 
@@ -377,6 +379,26 @@
 
 .dashboard-table .column-money-right {
     -fx-alignment: CENTER-RIGHT;
+}
+
+.dashboard-table .column-name-left {
+    -fx-alignment: CENTER-LEFT;
+}
+
+.dashboard-table .column-leader-center,
+.dashboard-table .column-time-center {
+    -fx-alignment: CENTER;
+}
+
+.dashboard-table .column-name-left .label {
+    -fx-alignment: CENTER-LEFT;
+    -fx-text-alignment: LEFT;
+}
+
+.dashboard-table .column-leader-center .label,
+.dashboard-table .column-time-center .label {
+    -fx-alignment: CENTER;
+    -fx-text-alignment: CENTER;
 }
 
 .status-badge {
@@ -486,17 +508,47 @@
 .dashboard-list .scroll-bar:vertical,
 .dashboard-list .scroll-bar:horizontal {
     -fx-background-color: transparent;
+    -fx-padding: 2;
 }
 
 .dashboard-table .virtual-flow .scroll-bar .thumb,
 .dashboard-list .scroll-bar .thumb {
-    -fx-background-color: #475569;
+    -fx-background-color: linear-gradient(to bottom, #64748b, #475569);
     -fx-background-radius: 999;
+    -fx-background-insets: 1;
+}
+
+.dashboard-table .virtual-flow .scroll-bar .thumb:hover,
+.dashboard-list .scroll-bar .thumb:hover {
+    -fx-background-color: linear-gradient(to bottom, #7dd3fc, #38bdf8);
+}
+
+.dashboard-table .virtual-flow .scroll-bar .thumb:pressed,
+.dashboard-list .scroll-bar .thumb:pressed {
+    -fx-background-color: linear-gradient(to bottom, #38bdf8, #0ea5e9);
 }
 
 .dashboard-table .virtual-flow .scroll-bar .track,
 .dashboard-list .scroll-bar .track {
-    -fx-background-color: rgba(15, 23, 42, 0.2);
+    -fx-background-color: rgba(15, 23, 42, 0.36);
+    -fx-background-radius: 999;
+    -fx-background-insets: 0;
+}
+
+.dashboard-table .virtual-flow .scroll-bar .increment-button,
+.dashboard-table .virtual-flow .scroll-bar .decrement-button,
+.dashboard-list .scroll-bar .increment-button,
+.dashboard-list .scroll-bar .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.dashboard-table .virtual-flow .scroll-bar .increment-arrow,
+.dashboard-table .virtual-flow .scroll-bar .decrement-arrow,
+.dashboard-list .scroll-bar .increment-arrow,
+.dashboard-list .scroll-bar .decrement-arrow {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
 }
 
 .dashboard-list {

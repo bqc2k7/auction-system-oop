@@ -146,11 +146,11 @@
                                         <TableView fx:id="auctionTable" styleClass="dashboard-table" VBox.vgrow="ALWAYS">
                                             <columns>
                                                 <TableColumn fx:id="idColumn" prefWidth="70.0" styleClass="column-id-center" text="ID" />
-                                                <TableColumn fx:id="nameColumn" prefWidth="170.0" text="Tên sản phẩm" />
+                                                <TableColumn fx:id="nameColumn" prefWidth="190.0" styleClass="column-name-left" text="Tên sản phẩm" />
                                                 <TableColumn fx:id="currentPriceColumn" prefWidth="130.0" styleClass="column-money-right" text="Giá hiện tại" />
-                                                <TableColumn fx:id="leaderColumn" prefWidth="130.0" text="Người dẫn đầu" />
+                                                <TableColumn fx:id="leaderColumn" prefWidth="145.0" styleClass="column-leader-center" text="Người dẫn đầu" />
                                                 <TableColumn fx:id="minStepColumn" prefWidth="125.0" styleClass="column-money-right" text="Bước nhảy" />
-                                                <TableColumn fx:id="timeColumn" prefWidth="175.0" text="Thời gian" />
+                                                <TableColumn fx:id="timeColumn" prefWidth="165.0" styleClass="column-time-center" text="Thời gian" />
                                                 <TableColumn fx:id="statusColumn" prefWidth="155.0" text="TRẠNG THÁI" />
                                             </columns>
                                         </TableView>
@@ -210,21 +210,21 @@
                                     </padding>
                                     <children>
                                         <Label text="Biểu đồ giá" styleClass="section-title" />
-                                        <Region prefHeight="178.0" minHeight="178.0" maxHeight="178.0" styleClass="chart-placeholder-region" />
+                                        <Region prefHeight="290.0" minHeight="290.0" maxHeight="290.0" styleClass="chart-placeholder-region" />
                                         <Label text="Trục Time / Price sẽ nối vào chart realtime ở giai đoạn sau." styleClass="chart-placeholder-text" wrapText="true" />
                                     </children>
                                 </VBox>
 
-                                <VBox styleClass="dashboard-panel right-card" spacing="8.0" VBox.vgrow="ALWAYS">
+                                <VBox styleClass="dashboard-panel right-card" spacing="8.0" prefHeight="180.0" VBox.vgrow="ALWAYS">
                                     <padding>
                                         <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
                                     </padding>
                                     <children>
                                         <Label text="Lịch sử đặt giá" styleClass="section-title" />
                                         <Separator styleClass="bid-history-header-separator" />
-                                        <VBox styleClass="bid-history-shell" VBox.vgrow="ALWAYS">
+                                        <VBox styleClass="bid-history-shell" prefHeight="126.0" VBox.vgrow="ALWAYS">
                                             <children>
-                                                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" styleClass="bid-history-scroll" VBox.vgrow="ALWAYS">
+                                                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" prefHeight="126.0" styleClass="bid-history-scroll" VBox.vgrow="ALWAYS">
                                                     <content>
                                                         <VBox fx:id="bidHistoryContainer" styleClass="bid-history-container" spacing="0.0" fillWidth="true" />
                                                     </content>
