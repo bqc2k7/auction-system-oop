@@ -247,5 +247,43 @@ public class AuctionTest {
     assertEquals(first, second);
     assertEquals(first.hashCode(), second.hashCode());
   }
+
+  //Them test cho feature/prevent-self-outbid
+  @Test
+  public void testHighestBidderCannotBidAgain() {
+    Bid rebid = new Bid(
+        2L,
+        1L,
+        1L, // same bidder
+        15.0,
+        LocalDateTime.now()
+    );
+
+    InvalidBidException exception = assertThrows(
+        InvalidBidException.class,
+        () -> auction.addBid(rebid)
+    );
+
+    assertTrue(
+        exception.getMessage().contains("Leading bidder cannot place another bid")
+    );
+
+    assertEquals(1, auction.getBids().size());
+  }
+
+  @Test
+  public void testDifferentBidderCanStillBid() {
+    Bid validBid = new Bid(
+        2L,
+        1L,
+        2L, // different bidder
+        15.0,
+        LocalDateTime.now()
+    );
+
+    auction.addBid(validBid);
+
+    assertEquals(2, auction.getBids().size());
+  }
 }
 

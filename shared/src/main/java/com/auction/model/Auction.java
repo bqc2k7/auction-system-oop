@@ -87,6 +87,13 @@ public class Auction implements Serializable {
             throw new AuctionClosedException("Auction is not running");
         }
 
+        // Prevent self-outbid
+        if (highestBid != null
+            && highestBid.getBidderId().equals(bid.getBidderId())) {
+            throw new InvalidBidException(
+                "Leading bidder cannot place another bid");
+        }
+
         if (highestBid == null) {
             if (bid.getAmount() < startingPrice) {
                 throw new InvalidBidException("Giá đặt tối thiểu là " + startingPrice);
