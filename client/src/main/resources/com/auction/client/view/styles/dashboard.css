@@ -66,6 +66,7 @@
 }
 
 .sidebar-action-box,
+.sidebar-account-box,
 .dashboard-panel,
 .chart-placeholder-card {
     -fx-background-color: rgba(255, 255, 255, 0.11);
@@ -205,6 +206,14 @@
     -fx-font-size: 14px;
     -fx-font-weight: 600;
     -fx-padding: 8 12 8 12;
+}
+
+.dashboard-input {
+    -fx-pref-height: 40px;
+}
+
+.dashboard-combo {
+    -fx-pref-height: 40px;
 }
 
 .dashboard-input:focused,

@@ -102,31 +102,41 @@
                                 <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleDeleteAuction" text="Hủy / Xóa phiên đấu giá này" styleClass="button-danger" />
                             </children>
                         </VBox>
+
+                        <VBox styleClass="sidebar-account-box" spacing="8.0">
+                            <padding>
+                                <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
+                            </padding>
+                            <children>
+                                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                    <children>
+                                        <Label fx:id="userRoleLabel" text="BÁN HÀNG: seller" styleClass="header-role-text" />
+                                        <Label text="◉" styleClass="profile-dot" />
+                                        <Label fx:id="userInfoLabel" text="user" styleClass="dashboard-subtitle" />
+                                    </children>
+                                </HBox>
+                                <Button fx:id="logoutButton" mnemonicParsing="false" onAction="#handleLogout" text="Đăng xuất" styleClass="button-logout" maxWidth="1.7976931348623157E308" />
+                            </children>
+                        </VBox>
                     </children>
                 </VBox>
 
-                <VBox spacing="12.0" HBox.hgrow="ALWAYS">
+                <HBox spacing="8.0" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
                     <children>
-                        <HBox styleClass="dashboard-panel" alignment="CENTER_LEFT" spacing="14.0">
-                            <padding>
-                                <Insets bottom="14.0" left="16.0" right="16.0" top="14.0" />
-                            </padding>
+                        <VBox spacing="12.0" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
                             <children>
-                                <Label text="Danh sách phiên đấu giá" styleClass="dashboard-header-title" />
-                                <TextField fx:id="searchField" onAction="#handleSearch" promptText="Tìm kiếm tên sản phẩm..." styleClass="dashboard-input" prefWidth="410.0" />
-                                <Button mnemonicParsing="false" onAction="#handleSearch" text="Tìm kiếm" styleClass="button-primary" />
-                                <ComboBox fx:id="statusFilterComboBox" promptText="ALL" styleClass="dashboard-combo" prefWidth="125.0" />
-                                <Button mnemonicParsing="false" onAction="#handleRefreshAuctions" text="Làm mới" styleClass="button-secondary" />
-                                <Region HBox.hgrow="ALWAYS" />
-                                <Label fx:id="userRoleLabel" text="BÁN HÀNG: seller" styleClass="header-role-text" />
-                                <Label text="◉" styleClass="profile-dot" />
-                                <Label fx:id="userInfoLabel" text="user" styleClass="dashboard-subtitle" />
-                                <Button fx:id="logoutButton" mnemonicParsing="false" onAction="#handleLogout" text="Đăng xuất" styleClass="button-logout" />
-                            </children>
-                        </HBox>
+                                <HBox styleClass="dashboard-panel" alignment="CENTER_LEFT" spacing="12.0">
+                                    <padding>
+                                        <Insets bottom="14.0" left="16.0" right="16.0" top="14.0" />
+                                    </padding>
+                                    <children>
+                                        <TextField fx:id="searchField" onAction="#handleSearch" promptText="Tìm kiếm tên sản phẩm..." styleClass="dashboard-input" minWidth="250.0" prefWidth="320.0" maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS" />
+                                        <Button mnemonicParsing="false" onAction="#handleSearch" text="Tìm kiếm" styleClass="button-primary" minWidth="108.0" />
+                                        <ComboBox fx:id="statusFilterComboBox" promptText="ALL" styleClass="dashboard-combo" prefWidth="122.0" minWidth="110.0" />
+                                        <Button mnemonicParsing="false" onAction="#handleRefreshAuctions" text="Làm mới" styleClass="button-secondary" minWidth="98.0" />
+                                    </children>
+                                </HBox>
 
-                        <HBox spacing="12.0" VBox.vgrow="ALWAYS">
-                            <children>
                                 <VBox styleClass="dashboard-panel" spacing="10.0" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
                                     <padding>
                                         <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
@@ -146,87 +156,87 @@
                                         </TableView>
                                     </children>
                                 </VBox>
+                            </children>
+                        </VBox>
 
-                                <VBox prefWidth="330.0" minWidth="320.0" maxWidth="360.0" spacing="10.0" HBox.hgrow="NEVER">
+                        <VBox prefWidth="600.0" minWidth="560.0" maxWidth="640.0" spacing="10.0" HBox.hgrow="NEVER" VBox.vgrow="ALWAYS">
+                            <children>
+                                <VBox styleClass="dashboard-panel right-card" spacing="8.0">
+                                    <padding>
+                                        <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
+                                    </padding>
                                     <children>
-                                        <VBox styleClass="dashboard-panel right-card" spacing="8.0">
+                                        <Label text="Chi tiết sản phẩm" styleClass="section-title" />
+                                        <GridPane styleClass="detail-grid" hgap="10.0" vgap="10.0">
+                                            <columnConstraints>
+                                                <ColumnConstraints hgrow="ALWAYS" halignment="LEFT" />
+                                                <ColumnConstraints hgrow="ALWAYS" halignment="RIGHT" />
+                                            </columnConstraints>
+                                            <children>
+                                                <Label text="Tên sản phẩm" styleClass="detail-label" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                                                <Label fx:id="detailProductName" text="" styleClass="detail-dynamic-value" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                                                <Label text="Mô tả" styleClass="detail-label" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                                                <Label fx:id="detailDescription" text="" styleClass="detail-description-value" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                                                <Label text="Giá khởi điểm" styleClass="detail-label" GridPane.columnIndex="0" GridPane.rowIndex="2" />
+                                                <Label fx:id="startPriceLabel" text="" styleClass="detail-dynamic-value" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                                            </children>
+                                        </GridPane>
+                                        <VBox styleClass="detail-highlight-card" spacing="8.0">
                                             <padding>
-                                                <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
+                                                <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
                                             </padding>
                                             <children>
-                                                <Label text="Chi tiết sản phẩm" styleClass="section-title" />
-                                                <GridPane styleClass="detail-grid" hgap="10.0" vgap="10.0">
+                                                <Label text="GIÁ HIỆN TẠI" styleClass="detail-highlight-title" maxWidth="1.7976931348623157E308" />
+                                                <Label fx:id="currentPriceDetailLabel" text="" styleClass="detail-price-value" maxWidth="1.7976931348623157E308" />
+                                                <Separator styleClass="detail-highlight-divider" />
+                                                <GridPane styleClass="detail-highlight-footer" hgap="10.0">
                                                     <columnConstraints>
                                                         <ColumnConstraints hgrow="ALWAYS" halignment="LEFT" />
                                                         <ColumnConstraints hgrow="ALWAYS" halignment="RIGHT" />
                                                     </columnConstraints>
                                                     <children>
-                                                        <Label text="Tên sản phẩm" styleClass="detail-label" GridPane.columnIndex="0" GridPane.rowIndex="0" />
-                                                        <Label fx:id="detailProductName" text="" styleClass="detail-dynamic-value" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-                                                        <Label text="Mô tả" styleClass="detail-label" GridPane.columnIndex="0" GridPane.rowIndex="1" />
-                                                        <Label fx:id="detailDescription" text="" styleClass="detail-description-value" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                                                        <Label text="Giá khởi điểm" styleClass="detail-label" GridPane.columnIndex="0" GridPane.rowIndex="2" />
-                                                        <Label fx:id="startPriceLabel" text="" styleClass="detail-dynamic-value" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                                                        <Label text="Bước nhảy tối thiểu" styleClass="detail-label" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                                                        <Label fx:id="minStepDetailLabel" text="" styleClass="detail-highlight-footer-value" GridPane.columnIndex="1" GridPane.rowIndex="0" />
                                                     </children>
                                                 </GridPane>
-                                                <VBox styleClass="detail-highlight-card" spacing="8.0">
-                                                    <padding>
-                                                        <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
-                                                    </padding>
-                                                    <children>
-                                                        <Label text="GIÁ HIỆN TẠI" styleClass="detail-highlight-title" maxWidth="1.7976931348623157E308" />
-                                                        <Label fx:id="currentPriceDetailLabel" text="" styleClass="detail-price-value" maxWidth="1.7976931348623157E308" />
-                                                        <Separator styleClass="detail-highlight-divider" />
-                                                        <GridPane styleClass="detail-highlight-footer" hgap="10.0">
-                                                            <columnConstraints>
-                                                                <ColumnConstraints hgrow="ALWAYS" halignment="LEFT" />
-                                                                <ColumnConstraints hgrow="ALWAYS" halignment="RIGHT" />
-                                                            </columnConstraints>
-                                                            <children>
-                                                                <Label text="Bước nhảy tối thiểu" styleClass="detail-label" GridPane.columnIndex="0" GridPane.rowIndex="0" />
-                                                                <Label fx:id="minStepDetailLabel" text="" styleClass="detail-highlight-footer-value" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-                                                            </children>
-                                                        </GridPane>
-                                                    </children>
-                                                </VBox>
                                             </children>
                                         </VBox>
+                                    </children>
+                                </VBox>
 
-                                        <VBox styleClass="chart-placeholder-card right-card" spacing="8.0">
-                                            <padding>
-                                                <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
-                                            </padding>
-                                            <children>
-                                                <Label text="Biểu đồ giá" styleClass="section-title" />
-                                                <Region prefHeight="178.0" minHeight="178.0" maxHeight="178.0" styleClass="chart-placeholder-region" />
-                                                <Label text="Trục Time / Price sẽ nối vào chart realtime ở giai đoạn sau." styleClass="chart-placeholder-text" wrapText="true" />
-                                            </children>
-                                        </VBox>
+                                <VBox styleClass="chart-placeholder-card right-card" spacing="8.0">
+                                    <padding>
+                                        <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
+                                    </padding>
+                                    <children>
+                                        <Label text="Biểu đồ giá" styleClass="section-title" />
+                                        <Region prefHeight="178.0" minHeight="178.0" maxHeight="178.0" styleClass="chart-placeholder-region" />
+                                        <Label text="Trục Time / Price sẽ nối vào chart realtime ở giai đoạn sau." styleClass="chart-placeholder-text" wrapText="true" />
+                                    </children>
+                                </VBox>
 
-                                        <VBox styleClass="dashboard-panel right-card" spacing="8.0" VBox.vgrow="ALWAYS">
-                                            <padding>
-                                                <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
-                                            </padding>
+                                <VBox styleClass="dashboard-panel right-card" spacing="8.0" VBox.vgrow="ALWAYS">
+                                    <padding>
+                                        <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
+                                    </padding>
+                                    <children>
+                                        <Label text="Lịch sử đặt giá" styleClass="section-title" />
+                                        <Separator styleClass="bid-history-header-separator" />
+                                        <VBox styleClass="bid-history-shell" VBox.vgrow="ALWAYS">
                                             <children>
-                                                <Label text="Lịch sử đặt giá" styleClass="section-title" />
-                                                <Separator styleClass="bid-history-header-separator" />
-                                                <VBox styleClass="bid-history-shell" VBox.vgrow="ALWAYS">
-                                                    <children>
-                                                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" styleClass="bid-history-scroll" VBox.vgrow="ALWAYS">
-                                                            <content>
-                                                                <VBox fx:id="bidHistoryContainer" styleClass="bid-history-container" spacing="0.0" fillWidth="true" />
-                                                            </content>
-                                                        </ScrollPane>
-                                                    </children>
-                                                </VBox>
+                                                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" styleClass="bid-history-scroll" VBox.vgrow="ALWAYS">
+                                                    <content>
+                                                        <VBox fx:id="bidHistoryContainer" styleClass="bid-history-container" spacing="0.0" fillWidth="true" />
+                                                    </content>
+                                                </ScrollPane>
                                             </children>
                                         </VBox>
                                     </children>
                                 </VBox>
                             </children>
-                        </HBox>
+                        </VBox>
                     </children>
-                </VBox>
+                </HBox>
             </children>
         </HBox>
     </children>
