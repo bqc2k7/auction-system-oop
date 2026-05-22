@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="12.0" styleClass="subview-root" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.subview.BidderHistoryViewController">
+    <children>
+        <VBox styleClass="dashboard-panel" spacing="10.0" VBox.vgrow="ALWAYS">
+            <padding><Insets bottom="12.0" left="12.0" right="12.0" top="12.0" /></padding>
+            <children>
+                <Label text="Lịch sử đấu giá" styleClass="subview-title" />
+                <TableView fx:id="historyTable" styleClass="dashboard-table" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="idColumn" prefWidth="90.0" text="ID" />
+                        <TableColumn fx:id="nameColumn" prefWidth="260.0" text="Tên sản phẩm" />
+                        <TableColumn fx:id="priceColumn" prefWidth="170.0" text="Giá hiện tại" />
+                        <TableColumn fx:id="leaderColumn" prefWidth="170.0" text="Người dẫn đầu" />
+                        <TableColumn fx:id="statusColumn" prefWidth="160.0" text="Trạng thái" />
+                    </columns>
+                </TableView>
+            </children>
+        </VBox>
+    </children>
+</VBox>

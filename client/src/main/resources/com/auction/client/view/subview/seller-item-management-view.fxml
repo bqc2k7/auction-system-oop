@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="12.0" styleClass="subview-root" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.subview.SellerItemManagementViewController">
+    <children>
+        <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="dashboard-panel, subview-toolbar">
+            <padding>
+                <Insets bottom="14.0" left="16.0" right="16.0" top="14.0" />
+            </padding>
+            <children>
+                <Label styleClass="subview-title" text="Quản lý sản phẩm" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Button minWidth="108.0" mnemonicParsing="false" onAction="#handleCreateItem" styleClass="button-primary" text="Tạo mới" />
+            </children>
+        </HBox>
+        <VBox spacing="10.0" styleClass="dashboard-panel" VBox.vgrow="ALWAYS">
+            <padding>
+                <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
+            </padding>
+            <children>
+                <TableView fx:id="itemTable" styleClass="dashboard-table" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="idColumn" prefWidth="90.0" text="ID" />
+                        <TableColumn fx:id="nameColumn" prefWidth="240.0" text="Tên sản phẩm" />
+                        <TableColumn fx:id="descriptionColumn" prefWidth="420.0" text="Mô tả" />
+                        <TableColumn fx:id="statusColumn" prefWidth="160.0" text="Trạng thái" />
+                    </columns>
+                </TableView>
+            </children>
+        </VBox>
+    </children>
+</VBox>
