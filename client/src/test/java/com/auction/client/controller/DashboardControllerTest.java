@@ -32,6 +32,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 import javafx.application.Platform;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -183,7 +185,7 @@ class DashboardControllerTest {
             assertSame(auctionA, getFieldUnchecked(controller, "selectedAuction"));
             assertEquals(1L, getFieldUnchecked(controller, "selectedAuctionId"));
             assertEquals(
-                    "Tên sản phẩm : Painting A",
+                    "Painting A",
                     ((Label) getFieldUnchecked(controller, "detailProductName")).getText()
             );
         });
@@ -248,7 +250,7 @@ class DashboardControllerTest {
             assertSame(auctionA, getFieldUnchecked(controller, "selectedAuction"));
             assertEquals(1L, getFieldUnchecked(controller, "selectedAuctionId"));
             assertEquals(
-                    "Tên sản phẩm : Painting A",
+                    "Painting A",
                     ((Label) getFieldUnchecked(controller, "detailProductName")).getText()
             );
             assertEquals("1.200 VND", ((Label) getFieldUnchecked(controller, "currentPriceDetailLabel")).getText());
@@ -278,7 +280,7 @@ class DashboardControllerTest {
             assertSame(auctionB, getFieldUnchecked(controller, "selectedAuction"));
             assertEquals(2L, getFieldUnchecked(controller, "selectedAuctionId"));
             assertEquals(
-                    "Tên sản phẩm : Painting B",
+                    "Painting B",
                     ((Label) getFieldUnchecked(controller, "detailProductName")).getText()
             );
             assertEquals("2,3 triệu", ((Label) getFieldUnchecked(controller, "currentPriceDetailLabel")).getText());
@@ -406,6 +408,19 @@ class DashboardControllerTest {
                 new AuctionUpdateResponse(7L, "UPDATED")
         ));
         waitForFxQueue();
+    }
+
+    @Test
+    void dashboardViewFxmlLoadsSuccessfully() throws Exception {
+        runOnFxThread(() -> {
+            FXMLLoader loader = new FXMLLoader(
+                    DashboardControllerTest.class.getResource("/com/auction/client/view/dashboard-view.fxml")
+            );
+            Parent root = loader.load();
+
+            assertTrue(root instanceof javafx.scene.layout.AnchorPane);
+            assertTrue(loader.getController() instanceof DashboardController);
+        });
     }
 
     @Test

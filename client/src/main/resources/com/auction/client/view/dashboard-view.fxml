@@ -11,6 +11,8 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Priority?>
 <?import javafx.scene.layout.Region?>
@@ -153,14 +155,40 @@
                                             </padding>
                                             <children>
                                                 <Label text="Chi tiết sản phẩm" styleClass="section-title" />
-                                                <Label fx:id="detailProductName" text="" styleClass="detail-value" wrapText="true" />
-                                                <Label fx:id="detailDescription" text="" styleClass="detail-value-muted" wrapText="true" />
-                                                <Label text="Giá khởi điểm" styleClass="detail-label" />
-                                                <Label fx:id="startPriceLabel" text="" styleClass="detail-value" />
-                                                <Label text="Giá hiện tại" styleClass="detail-label" />
-                                                <Label fx:id="currentPriceDetailLabel" text="" styleClass="detail-price-value" />
-                                                <Label text="Bước nhảy tối thiểu" styleClass="detail-label" />
-                                                <Label fx:id="minStepDetailLabel" text="" styleClass="detail-value" />
+                                                <GridPane styleClass="detail-grid" hgap="10.0" vgap="10.0">
+                                                    <columnConstraints>
+                                                        <ColumnConstraints hgrow="ALWAYS" halignment="LEFT" />
+                                                        <ColumnConstraints hgrow="ALWAYS" halignment="RIGHT" />
+                                                    </columnConstraints>
+                                                    <children>
+                                                        <Label text="Tên sản phẩm" styleClass="detail-label" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                                                        <Label fx:id="detailProductName" text="" styleClass="detail-dynamic-value" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                                                        <Label text="Mô tả" styleClass="detail-label" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                                                        <Label fx:id="detailDescription" text="" styleClass="detail-description-value" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                                                        <Label text="Giá khởi điểm" styleClass="detail-label" GridPane.columnIndex="0" GridPane.rowIndex="2" />
+                                                        <Label fx:id="startPriceLabel" text="" styleClass="detail-dynamic-value" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                                                    </children>
+                                                </GridPane>
+                                                <VBox styleClass="detail-highlight-card" spacing="8.0">
+                                                    <padding>
+                                                        <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
+                                                    </padding>
+                                                    <children>
+                                                        <Label text="GIÁ HIỆN TẠI" styleClass="detail-highlight-title" maxWidth="1.7976931348623157E308" />
+                                                        <Label fx:id="currentPriceDetailLabel" text="" styleClass="detail-price-value" maxWidth="1.7976931348623157E308" />
+                                                        <Separator styleClass="detail-highlight-divider" />
+                                                        <GridPane styleClass="detail-highlight-footer" hgap="10.0">
+                                                            <columnConstraints>
+                                                                <ColumnConstraints hgrow="ALWAYS" halignment="LEFT" />
+                                                                <ColumnConstraints hgrow="ALWAYS" halignment="RIGHT" />
+                                                            </columnConstraints>
+                                                            <children>
+                                                                <Label text="Bước nhảy tối thiểu" styleClass="detail-label" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                                                                <Label fx:id="minStepDetailLabel" text="" styleClass="detail-highlight-footer-value" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                                                            </children>
+                                                        </GridPane>
+                                                    </children>
+                                                </VBox>
                                             </children>
                                         </VBox>
 

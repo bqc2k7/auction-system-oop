@@ -481,11 +481,11 @@ public class DashboardController {
         }
         Item item = MainApp.getCachedItem(selectedAuction.getItemId());
         if (item != null) {
-            detailProductName.setText("Tên sản phẩm : " + item.getName());
-            detailDescription.setText("Mô tả : " + item.getDescription());
+            detailProductName.setText(item.getName());
+            detailDescription.setText(item.getDescription());
         } else {
-            detailProductName.setText("Tên sản phẩm : Item #" + selectedAuction.getItemId());
-            detailDescription.setText("Mô tả : Client chưa có chi tiết Item này trong phiên hiện tại");
+            detailProductName.setText("Item #" + selectedAuction.getItemId());
+            detailDescription.setText("Client chưa có chi tiết Item này trong phiên hiện tại");
         }
 
         startPriceLabel.setText(MoneyFormatter.formatCompactVnd(selectedAuction.getStartingPrice()));

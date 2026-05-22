@@ -123,24 +123,73 @@
 
 .detail-value,
 .detail-value-muted,
-.chart-placeholder-text {
+.chart-placeholder-text,
+.detail-dynamic-value,
+.detail-description-value {
     -fx-font-size: 14px;
 }
 
-.detail-value {
+.detail-value,
+.detail-dynamic-value {
     -fx-text-fill: #f8fafc;
 }
 
 .detail-value-muted,
-.chart-placeholder-text {
+.chart-placeholder-text,
+.detail-description-value {
     -fx-text-fill: #cbd5e1;
 }
 
+.detail-grid {
+    -fx-padding: 2 0 0 0;
+}
+
+.detail-dynamic-value,
+.detail-description-value {
+    -fx-font-weight: 700;
+    -fx-alignment: CENTER-RIGHT;
+    -fx-text-alignment: RIGHT;
+    -fx-max-width: 1.7976931348623157E308;
+}
+
+.detail-highlight-card {
+    -fx-background-color: rgba(17, 33, 63, 0.95);
+    -fx-background-radius: 12;
+    -fx-border-color: rgba(125, 211, 252, 0.28);
+    -fx-border-width: 1;
+    -fx-border-radius: 12;
+}
+
+.detail-highlight-title {
+    -fx-text-fill: #22d3ee;
+    -fx-font-family: "JetBrains Mono", "Share Tech Mono", "Roboto Mono", "Consolas";
+    -fx-font-size: 12px;
+    -fx-font-weight: 700;
+    -fx-alignment: CENTER;
+    -fx-text-alignment: CENTER;
+}
+
 .detail-price-value {
-    -fx-text-fill: #38bdf8;
+    -fx-text-fill: #22d3ee;
+    -fx-font-family: "JetBrains Mono", "Share Tech Mono", "Roboto Mono", "Consolas";
     -fx-font-size: 44px;
     -fx-font-weight: 700;
+    -fx-alignment: CENTER;
+    -fx-text-alignment: CENTER;
     -fx-effect: dropshadow(gaussian, rgba(56,189,248,0.35), 16, 0.3, 0, 0);
+}
+
+.detail-highlight-divider {
+    -fx-opacity: 0.35;
+}
+
+.detail-highlight-footer-value {
+    -fx-text-fill: #e2e8f0;
+    -fx-font-family: "JetBrains Mono", "Share Tech Mono", "Roboto Mono", "Consolas";
+    -fx-font-size: 27px;
+    -fx-font-weight: 700;
+    -fx-alignment: CENTER-RIGHT;
+    -fx-text-alignment: RIGHT;
 }
 
 .dashboard-input,
