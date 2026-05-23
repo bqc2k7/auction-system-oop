@@ -895,6 +895,21 @@
     -fx-background-radius: 10px;
 }
 
+.product-description-scroll .scroll-bar:vertical,
+.product-description-scroll .scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+
+.product-description-scroll .scroll-bar .track,
+.product-description-scroll .scroll-bar .thumb,
+.product-description-scroll .increment-button,
+.product-description-scroll .decrement-button,
+.product-description-scroll .increment-arrow,
+.product-description-scroll .decrement-arrow {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
 .detail-description-label {
     -fx-text-fill: #e0e0e0;
     -fx-font-size: 13px;
