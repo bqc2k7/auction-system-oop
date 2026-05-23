@@ -37,6 +37,7 @@ import com.auction.network.dto.GetAuctionsResponse;
 import com.auction.network.dto.GetItemsRequest;
 import com.auction.network.dto.GetItemsResponse;
 import com.auction.network.dto.NotificationResponse;
+import com.auction.client.ui.DialogStyleUtil;
 import com.auction.util.AppConstant;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
@@ -389,6 +390,7 @@ public class DashboardController {
         }
 
         Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);
+        DialogStyleUtil.styleAlert(confirmAlert);
         confirmAlert.setTitle("Xác nhận hủy phiên");
         confirmAlert.setHeaderText(null);
         confirmAlert.setContentText("Bạn có chắc chắn muốn hủy / xóa phiên đấu giá này không?");
@@ -425,7 +427,9 @@ public class DashboardController {
             Stage dialogStage = new Stage();
             dialogStage.setTitle("Tạo sản phẩm mới");
             dialogStage.initOwner(ownerNode.getScene().getWindow());
-            dialogStage.setScene(new javafx.scene.Scene(root));
+            javafx.scene.Scene scene = new javafx.scene.Scene(root);
+            DialogStyleUtil.configureCustomDialogStage(dialogStage, scene, root);
+            dialogStage.setScene(scene);
             dialogStage.showAndWait();
         } catch (IOException e) {
             showError("Lỗi tải dialog tạo sản phẩm!");
@@ -449,7 +453,9 @@ public class DashboardController {
             Stage dialogStage = new Stage();
             dialogStage.setTitle("Tạo phiên đấu giá");
             dialogStage.initOwner(ownerNode.getScene().getWindow());
-            dialogStage.setScene(new javafx.scene.Scene(root));
+            javafx.scene.Scene scene = new javafx.scene.Scene(root);
+            DialogStyleUtil.configureCustomDialogStage(dialogStage, scene, root);
+            dialogStage.setScene(scene);
             dialogStage.showAndWait();
         } catch (IOException e) {
             showError("Lỗi tải dialog tạo phiên đấu giá!");
@@ -961,6 +967,7 @@ public class DashboardController {
         } else if (response instanceof NotificationResponse notification) {
             Platform.runLater(() -> {
                 Alert alert = new Alert(Alert.AlertType.WARNING);
+                DialogStyleUtil.styleAlert(alert);
                 alert.setTitle(notification.title());
                 alert.setHeaderText(null);
                 alert.setContentText(notification.message());
@@ -1006,6 +1013,7 @@ public class DashboardController {
 
     private void showOutbidDialog(Long auctionId, double nextBid, String maxAmountStr) {
         javafx.scene.control.TextInputDialog dialog = new javafx.scene.control.TextInputDialog();
+        DialogStyleUtil.styleDialog(dialog);
         dialog.setTitle("Thông báo Auto-bid");
         dialog.setHeaderText("Kết thúc Auto-bid!");
         dialog.setContentText("Để tiếp tục Auto-bid, mức giá tối thiểu cần đặt là " + nextBid + " VND,\n"
@@ -1120,6 +1128,7 @@ public class DashboardController {
 
     private void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
+        DialogStyleUtil.styleAlert(alert);
         alert.setTitle("Lỗi");
         alert.setHeaderText(null);
         alert.setContentText(message);
@@ -1128,6 +1137,7 @@ public class DashboardController {
 
     private void showInfo(String title, String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        DialogStyleUtil.styleAlert(alert);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);

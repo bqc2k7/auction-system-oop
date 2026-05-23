@@ -7,6 +7,7 @@ import com.auction.model.Art;
 import com.auction.model.Electronics;
 import com.auction.model.Item;
 import com.auction.model.Vehicle;
+import com.auction.client.ui.DialogStyleUtil;
 import com.auction.network.dto.DeleteItemRequest;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.SuccessResponse;
@@ -123,6 +124,7 @@ public class SellerItemManagementController {
             return;
         }
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        DialogStyleUtil.styleAlert(confirm);
         confirm.setTitle("Xóa Item");
         confirm.setHeaderText(null);
         confirm.setContentText("Xóa Item #" + row.item().getId() + "?");

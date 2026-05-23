@@ -297,6 +297,98 @@
     -fx-text-fill: white;
 }
 
+/* Text Area styling */
+.text-area {
+    -fx-background-color: rgba(15, 23, 42, 0.62);
+    -fx-control-inner-background: rgba(15, 23, 42, 0.62);
+    -fx-background-insets: 0;
+    -fx-background-radius: 14;
+    -fx-border-color: rgba(148, 163, 184, 0.35);
+    -fx-border-width: 1;
+    -fx-border-radius: 14;
+    -fx-font-size: 14px;
+    -fx-font-weight: 600;
+}
+
+.text-area .viewport {
+    -fx-background-color: transparent;
+}
+
+.text-area .content {
+    -fx-background-color: transparent;
+}
+
+.text-area .text {
+    -fx-fill: #f8fafc;
+}
+
+.text-area .placeholder {
+    -fx-fill: #94a3b8;
+    -fx-text-fill: #94a3b8;
+}
+
+.text-area:focused {
+    -fx-border-color: #7dd3fc;
+    -fx-effect: dropshadow(gaussian, rgba(125, 211, 252, 0.28), 14, 0.22, 0, 0);
+}
+
+/* Spinner styling */
+.spinner {
+    -fx-background-color: rgba(15, 23, 42, 0.62);
+    -fx-background-insets: 0;
+    -fx-background-radius: 14;
+    -fx-border-color: rgba(148, 163, 184, 0.35);
+    -fx-border-width: 1;
+    -fx-border-radius: 14;
+    -fx-font-size: 14px;
+    -fx-font-weight: 600;
+}
+
+.spinner:focused,
+.spinner:contains-focus {
+    -fx-border-color: #7dd3fc;
+    -fx-effect: dropshadow(gaussian, rgba(125, 211, 252, 0.28), 14, 0.22, 0, 0);
+}
+
+.spinner .text-field {
+    -fx-background-color: transparent;
+    -fx-text-fill: #f8fafc;
+    -fx-background-insets: 0;
+    -fx-background-radius: 14 0 0 14;
+    -fx-padding: 8 12 8 12;
+}
+
+.spinner .text-field:focused {
+    -fx-background-color: transparent;
+}
+
+.spinner .increment-arrow-button,
+.spinner .decrement-arrow-button {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-cursor: hand;
+}
+
+.spinner .increment-arrow-button:hover,
+.spinner .decrement-arrow-button:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.1);
+}
+
+.spinner .increment-arrow-button:pressed,
+.spinner .decrement-arrow-button:pressed {
+    -fx-background-color: rgba(255, 255, 255, 0.2);
+}
+
+.spinner .increment-arrow-button .increment-arrow,
+.spinner .decrement-arrow-button .decrement-arrow {
+    -fx-background-color: #cbd5e1;
+}
+
+.spinner .increment-arrow-button:hover .increment-arrow,
+.spinner .decrement-arrow-button:hover .decrement-arrow {
+    -fx-background-color: #7dd3fc;
+}
+
 .button-primary,
 .button-secondary,
 .button-danger,
@@ -812,5 +904,70 @@
     -fx-line-spacing: 5px;
     -fx-padding: 14px;
     -fx-text-fill: #e2e8f0;
+}
+
+.dialog-pane {
+    -fx-background-color: linear-gradient(to bottom right, rgba(8,16,34,0.96), rgba(14,25,47,0.95));
+    -fx-background-radius: 16;
+    -fx-border-color: rgba(125, 211, 252, 0.30);
+    -fx-border-width: 1;
+    -fx-border-radius: 16;
+    -fx-effect: dropshadow(gaussian, rgba(12, 18, 39, 0.65), 24, 0.22, 0, 10);
+}
+
+.dialog-pane:header .header-panel {
+    -fx-background-color: linear-gradient(to right, rgba(30,64,175,0.30), rgba(14,165,233,0.24));
+    -fx-background-radius: 16 16 0 0;
+}
+
+.dialog-pane:header .header-panel .label {
+    -fx-text-fill: #f8fafc;
+    -fx-font-size: 15px;
+    -fx-font-weight: 700;
+}
+
+.dialog-pane .content.label {
+    -fx-text-fill: #e2e8f0;
+    -fx-font-size: 14px;
+    -fx-font-weight: 600;
+}
+
+.dialog-pane .button {
+    -fx-font-size: 14px;
+    -fx-font-weight: 700;
+    -fx-background-radius: 12;
+    -fx-padding: 8 14 8 14;
+    -fx-cursor: hand;
+}
+
+.dialog-pane .button:default {
+    -fx-background-color: linear-gradient(to right, #0ea5e9, #3b82f6);
+    -fx-text-fill: white;
+}
+
+.dialog-pane .button:default:hover {
+    -fx-background-color: linear-gradient(to right, #0284c7, #2563eb);
+}
+
+.dialog-pane .button:cancel {
+    -fx-background-color: rgba(30, 41, 59, 0.72);
+    -fx-text-fill: #e2e8f0;
+}
+
+.dialog-pane .button:cancel:hover {
+    -fx-background-color: rgba(15, 23, 42, 0.86);
+}
+
+.dialog-pane.alert-error {
+    -fx-border-color: rgba(248, 113, 113, 0.45);
+}
+
+.dialog-pane.alert-warning {
+    -fx-border-color: rgba(251, 191, 36, 0.45);
+}
+
+.dialog-pane.alert-info,
+.dialog-pane.alert-confirmation {
+    -fx-border-color: rgba(125, 211, 252, 0.35);
 }
 

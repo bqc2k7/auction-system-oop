@@ -7,6 +7,7 @@ import com.auction.client.MoneyFormatter;
 import com.auction.model.Auction;
 import com.auction.model.AuctionStatus;
 import com.auction.model.Item;
+import com.auction.client.ui.DialogStyleUtil;
 import com.auction.network.dto.AuctionSummary;
 import com.auction.network.dto.DeleteAuctionRequest;
 import com.auction.network.dto.ErrorResponse;
@@ -197,6 +198,7 @@ public class SellerAuctionManagementController {
             return;
         }
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        DialogStyleUtil.styleAlert(confirm);
         confirm.setTitle("Xóa Auction");
         confirm.setHeaderText(null);
         confirm.setContentText("Xóa Auction #" + row.displayId() + "?");

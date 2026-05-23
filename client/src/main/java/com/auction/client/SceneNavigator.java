@@ -11,6 +11,7 @@ public final class SceneNavigator {
 
     public static void switchScenePreserveWindowState(Stage stage, Parent root, String title) {
         stage.setTitle(title);
+        com.auction.client.ui.DialogStyleUtil.enableWindowsDarkMode(stage);
         Scene scene = stage.getScene();
         if (scene != null) {
             scene.setRoot(root);

@@ -2,6 +2,7 @@ package com.auction.client.controller;
 
 import com.auction.client.Client;
 import com.auction.client.MainApp;
+import com.auction.client.ui.DialogStyleUtil;
 import com.auction.network.dto.BanUserRequest;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.GetUsersRequest;
@@ -103,6 +104,7 @@ public class AdminUserManagementController {
             Platform.runLater(() -> {
                 if (response instanceof SuccessResponse) {
                     Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                    DialogStyleUtil.styleAlert(alert);
                     alert.setTitle("Thành công");
                     alert.setHeaderText(null);
                     alert.setContentText("Đã cập nhật trạng thái người dùng thành công!");
@@ -125,6 +127,7 @@ public class AdminUserManagementController {
 
     private void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
+        DialogStyleUtil.styleAlert(alert);
         alert.setTitle("Lỗi");
         alert.setHeaderText(null);
         alert.setContentText(message);

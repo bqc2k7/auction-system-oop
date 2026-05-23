@@ -3,6 +3,7 @@ package com.auction.client.controller.subview;
 import com.auction.client.Client;
 import com.auction.client.MainApp;
 import com.auction.client.controller.dashboard.DashboardCallbacks;
+import com.auction.client.ui.DialogStyleUtil;
 import com.auction.network.dto.BanUserRequest;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.GetUsersRequest;
@@ -93,6 +94,7 @@ public class AdminUserManagementViewController {
         String actionText = newBanStatus ? "khóa" : "mở khóa";
 
         Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);
+        DialogStyleUtil.styleAlert(confirmAlert);
         confirmAlert.setTitle("Xác nhận cập nhật tài khoản");
         confirmAlert.setHeaderText(null);
         confirmAlert.setContentText(
@@ -188,6 +190,7 @@ public class AdminUserManagementViewController {
 
     private void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
+        DialogStyleUtil.styleAlert(alert);
         alert.setTitle("Lỗi");
         alert.setHeaderText(null);
         alert.setContentText(message);
@@ -196,6 +199,7 @@ public class AdminUserManagementViewController {
 
     private void showInfo(String title, String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        DialogStyleUtil.styleAlert(alert);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
