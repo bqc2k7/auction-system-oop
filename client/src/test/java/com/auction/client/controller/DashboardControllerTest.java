@@ -680,9 +680,7 @@ class DashboardControllerTest {
     }
 
     private static void setCurrentUser(User user) throws Exception {
-        Field field = MainApp.class.getDeclaredField("currentUser");
-        field.setAccessible(true);
-        field.set(null, user);
+        MainApp.setCurrentUser(user);
     }
 
     private static com.auction.client.Client disconnectedClient() {
