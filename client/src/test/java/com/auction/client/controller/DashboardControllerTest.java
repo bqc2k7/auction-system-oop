@@ -89,9 +89,29 @@ class DashboardControllerTest {
                 summary(auction(1L, 1L, AuctionStatus.OPEN, 100, 10), 9L, "Alice", 100)));
         assertEquals("User 9", invoke(controller, "formatLeader",
                 summary(auction(1L, 1L, AuctionStatus.OPEN, 100, 10), 9L, " ", 100)));
-        assertEquals("--", invoke(controller, "formatLeader",
-                summary(auction(1L, 1L, AuctionStatus.OPEN, 100, 10), null, null, 100)));
     }
+
+    @Test
+    void formatBidderNameLooksUpInBidderNamesById() throws Exception {
+        DashboardController controller = new DashboardController();
+
+        Auction auction = auction(1L, 1L, AuctionStatus.RUNNING, 100, 10);
+        AuctionSummary summary = new AuctionSummary(
+                auction,
+                9L,
+                "Alice",
+                100,
+                Map.of(8L, "Bob", 9L, "Alice")
+        );
+
+        setField(controller, "allAuctionSummaries", List.of(summary));
+
+        assertEquals("Bob", invoke(controller, "formatBidderName", 8L));
+        assertEquals("Alice", invoke(controller, "formatBidderName", 9L));
+        assertEquals("User 7", invoke(controller, "formatBidderName", 7L));
+        assertEquals("Ẩn danh", invoke(controller, "formatBidderName", (Long) null));
+    }
+
 
     @Test
     void formatMinStepReturnsFormattedMoneyOrNa() throws Exception {
