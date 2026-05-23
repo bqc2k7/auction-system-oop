@@ -10,22 +10,13 @@ public final class SceneNavigator {
     }
 
     public static void switchScenePreserveWindowState(Stage stage, Parent root, String title) {
-        double x = stage.getX();
-        double y = stage.getY();
-        double width = stage.getWidth();
-        double height = stage.getHeight();
-        boolean maximized = stage.isMaximized();
-        boolean fullScreen = stage.isFullScreen();
-
-        stage.setScene(new Scene(root));
         stage.setTitle(title);
-
-        stage.setX(x);
-        stage.setY(y);
-        stage.setWidth(width);
-        stage.setHeight(height);
-        stage.setMaximized(maximized);
-        stage.setFullScreen(fullScreen);
+        Scene scene = stage.getScene();
+        if (scene != null) {
+            scene.setRoot(root);
+        } else {
+            stage.setScene(new Scene(root));
+        }
         stage.show();
     }
 }
