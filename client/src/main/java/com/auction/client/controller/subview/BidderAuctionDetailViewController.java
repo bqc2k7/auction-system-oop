@@ -41,12 +41,19 @@ public class BidderAuctionDetailViewController {
     @FXML private TextField bidAmountField;
     @FXML private TextField maxPriceField;
     @FXML private Button autoBidToggleButton;
+    @FXML private VBox bidPanel;
 
     private DashboardCallbacks callbacks;
     private BidderAuctionDetailViewModel viewModel;
+    private boolean canPlaceBid;
 
-    public void onEnter(DashboardCallbacks callbacks, BidderAuctionDetailViewModel viewModel) {
+    public void onEnter(DashboardCallbacks callbacks, BidderAuctionDetailViewModel viewModel, boolean canPlaceBid) {
         this.callbacks = callbacks;
+        this.canPlaceBid = canPlaceBid;
+        if (bidPanel != null) {
+            bidPanel.setVisible(canPlaceBid);
+            bidPanel.setManaged(canPlaceBid);
+        }
         render(viewModel);
     }
 
@@ -69,7 +76,9 @@ public class BidderAuctionDetailViewController {
         productDescriptionLabel.setText(viewModel.description());
         renderChart(viewModel);
         renderBidHistory(viewModel);
-        renderAutoBid(viewModel);
+        if (canPlaceBid) {
+            renderAutoBid(viewModel);
+        }
     }
 
     private void renderStatusBadge(String status) {

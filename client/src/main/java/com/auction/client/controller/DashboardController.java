@@ -315,9 +315,7 @@ public class DashboardController {
             public void onAuctionRowClicked(Long auctionId) {
                 selectedAuctionId = auctionId;
                 selectedAuction = findAuctionById(auctionId);
-                if ("BIDDER".equalsIgnoreCase(currentRole)) {
-                    openBidderAuctionDetail(auctionId);
-                }
+                openBidderAuctionDetail(auctionId);
             }
 
             @Override
@@ -372,7 +370,7 @@ public class DashboardController {
             BidderAuctionDetailViewController controller = loader.getController();
             activeSubviewController = controller;
             contentHost.getChildren().setAll(root);
-            controller.onEnter(dashboardCallbacks(), viewModel);
+            controller.onEnter(dashboardCallbacks(), viewModel, roleCapabilities.canPlaceBid());
         } catch (IOException e) {
             showError("Lỗi tải màn hình chi tiết phòng đấu giá!");
             e.printStackTrace();

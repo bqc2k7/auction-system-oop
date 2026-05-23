@@ -11,6 +11,7 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 
 import java.time.format.DateTimeFormatter;
@@ -38,6 +39,19 @@ public class SellerAuctionManagementViewController {
         statusColumn.setCellValueFactory(cellData -> new SimpleStringProperty(
                 cellData.getValue().auction().getStatus().toString()
         ));
+
+        auctionTable.setRowFactory(tableView -> {
+            TableRow<AuctionSummary> row = new TableRow<>();
+            row.setOnMouseClicked(event -> {
+                if (event.getButton() == javafx.scene.input.MouseButton.PRIMARY
+                        && event.getClickCount() == 1
+                        && callbacks != null
+                        && !row.isEmpty()) {
+                    callbacks.onAuctionRowClicked(row.getItem().auction().getId());
+                }
+            });
+            return row;
+        });
     }
 
     public void onEnter(DashboardCallbacks callbacks, SellerAuctionsViewModel viewModel) {
