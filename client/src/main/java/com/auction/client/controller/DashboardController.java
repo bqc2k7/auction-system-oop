@@ -709,6 +709,16 @@ public class DashboardController {
             return "Ẩn danh";
         }
         for (AuctionSummary summary : allAuctionSummaries) {
+            if (summary != null) {
+                if (summary.bidderNamesById() != null && summary.bidderNamesById().containsKey(bidderId)) {
+                    String name = summary.bidderNamesById().get(bidderId);
+                    if (name != null && !name.isBlank()) {
+                        return name;
+                    }
+                }
+            }
+        }
+        for (AuctionSummary summary : allAuctionSummaries) {
             if (summary != null && bidderId.equals(summary.highestBidderId())
                     && summary.highestBidderName() != null && !summary.highestBidderName().isBlank()) {
                 return summary.highestBidderName();
@@ -716,6 +726,7 @@ public class DashboardController {
         }
         return "User " + bidderId;
     }
+
 
     private double getCurrentPrice(Auction auction) {
         if (auction == null) {
