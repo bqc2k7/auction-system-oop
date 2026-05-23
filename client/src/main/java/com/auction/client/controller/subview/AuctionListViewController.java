@@ -173,6 +173,7 @@ public class AuctionListViewController {
                 text.getStyleClass().add("status-text");
                 HBox badge = new HBox(STATUS_BADGE_SPACING, dot, text);
                 badge.setAlignment(Pos.CENTER_LEFT);
+                badge.setMaxWidth(HBox.USE_PREF_SIZE);
                 badge.getStyleClass().add("status-badge");
                 String statusStyleClass = statusStyleClass(status);
                 if (statusStyleClass != null) {

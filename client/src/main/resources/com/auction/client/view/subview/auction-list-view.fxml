@@ -43,7 +43,7 @@
                         <TableColumn fx:id="leaderColumn" prefWidth="160.0" styleClass="column-leader-center" text="Người dẫn đầu" />
                         <TableColumn fx:id="minStepColumn" prefWidth="140.0" styleClass="column-money-right" text="Bước nhảy" />
                         <TableColumn fx:id="timeColumn" prefWidth="175.0" styleClass="column-time-center" text="Thời gian" />
-                        <TableColumn fx:id="statusColumn" prefWidth="160.0" text="TRẠNG THÁI" />
+                        <TableColumn fx:id="statusColumn" prefWidth="160.0" styleClass="column-status-center" text="TRẠNG THÁI" />
                     </columns>
                 </TableView>
             </children>

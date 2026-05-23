@@ -18,7 +18,7 @@
                         <TableColumn fx:id="nameColumn" prefWidth="260.0" text="Tên sản phẩm" />
                         <TableColumn fx:id="priceColumn" prefWidth="170.0" text="Giá hiện tại" />
                         <TableColumn fx:id="leaderColumn" prefWidth="170.0" text="Người dẫn đầu" />
-                        <TableColumn fx:id="statusColumn" prefWidth="160.0" text="Trạng thái" />
+                        <TableColumn fx:id="statusColumn" prefWidth="160.0" styleClass="column-status-center" text="Trạng thái" />
                     </columns>
                 </TableView>
             </children>
