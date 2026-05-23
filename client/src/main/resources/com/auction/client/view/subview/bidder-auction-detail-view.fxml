@@ -21,6 +21,7 @@
             <children>
                 <Button minWidth="96.0" mnemonicParsing="false" onAction="#handleBack" styleClass="button-secondary" text="Quay lại" />
                 <Label fx:id="titleLabel" styleClass="subview-title" text="Chi tiết phòng đấu giá" />
+                <HBox fx:id="statusBadgeContainer" alignment="CENTER_LEFT" />
                 <Region HBox.hgrow="ALWAYS" />
             </children>
         </HBox>

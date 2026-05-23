@@ -26,8 +26,10 @@ public class BidderAuctionDetailViewController {
     private static final double BID_HISTORY_LEFT_GROUP_SPACING = 8.0;
     private static final double BID_HISTORY_RIGHT_GROUP_SPACING = 6.0;
     private static final double BID_HISTORY_ROW_SPACING = 10.0;
+    private static final double STATUS_BADGE_SPACING = 6.0;
 
     @FXML private Label titleLabel;
+    @FXML private HBox statusBadgeContainer;
     @FXML private Label currentPriceCaptionLabel;
     @FXML private Label currentPriceLabel;
     @FXML private Label minStepLabel;
@@ -55,6 +57,7 @@ public class BidderAuctionDetailViewController {
     public void render(BidderAuctionDetailViewModel viewModel) {
         this.viewModel = viewModel;
         titleLabel.setText(viewModel.displayId() + " - " + viewModel.productName());
+        renderStatusBadge(viewModel.status());
         currentPriceCaptionLabel.setText(viewModel.currentPriceCaption());
         currentPriceLabel.setText(viewModel.currentPrice());
         currentPriceLabel.setTooltip(createMoneyTooltip(viewModel.currentPriceTooltip()));
@@ -67,6 +70,37 @@ public class BidderAuctionDetailViewController {
         renderChart(viewModel);
         renderBidHistory(viewModel);
         renderAutoBid(viewModel);
+    }
+
+    private void renderStatusBadge(String status) {
+        statusBadgeContainer.getChildren().clear();
+        if (status == null || status.isBlank()) {
+            return;
+        }
+        Label dot = new Label("●");
+        dot.getStyleClass().add("status-dot");
+        Label text = new Label(status);
+        text.getStyleClass().add("status-text");
+        HBox badge = new HBox(STATUS_BADGE_SPACING, dot, text);
+        badge.setAlignment(Pos.CENTER_LEFT);
+        badge.setMaxWidth(HBox.USE_PREF_SIZE);
+        badge.getStyleClass().add("status-badge");
+        String statusStyleClass = statusStyleClass(status);
+        if (statusStyleClass != null) {
+            badge.getStyleClass().add(statusStyleClass);
+        }
+        statusBadgeContainer.getChildren().add(badge);
+    }
+
+    private String statusStyleClass(String status) {
+        return switch (status == null ? "" : status.toUpperCase()) {
+            case "RUNNING" -> "status-running";
+            case "FINISHED" -> "status-finished";
+            case "CANCELED" -> "status-canceled";
+            case "OPEN" -> "status-open";
+            case "PAID" -> "status-paid";
+            default -> null;
+        };
     }
 
     @FXML
