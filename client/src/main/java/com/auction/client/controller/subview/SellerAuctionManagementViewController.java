@@ -5,11 +5,13 @@ import com.auction.client.MoneyFormatter;
 import com.auction.client.controller.dashboard.DashboardCallbacks;
 import com.auction.client.controller.dashboard.viewmodel.SellerAuctionsViewModel;
 import com.auction.model.Auction;
+import com.auction.model.AuctionStatus;
 import com.auction.model.Item;
 import com.auction.network.dto.AuctionSummary;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 
@@ -24,6 +26,7 @@ public class SellerAuctionManagementViewController {
     @FXML private TableColumn<AuctionSummary, String> priceColumn;
     @FXML private TableColumn<AuctionSummary, String> timeColumn;
     @FXML private TableColumn<AuctionSummary, String> statusColumn;
+    @FXML private Button editAuctionButton;
 
     private DashboardCallbacks callbacks;
     private SellerAuctionsViewModel viewModel;
@@ -38,6 +41,10 @@ public class SellerAuctionManagementViewController {
         statusColumn.setCellValueFactory(cellData -> new SimpleStringProperty(
                 cellData.getValue().auction().getStatus().toString()
         ));
+        auctionTable.getSelectionModel().selectedItemProperty().addListener(
+                (obs, oldSummary, newSummary) -> updateEditButtonState()
+        );
+        updateEditButtonState();
     }
 
     public void onEnter(DashboardCallbacks callbacks, SellerAuctionsViewModel viewModel) {
@@ -55,6 +62,7 @@ public class SellerAuctionManagementViewController {
                         .toList()
         ));
         auctionTable.refresh();
+        updateEditButtonState();
     }
 
     @FXML
@@ -62,6 +70,30 @@ public class SellerAuctionManagementViewController {
         if (callbacks != null) {
             callbacks.onCreateAuctionRequested();
         }
+    }
+
+    @FXML
+    private void handleEditAuction() {
+        AuctionSummary selected = auctionTable.getSelectionModel().getSelectedItem();
+        if (callbacks != null && isOpen(selected)) {
+            callbacks.onEditAuctionRequested(selected.auction().getId());
+        }
+    }
+
+    private void updateEditButtonState() {
+        if (editAuctionButton == null) {
+            return;
+        }
+        AuctionSummary selected = auctionTable == null ? null : auctionTable.getSelectionModel().getSelectedItem();
+        editAuctionButton.setDisable(!isOpen(selected));
+    }
+
+    private boolean isOpen(AuctionSummary summary) {
+        if (summary == null || summary.auction() == null) {
+            return false;
+        }
+        summary.auction().refreshStatus();
+        return summary.auction().getStatus() == AuctionStatus.OPEN;
     }
 
     private String displayId(AuctionSummary summary) {

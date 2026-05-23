@@ -157,6 +157,18 @@ class SellerAuctionManagementControllerTest {
     }
 
     @Test
+    void parseMinStepAcceptsFormattedMoney() throws Exception {
+        runOnFxThread(() -> {
+            SellerAuctionManagementController controller = newController();
+            TextField minStepField = (TextField) getField(controller, "minStepField");
+
+            minStepField.setText("2.500.000");
+
+            assertEquals(2500000.0, (Double) invoke(controller, "parseMinStep"), 0.001);
+        });
+    }
+
+    @Test
     void sendRequestShowsInvalidServerResponseMessage() throws Exception {
         SellerAuctionManagementController controller = newController();
         runOnFxThread(() -> {

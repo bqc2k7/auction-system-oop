@@ -16,6 +16,7 @@ import com.auction.network.dto.UpdateAuctionRequest;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -28,6 +29,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -53,10 +55,15 @@ public class SellerAuctionManagementController {
     private Runnable onChangedCallback;
     private Set<Long> sellerItemIds;
     private Map<Long, String> auctionDisplayIds = Map.of();
+    private List<AuctionRow> auctionRows = List.of();
+    private AuctionRow selectedRow;
 
     @FXML
     public void initialize() {
         client = MainApp.getGlobalClient();
+        if (auctionTable == null) {
+            return;
+        }
         idColumn.setCellValueFactory(cellData -> cellData.getValue().idProperty());
         itemColumn.setCellValueFactory(cellData -> cellData.getValue().itemProperty());
         statusColumn.setCellValueFactory(cellData -> cellData.getValue().statusProperty());
@@ -87,7 +94,7 @@ public class SellerAuctionManagementController {
     }
 
     public Long getSelectedAuctionId() {
-        AuctionRow selected = auctionTable.getSelectionModel().getSelectedItem();
+        AuctionRow selected = getSelectedRow();
         return selected == null ? null : selected.auction().getId();
     }
 
@@ -95,38 +102,54 @@ public class SellerAuctionManagementController {
         if (auctionId == null) {
             return;
         }
-        for (AuctionRow row : auctionTable.getItems()) {
+        Collection<AuctionRow> rows = auctionTable == null ? auctionRows : auctionTable.getItems();
+        for (AuctionRow row : rows) {
             if (auctionId.equals(row.auction().getId())) {
-                auctionTable.getSelectionModel().select(row);
+                if (auctionTable == null) {
+                    showAuction(row);
+                } else {
+                    auctionTable.getSelectionModel().select(row);
+                }
                 return;
             }
         }
     }
 
     public void clearSelection() {
-        auctionTable.getSelectionModel().clearSelection();
+        if (auctionTable != null) {
+            auctionTable.getSelectionModel().clearSelection();
+        }
+        showAuction(null);
     }
 
     public boolean isShowingAuction(Long auctionId) {
-        return auctionId != null && auctionTable.getItems().stream()
+        Collection<AuctionRow> rows = auctionTable == null ? auctionRows : auctionTable.getItems();
+        return auctionId != null && rows.stream()
                 .anyMatch(row -> auctionId.equals(row.auction().getId()));
     }
 
     private void updateAuctionRows(Collection<AuctionSummary> summaries) {
         Long selectedId = null;
-        AuctionRow selected = auctionTable.getSelectionModel().getSelectedItem();
+        AuctionRow selected = getSelectedRow();
         if (selected != null) {
             selectedId = selected.auction().getId();
         }
 
-        auctionTable.setItems(FXCollections.observableArrayList(
-                summaries.stream()
-                        .map(AuctionSummary::auction)
-                        .filter(auction -> sellerItemIds.contains(auction.getItemId()))
-                        .peek(Auction::refreshStatus)
-                        .map(auction -> new AuctionRow(auction, resolveDisplayId(auction.getId())))
-                        .toList()
-        ));
+        auctionRows = summaries.stream()
+                .map(AuctionSummary::auction)
+                .filter(auction -> sellerItemIds.contains(auction.getItemId()))
+                .peek(Auction::refreshStatus)
+                .map(auction -> new AuctionRow(auction, resolveDisplayId(auction.getId())))
+                .toList();
+        if (auctionTable == null) {
+            if (!auctionRows.isEmpty()) {
+                showAuction(auctionRows.get(0));
+            } else {
+                clearForm();
+            }
+            return;
+        }
+        auctionTable.setItems(FXCollections.observableArrayList(auctionRows));
         auctionTable.refresh();
         if (selectedId != null) {
             for (AuctionRow row : auctionTable.getItems()) {
@@ -142,6 +165,7 @@ public class SellerAuctionManagementController {
     }
 
     private void showAuction(AuctionRow row) {
+        selectedRow = row;
         if (row == null) {
             clearForm();
             return;
@@ -156,12 +180,14 @@ public class SellerAuctionManagementController {
         messageLabel.setText(auction.getStatus() == AuctionStatus.OPEN
                 ? ""
                 : "Chỉ Auction OPEN mới được sửa/xóa.");
-        auctionTable.refresh();
+        if (auctionTable != null) {
+            auctionTable.refresh();
+        }
     }
 
     @FXML
     private void handleSave() {
-        AuctionRow row = auctionTable.getSelectionModel().getSelectedItem();
+        AuctionRow row = getSelectedRow();
         if (row == null || row.auction().getStatus() != AuctionStatus.OPEN) {
             return;
         }
@@ -193,7 +219,7 @@ public class SellerAuctionManagementController {
 
     @FXML
     private void handleDelete() {
-        AuctionRow row = auctionTable.getSelectionModel().getSelectedItem();
+        AuctionRow row = getSelectedRow();
         if (row == null || row.auction().getStatus() != AuctionStatus.OPEN) {
             return;
         }
@@ -206,6 +232,11 @@ public class SellerAuctionManagementController {
             return;
         }
         sendRequest(new DeleteAuctionRequest(row.auction().getId()), "Xóa Auction thành công.");
+    }
+
+    @FXML
+    private void handleClose(ActionEvent event) {
+        closeDialog();
     }
 
     private void sendRequest(Object request, String successMessage) {
@@ -232,29 +263,50 @@ public class SellerAuctionManagementController {
 
     private void applySuccessfulChange(Object request) {
         if (request instanceof DeleteAuctionRequest) {
-            AuctionRow selected = auctionTable.getSelectionModel().getSelectedItem();
-            auctionTable.getItems().remove(selected);
+            AuctionRow selected = getSelectedRow();
+            if (auctionTable != null) {
+                auctionTable.getItems().remove(selected);
+            }
+            auctionRows = auctionRows.stream()
+                    .filter(row -> selected == null || !selected.auction().getId().equals(row.auction().getId()))
+                    .toList();
             clearForm();
             return;
         }
 
         if (request instanceof UpdateAuctionRequest updateRequest) {
-            AuctionRow selected = auctionTable.getSelectionModel().getSelectedItem();
-            int selectedIndex = auctionTable.getSelectionModel().getSelectedIndex();
+            AuctionRow selected = getSelectedRow();
             selected.auction().setStartTime(updateRequest.getStartTime());
             selected.auction().setEndTime(updateRequest.getEndTime());
             selected.auction().setMinStep(updateRequest.getMinStep());
-            auctionTable.getItems().set(
-                    selectedIndex,
-                    new AuctionRow(selected.auction(), selected.displayId())
-            );
-            auctionTable.getSelectionModel().select(selectedIndex);
+            AuctionRow updatedRow = new AuctionRow(selected.auction(), selected.displayId());
+            if (auctionTable != null) {
+                int selectedIndex = auctionTable.getSelectionModel().getSelectedIndex();
+                auctionTable.getItems().set(selectedIndex, updatedRow);
+                auctionTable.getSelectionModel().select(selectedIndex);
+            } else {
+                showAuction(updatedRow);
+            }
+            auctionRows = auctionRows.stream()
+                    .map(row -> updatedRow.auction().getId().equals(row.auction().getId()) ? updatedRow : row)
+                    .toList();
         }
     }
 
     private void setBusy(boolean busy) {
-        AuctionRow selected = auctionTable.getSelectionModel().getSelectedItem();
+        AuctionRow selected = getSelectedRow();
         setFormDisabled(busy || selected == null || selected.auction().getStatus() != AuctionStatus.OPEN);
+    }
+
+    private AuctionRow getSelectedRow() {
+        return auctionTable == null ? selectedRow : auctionTable.getSelectionModel().getSelectedItem();
+    }
+
+    private void closeDialog() {
+        if (saveButton != null && saveButton.getScene() != null) {
+            javafx.stage.Stage stage = (javafx.stage.Stage) saveButton.getScene().getWindow();
+            stage.close();
+        }
     }
 
     private void setFormDisabled(boolean disabled) {
@@ -275,11 +327,21 @@ public class SellerAuctionManagementController {
 
     private Double parseMinStep() {
         try {
-            double minStep = Double.parseDouble(minStepField.getText().trim());
+            double minStep = parseMoney(minStepField.getText());
             return minStep > 0 ? minStep : null;
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    private double parseMoney(String text) {
+        String normalized = text == null ? "" : text.trim().replace("VND", "").trim();
+        if (normalized.indexOf('.') != normalized.lastIndexOf('.')) {
+            normalized = normalized.replace(".", "");
+        } else if (normalized.matches("\\d{1,3}\\.\\d{3}")) {
+            normalized = normalized.replace(".", "");
+        }
+        return Double.parseDouble(normalized);
     }
 
     private String formatTime(LocalDateTime time) {

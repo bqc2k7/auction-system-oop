@@ -6,7 +6,7 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox spacing="12.0" styleClass="subview-root" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.subview.BidderHistoryViewController">
+<VBox spacing="12.0" styleClass="subview-root" xmlns="http://javafx.com/javafx/17.0.6" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.subview.BidderHistoryViewController">
     <children>
         <VBox styleClass="dashboard-panel" spacing="10.0" VBox.vgrow="ALWAYS">
             <padding><Insets bottom="12.0" left="12.0" right="12.0" top="12.0" /></padding>

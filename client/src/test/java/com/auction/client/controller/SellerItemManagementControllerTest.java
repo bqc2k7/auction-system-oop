@@ -130,6 +130,9 @@ class SellerItemManagementControllerTest {
 
             priceField.setText("1200.5");
             assertEquals(1200.5, (Double) invoke(controller, "parsePrice"), 0.001);
+
+            priceField.setText("1.200.000");
+            assertEquals(1200000.0, (Double) invoke(controller, "parsePrice"), 0.001);
         });
     }
 

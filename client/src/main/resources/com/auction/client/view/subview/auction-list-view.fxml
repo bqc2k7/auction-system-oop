@@ -13,9 +13,13 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox spacing="12.0" styleClass="subview-root" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.subview.AuctionListViewController">
+<VBox spacing="12.0" styleClass="subview-root" xmlns="http://javafx.com/javafx/17.0.6" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.subview.AuctionListViewController">
     <children>
-        <HBox styleClass="dashboard-panel, subview-toolbar" alignment="CENTER_LEFT" spacing="12.0">
+        <HBox alignment="CENTER_LEFT" spacing="12.0">
+            <styleClass>
+                <String fx:value="dashboard-panel" />
+                <String fx:value="subview-toolbar" />
+            </styleClass>
             <padding>
                 <Insets bottom="14.0" left="16.0" right="16.0" top="14.0" />
             </padding>
@@ -42,7 +46,7 @@
                         <TableColumn fx:id="currentPriceColumn" prefWidth="150.0" styleClass="column-money-right" text="Giá hiện tại" />
                         <TableColumn fx:id="leaderColumn" prefWidth="160.0" styleClass="column-leader-center" text="Người dẫn đầu" />
                         <TableColumn fx:id="minStepColumn" prefWidth="140.0" styleClass="column-money-right" text="Bước nhảy" />
-                        <TableColumn fx:id="timeColumn" prefWidth="175.0" styleClass="column-time-center" text="Thời gian" />
+                        <TableColumn fx:id="timeColumn" prefWidth="175.0" styleClass="column-time-center" text="Thời gian kết thúc" />
                         <TableColumn fx:id="statusColumn" prefWidth="160.0" styleClass="column-status-center" text="TRẠNG THÁI" />
                     </columns>
                 </TableView>

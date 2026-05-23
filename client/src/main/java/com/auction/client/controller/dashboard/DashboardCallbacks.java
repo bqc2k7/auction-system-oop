@@ -11,7 +11,13 @@ public interface DashboardCallbacks {
 
     void onCreateItemRequested();
 
+    default void onEditItemRequested(Long itemId) {
+    }
+
     void onCreateAuctionRequested();
+
+    default void onEditAuctionRequested(Long auctionId) {
+    }
 
     void onPlaceBidRequested(Long auctionId, double amount);
 

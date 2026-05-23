@@ -331,8 +331,18 @@ public class DashboardController {
             }
 
             @Override
+            public void onEditItemRequested(Long itemId) {
+                openSellerItemManagementDialog(contentHost, itemId);
+            }
+
+            @Override
             public void onCreateAuctionRequested() {
                 openCreateAuctionDialog(contentHost);
+            }
+
+            @Override
+            public void onEditAuctionRequested(Long auctionId) {
+                openSellerAuctionManagementDialog(contentHost, auctionId);
             }
 
             @Override
@@ -463,6 +473,61 @@ public class DashboardController {
 
     private SellerItemsViewModel buildSellerItemsViewModel() {
         return new SellerItemsViewModel(getOwnedCachedItems(), getAssignedItemIds());
+    }
+
+    private void openSellerItemManagementDialog(Node ownerNode, Long selectedItemId) {
+        if (ownerNode == null || ownerNode.getScene() == null) {
+            showError("Khong the mo dialog quan ly san pham!");
+            return;
+        }
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/com/auction/client/view/seller-item-management-dialog.fxml"));
+            Parent root = loader.load();
+            SellerItemManagementController controller = loader.getController();
+            controller.setup(getOwnedCachedItems(), getAssignedItemIds(), this::loadItemList);
+            controller.selectItem(selectedItemId);
+            Stage dialogStage = new Stage();
+            dialogStage.setTitle("Quan ly san pham");
+            dialogStage.initOwner(ownerNode.getScene().getWindow());
+            javafx.scene.Scene scene = new javafx.scene.Scene(root);
+            DialogStyleUtil.configureCustomDialogStage(dialogStage, scene, root);
+            dialogStage.setScene(scene);
+            dialogStage.showAndWait();
+        } catch (IOException e) {
+            showError("Loi tai dialog quan ly san pham!");
+            e.printStackTrace();
+        }
+    }
+
+    private void openSellerAuctionManagementDialog(Node ownerNode, Long selectedAuctionId) {
+        if (ownerNode == null || ownerNode.getScene() == null) {
+            showError("Khong the mo dialog quan ly Auction!");
+            return;
+        }
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(
+                    "/com/auction/client/view/seller-auction-management-dialog.fxml"));
+            Parent root = loader.load();
+            SellerAuctionManagementController controller = loader.getController();
+            controller.setup(
+                    allAuctionSummaries == null ? List.of() : allAuctionSummaries,
+                    getOwnedItemIds(),
+                    Map.copyOf(auctionDisplayIds),
+                    this::loadAuctionList
+            );
+            controller.selectAuction(selectedAuctionId);
+            Stage dialogStage = new Stage();
+            dialogStage.setTitle("Quan ly Auction");
+            dialogStage.initOwner(ownerNode.getScene().getWindow());
+            javafx.scene.Scene scene = new javafx.scene.Scene(root);
+            DialogStyleUtil.configureCustomDialogStage(dialogStage, scene, root);
+            dialogStage.setScene(scene);
+            dialogStage.showAndWait();
+        } catch (IOException e) {
+            showError("Loi tai dialog quan ly Auction!");
+            e.printStackTrace();
+        }
     }
 
     private BidderHistoryViewModel buildBidderHistoryViewModel() {
