@@ -47,27 +47,39 @@ Dự án được cấu trúc thành 3 module Maven độc lập:
 auction-system/
 ├── shared/                  # Code dùng chung cho cả Client và Server
 │   ├── src/main/java/com/auction/
-│   │   ├── model/           # User (Admin, Bidder, Seller), Item (Art, Electronics, Vehicle), Auction, Bid
+│   │   ├── model/           # User (Admin, Bidder, Seller), Item (Art, Electronics, Vehicle), Auction, Bid, AutoBid
 │   │   ├── network/dto/     # Các đối tượng DTO truyền nhận dữ liệu qua Socket
 │   │   ├── exception/       # Các ngoại lệ nghiệp vụ (InvalidBidException, AuctionClosedException...)
-│   │   └── util/            # AppConstant (Hằng số hệ thống, cổng kết nối, đường dẫn lưu trữ)
+│   │   └── util/            # AppConstant (Hằng số hệ thống), BidIncrementUtil (Xử lý bước giá)
 ├── server/                  # Logic xử lý và quản trị phía Server
 │   ├── src/main/java/
 │   │   ├── AuctionServer.java     # Entry point khởi động Server
 │   │   ├── ConnectedClient.java   # Tiếp nhận và xử lý kết nối cho từng client (Luồng riêng)
 │   │   └── com/auction/server/
 │   │       ├── service/     # Lớp nghiệp vụ (AuctionServiceImpl, UserServiceImpl, ItemServiceImpl)
-│   │       ├── manager/     # AuctionManager (Quản lý in-memory RAM - Singleton Pattern)
+│   │       ├── manager/     # Quản lý dữ liệu trong bộ nhớ (AuctionManager, AutoBidManager)
 │   │       ├── repository/  # Đọc/ghi dữ liệu bền vững (.dat) qua Object Serialization
-│   │       ├── factory/     # ItemCreator (Khởi tạo các loại Item - Factory Method Pattern)
-│   │       └── validator/   # Kiểm tra tính hợp lệ dữ liệu đầu vào
+│   │       ├── factory/     # Khởi tạo các loại Item (Art, Electronics, Vehicle) dùng Factory Method
+│   │       ├── util/        # PasswordUtil (Mã hóa mật khẩu SHA-256)
+│   │       └── validator/   # Kiểm tra tính hợp lệ dữ liệu đầu vào (Auction, Item, User Validator)
 ├── client/                  # Giao diện người dùng JavaFX (Client)
 │   ├── src/main/java/com/auction/client/
 │   │   ├── Launcher.java    # Khởi chạy ứng dụng (tránh các xung đột đồ họa JavaFX)
 │   │   ├── MainApp.java     # Cấu hình JavaFX Application & Client Socket Global
 │   │   ├── Client.java      # Thành phần client chính xử lý kết nối/giao tiếp với server
-│   │   └── controller/      # Các Controller điều hướng giao diện (Login, Register, Dashboard, Dialogs...)
-│   └── src/main/resources/com/auction/client/view/  # Các file giao diện FXML và CSS styling
+│   │   ├── SceneNavigator.java  # Quản lý chuyển đổi màn hình giao diện
+│   │   ├── MoneyFormatter.java  # Hỗ trợ định dạng hiển thị tiền tệ
+│   │   ├── AuctionDisplayIds.java # Định nghĩa các ID hiển thị bảng
+│   │   ├── TableAligner.java    # Căn lề cột dữ liệu trong bảng TableView
+│   │   ├── controller/      # Các Controller điều khiển giao diện chính
+│   │   │   ├── LoginController.java, RegisterController.java, DashboardController.java...
+│   │   │   ├── dashboard/   # Gói bổ trợ cho màn hình Dashboard chính (Tab, Context, Capabilities)
+│   │   │   │   └── viewmodel/ # Các lớp ViewModel hỗ trợ hiển thị dữ liệu bảng và chi tiết
+│   │   │   └── subview/     # Các Controller cho các màn hình con (Tab View quản lý, danh sách)
+│   │   └── ui/              # Tiện ích giao diện (DialogStyleUtil thiết lập phong cách cửa sổ)
+│   └── src/main/resources/com/auction/client/view/  # Các file tài nguyên FXML và CSS styling
+│       ├── styles/          # File CSS định dạng giao diện (auth.css, dashboard.css)
+│       └── subview/         # File FXML của các màn hình con (quản lý, đấu giá, lịch sử)
 ```
 
 ---
