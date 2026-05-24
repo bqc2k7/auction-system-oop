@@ -52,6 +52,7 @@ docs
 CONTEXT.md
 docs/superpowers/
 tmp/
+.codegraph
 # Ignore specific report files
 checkstyle-result.xml
 fix_report.md
