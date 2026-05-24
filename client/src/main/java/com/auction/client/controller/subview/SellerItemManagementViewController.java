@@ -6,11 +6,16 @@ import com.auction.model.Item;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.layout.HBox;
 
 public class SellerItemManagementViewController {
+    private static final int STATUS_BADGE_SPACING = 6;
     @FXML private TableView<Item> itemTable;
     @FXML private TableColumn<Item, String> idColumn;
     @FXML private TableColumn<Item, String> nameColumn;
@@ -31,6 +36,7 @@ public class SellerItemManagementViewController {
         statusColumn.setCellValueFactory(
                 cellData -> new SimpleStringProperty(statusFor(cellData.getValue()))
         );
+        statusColumn.setCellFactory(column -> createStatusCell());
         itemTable.getSelectionModel().selectedItemProperty().addListener(
                 (obs, oldItem, newItem) -> updateEditButtonState()
         );
@@ -84,5 +90,38 @@ public class SellerItemManagementViewController {
             return "N/A";
         }
         return viewModel.assignedItemIds().contains(item.getId()) ? "Đã gán Auction" : "Chưa gán Auction";
+    }
+
+    private TableCell<Item, String> createStatusCell() {
+        return new TableCell<>() {
+            @Override
+            protected void updateItem(String status, boolean empty) {
+                super.updateItem(status, empty);
+                if (empty || status == null) {
+                    setText(null);
+                    setGraphic(null);
+                    return;
+                }
+                Label dot = new Label("●");
+                dot.getStyleClass().add("status-dot");
+                Label text = new Label(status);
+                text.getStyleClass().add("status-text");
+                HBox badge = new HBox(STATUS_BADGE_SPACING, dot, text);
+                badge.setAlignment(Pos.CENTER_LEFT);
+                badge.setMaxWidth(HBox.USE_PREF_SIZE);
+                badge.getStyleClass().add("status-badge");
+                badge.getStyleClass().add(statusStyleClass(status));
+                setText(null);
+                setGraphic(badge);
+            }
+        };
+    }
+
+    private String statusStyleClass(String status) {
+        return switch (status) {
+            case "Đã gán Auction" -> "status-paid";
+            case "Chưa gán Auction" -> "status-open";
+            default -> "status-unknown";
+        };
     }
 }

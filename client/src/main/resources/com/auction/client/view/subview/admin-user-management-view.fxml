@@ -39,11 +39,11 @@
             <children>
                 <TableView fx:id="userTable" styleClass="dashboard-table" VBox.vgrow="ALWAYS">
                     <columns>
-                        <TableColumn fx:id="idColumn" prefWidth="90.0" text="ID" />
-                        <TableColumn fx:id="usernameColumn" prefWidth="180.0" text="Username" />
-                        <TableColumn fx:id="emailColumn" prefWidth="250.0" text="Email" />
-                        <TableColumn fx:id="roleColumn" prefWidth="130.0" text="Vai trò" />
-                        <TableColumn fx:id="statusColumn" prefWidth="130.0" text="Trạng thái" />
+                        <TableColumn fx:id="idColumn" prefWidth="70.0" styleClass="column-id-center" text="ID" />
+                        <TableColumn fx:id="usernameColumn" prefWidth="180.0" styleClass="column-name-left" text="Username" />
+                        <TableColumn fx:id="emailColumn" prefWidth="250.0" styleClass="column-email-left" text="Email" />
+                        <TableColumn fx:id="roleColumn" prefWidth="130.0" styleClass="column-role-center" text="Vai trò" />
+                        <TableColumn fx:id="statusColumn" prefWidth="160.0" styleClass="column-status-center" text="Trạng thái" />
                     </columns>
                 </TableView>
             </children>

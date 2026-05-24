@@ -11,14 +11,19 @@ import com.auction.network.dto.AuctionSummary;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.layout.HBox;
 
 import java.time.format.DateTimeFormatter;
 
 public class SellerAuctionManagementViewController {
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm dd/MM");
+    private static final int STATUS_BADGE_SPACING = 6;
 
     @FXML private TableView<AuctionSummary> auctionTable;
     @FXML private TableColumn<AuctionSummary, String> idColumn;
@@ -41,6 +46,7 @@ public class SellerAuctionManagementViewController {
         statusColumn.setCellValueFactory(cellData -> new SimpleStringProperty(
                 cellData.getValue().auction().getStatus().toString()
         ));
+        statusColumn.setCellFactory(column -> createStatusCell());
         auctionTable.getSelectionModel().selectedItemProperty().addListener(
                 (obs, oldSummary, newSummary) -> updateEditButtonState()
         );
@@ -118,5 +124,44 @@ public class SellerAuctionManagementViewController {
         return auction == null || auction.getEndTime() == null
                 ? "N/A"
                 : auction.getEndTime().format(TIME_FORMATTER);
+    }
+
+    private TableCell<AuctionSummary, String> createStatusCell() {
+        return new TableCell<>() {
+            @Override
+            protected void updateItem(String status, boolean empty) {
+                super.updateItem(status, empty);
+                if (empty || status == null) {
+                    setText(null);
+                    setGraphic(null);
+                    return;
+                }
+                Label dot = new Label("●");
+                dot.getStyleClass().add("status-dot");
+                Label text = new Label(status);
+                text.getStyleClass().add("status-text");
+                HBox badge = new HBox(STATUS_BADGE_SPACING, dot, text);
+                badge.setAlignment(Pos.CENTER_LEFT);
+                badge.setMaxWidth(HBox.USE_PREF_SIZE);
+                badge.getStyleClass().add("status-badge");
+                String statusStyleClass = statusStyleClass(status);
+                if (statusStyleClass != null) {
+                    badge.getStyleClass().add(statusStyleClass);
+                }
+                setText(null);
+                setGraphic(badge);
+            }
+        };
+    }
+
+    private String statusStyleClass(String status) {
+        return switch (status == null ? "" : status.toUpperCase()) {
+            case "RUNNING" -> "status-running";
+            case "FINISHED" -> "status-finished";
+            case "CANCELED" -> "status-canceled";
+            case "OPEN" -> "status-open";
+            case "PAID" -> "status-paid";
+            default -> "status-unknown";
+        };
     }
 }

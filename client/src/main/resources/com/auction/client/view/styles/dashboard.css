@@ -514,24 +514,30 @@
     -fx-alignment: CENTER-RIGHT;
 }
 
-.dashboard-table .column-name-left {
+.dashboard-table .column-name-left,
+.dashboard-table .column-description-left,
+.dashboard-table .column-email-left {
     -fx-alignment: CENTER-LEFT;
 }
 
 .dashboard-table .column-leader-center,
 .dashboard-table .column-time-center,
-.dashboard-table .column-status-center {
+.dashboard-table .column-status-center,
+.dashboard-table .column-role-center {
     -fx-alignment: CENTER;
 }
 
-.dashboard-table .column-name-left .label {
+.dashboard-table .column-name-left .label,
+.dashboard-table .column-description-left .label,
+.dashboard-table .column-email-left .label {
     -fx-alignment: CENTER-LEFT;
     -fx-text-alignment: LEFT;
 }
 
 .dashboard-table .column-leader-center .label,
 .dashboard-table .column-time-center .label,
-.dashboard-table .column-status-center .label {
+.dashboard-table .column-status-center .label,
+.dashboard-table .column-role-center .label {
     -fx-alignment: CENTER;
     -fx-text-alignment: CENTER;
 }
@@ -615,6 +621,17 @@
 .status-paid .status-dot,
 .status-paid .status-text {
     -fx-text-fill: #a78bfa;
+}
+
+.status-unknown {
+    -fx-background-color: rgba(71, 85, 105, 0.40);
+    -fx-border-color: #cbd5e1;
+    -fx-effect: dropshadow(gaussian, rgba(203, 213, 225, 0.22), 8, 0.18, 0, 0);
+}
+
+.status-unknown .status-dot,
+.status-unknown .status-text {
+    -fx-text-fill: #cbd5e1;
 }
 
 .dashboard-table .column-header-background .label {

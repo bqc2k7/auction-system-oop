@@ -34,10 +34,10 @@
             <children>
                 <TableView fx:id="itemTable" styleClass="dashboard-table" VBox.vgrow="ALWAYS">
                     <columns>
-                        <TableColumn fx:id="idColumn" prefWidth="90.0" text="ID" />
-                        <TableColumn fx:id="nameColumn" prefWidth="240.0" text="Tên sản phẩm" />
-                        <TableColumn fx:id="descriptionColumn" prefWidth="420.0" text="Mô tả" />
-                        <TableColumn fx:id="statusColumn" prefWidth="160.0" text="Trạng thái" />
+                        <TableColumn fx:id="idColumn" prefWidth="70.0" styleClass="column-id-center" text="ID" />
+                        <TableColumn fx:id="nameColumn" prefWidth="220.0" styleClass="column-name-left" text="Tên sản phẩm" />
+                        <TableColumn fx:id="descriptionColumn" prefWidth="360.0" styleClass="column-description-left" text="Mô tả" />
+                        <TableColumn fx:id="statusColumn" prefWidth="160.0" styleClass="column-status-center" text="Trạng thái" />
                     </columns>
                 </TableView>
             </children>

@@ -16,17 +16,30 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
 
 import java.util.List;
 
 public class AdminUserManagementViewController {
 
     private static final int TIMEOUT_SECONDS = 10;
+    private static final int STATUS_BADGE_SPACING = 6;
+    private static final String[] STATUS_STYLE_CLASSES = {
+            "status-running",
+            "status-finished",
+            "status-canceled",
+            "status-open",
+            "status-paid",
+            "status-unknown"
+    };
 
     @FXML private TextField searchField;
     @FXML private TableView<UserRow> userTable;
@@ -50,6 +63,7 @@ public class AdminUserManagementViewController {
         emailColumn.setCellValueFactory(cellData -> cellData.getValue().emailProperty());
         roleColumn.setCellValueFactory(cellData -> cellData.getValue().roleProperty());
         statusColumn.setCellValueFactory(cellData -> cellData.getValue().statusProperty());
+        statusColumn.setCellFactory(column -> createStatusCell());
 
         userTable.getSelectionModel().selectedItemProperty().addListener(
                 (obs, oldVal, newVal) -> updateToggleButton(newVal)
@@ -204,6 +218,40 @@ public class AdminUserManagementViewController {
         alert.setHeaderText(null);
         alert.setContentText(message);
         alert.showAndWait();
+    }
+
+    private TableCell<UserRow, String> createStatusCell() {
+        return new TableCell<>() {
+            @Override
+            protected void updateItem(String status, boolean empty) {
+                super.updateItem(status, empty);
+                getStyleClass().removeAll(STATUS_STYLE_CLASSES);
+                if (empty || status == null) {
+                    setText(null);
+                    setGraphic(null);
+                    return;
+                }
+                Label dot = new Label("●");
+                dot.getStyleClass().add("status-dot");
+                Label text = new Label(status);
+                text.getStyleClass().add("status-text");
+                HBox badge = new HBox(STATUS_BADGE_SPACING, dot, text);
+                badge.setAlignment(Pos.CENTER_LEFT);
+                badge.setMaxWidth(HBox.USE_PREF_SIZE);
+                badge.getStyleClass().add("status-badge");
+                badge.getStyleClass().add(statusStyleClass(status));
+                setText(null);
+                setGraphic(badge);
+            }
+        };
+    }
+
+    private String statusStyleClass(String status) {
+        return switch (status) {
+            case "Hoạt động" -> "status-running";
+            case "Bị khóa" -> "status-canceled";
+            default -> "status-unknown";
+        };
     }
 
     public static class UserRow {

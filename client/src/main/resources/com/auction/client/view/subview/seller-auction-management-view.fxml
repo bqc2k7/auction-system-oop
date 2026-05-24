@@ -34,11 +34,11 @@
             <children>
                 <TableView fx:id="auctionTable" styleClass="dashboard-table" VBox.vgrow="ALWAYS">
                     <columns>
-                        <TableColumn fx:id="idColumn" prefWidth="90.0" text="ID" />
-                        <TableColumn fx:id="itemColumn" prefWidth="260.0" text="Sản phẩm" />
-                        <TableColumn fx:id="priceColumn" prefWidth="170.0" text="Giá hiện tại" />
-                        <TableColumn fx:id="timeColumn" prefWidth="190.0" text="Thời gian kết thúc" />
-                        <TableColumn fx:id="statusColumn" prefWidth="160.0" text="Trạng thái" />
+                        <TableColumn fx:id="idColumn" prefWidth="70.0" styleClass="column-id-center" text="ID" />
+                        <TableColumn fx:id="itemColumn" prefWidth="220.0" styleClass="column-name-left" text="Sản phẩm" />
+                        <TableColumn fx:id="priceColumn" prefWidth="150.0" styleClass="column-money-right" text="Giá hiện tại" />
+                        <TableColumn fx:id="timeColumn" prefWidth="175.0" styleClass="column-time-center" text="Thời gian kết thúc" />
+                        <TableColumn fx:id="statusColumn" prefWidth="160.0" styleClass="column-status-center" text="Trạng thái" />
                     </columns>
                 </TableView>
             </children>
