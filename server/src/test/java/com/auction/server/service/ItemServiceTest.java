@@ -239,5 +239,40 @@ public class ItemServiceTest {
   void testAddItemNullOwnerThrowsException() {
     assertThrows(ValidationException.class, () -> itemService.addItem("Art", "name", "desc", 100, null));
   }
+
+  @Test
+  void testGetItemByIdReturnsEmptyWhenIdNull() {
+    assertTrue(itemService.getItemById(null).isEmpty());
+  }
+
+  @Test
+  void testGetAllItemsReturnsCopyNotLiveList() {
+    List<Item> snapshot = itemService.getAllItems();
+    snapshot.clear();
+
+    assertEquals(2, itemService.getAllItems().size());
+  }
+
+  @Test
+  void testDeleteItemNullIdThrowsException() {
+    assertThrows(ValidationException.class, () -> itemService.deleteItem(null));
+  }
+
+  @Test
+  void testDeleteItemMissingIdThrowsException() {
+    assertThrows(ValidationException.class, () -> itemService.deleteItem(999L));
+  }
+
+  @Test
+  void testUpdateItemNullIdThrowsException() {
+    Item updated = new Art(item1.getId(), "Book", "Learn Java", 500, item1.getOwnerId());
+
+    assertThrows(ValidationException.class, () -> itemService.updateItem(null, updated));
+  }
+
+  @Test
+  void testUpdateItemNullItemThrowsException() {
+    assertThrows(ValidationException.class, () -> itemService.updateItem(item1.getId(), null));
+  }
 }
 
