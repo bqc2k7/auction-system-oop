@@ -3,6 +3,7 @@ package com.auction.server.util;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Objects;
 
 public final class PasswordUtil {
     private PasswordUtil() {}
@@ -18,6 +19,8 @@ public final class PasswordUtil {
 // Production nên dùng thuật toán password hashing chuyên dụng
 // như bcrypt, scrypt hoặc Argon2.
     public static String hashPassword(String password) {
+        Objects.requireNonNull(password, "password");
+
         try {
             MessageDigest md =
                 MessageDigest.getInstance("SHA-256");

@@ -1129,4 +1129,165 @@ public class AuctionServiceTest {
         )
     );
   }
+
+  @Test
+  void testNotifyAuctionUpdatedObserverExceptionDoesNotBreakCreateAuctionFlow() {
+    LocalDateTime startTime = LocalDateTime.now().plusHours(2);
+    LocalDateTime endTime = LocalDateTime.now().plusHours(3);
+
+    AuctionObserver brokenObserver = new RecordingObserver() {
+      @Override
+      public void onAuctionUpdated(Long auctionId, String eventType) {
+        throw new RuntimeException("observer crashed");
+      }
+    };
+
+    assertDoesNotThrow(() -> {
+      auctionService.addObserver(brokenObserver);
+      auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, 50.0, 10L, "SELLER");
+    });
+  }
+
+  @Test
+  void testCancelAuctionsBySellerHandlesNullSellerId() {
+    assertDoesNotThrow(() -> auctionService.cancelAuctionsBySeller(null));
+  }
+
+  @Test
+  void testRemoveBidsByBidderThrowsValidationExceptionWhenBidderIdIsNull() {
+    assertThrows(ValidationException.class, () -> auctionService.removeBidsByBidder(null));
+  }
+
+  @Test
+  void testPayAuctionThrowsValidationExceptionWhenNoWinner() {
+    assertThrows(ValidationException.class, () -> auctionService.payAuction(1L, 88L));
+  }
+
+  @Test
+  void testPayAuctionSuccess() {
+    Auction auction = new Auction(
+        55L, ITEM_ID,
+        LocalDateTime.now().minusHours(1),
+        LocalDateTime.now().plusHours(1),
+        AuctionStatus.RUNNING
+    );
+    auction.addBid(new Bid(10L, 55L, BIDDER_ID, 2000.0, LocalDateTime.now()));
+    auction.setEndTime(LocalDateTime.now().minusSeconds(1));
+    auction.close();
+    fakeRepo.seed(auction);
+    AuctionManager.getInstance().upsertAuction(auction);
+
+    assertDoesNotThrow(() -> auctionService.payAuction(55L, BIDDER_ID));
+
+    Auction paidAuction = auctionService.getAuctionById(55L);
+    assertEquals(AuctionStatus.PAID, paidAuction.getStatus());
+  }
+
+  @Test
+  void testPayAuctionThrowsValidationExceptionWhenNotWinner() {
+    Auction auction = new Auction(
+        56L, ITEM_ID,
+        LocalDateTime.now().minusHours(1),
+        LocalDateTime.now().plusHours(1),
+        AuctionStatus.RUNNING
+    );
+    auction.addBid(new Bid(10L, 56L, BIDDER_ID, 2000.0, LocalDateTime.now()));
+    auction.setEndTime(LocalDateTime.now().minusSeconds(1));
+    auction.close();
+    fakeRepo.seed(auction);
+    AuctionManager.getInstance().upsertAuction(auction);
+
+    assertThrows(ValidationException.class, () -> auctionService.payAuction(56L, 99L));
+  }
+
+  @Test
+  void testUpdateAuctionThreeArgsSuccess() {
+    Auction auction = auctionService.createAuction(NEW_ITEM_ID, LocalDateTime.now().plusHours(2),
+        LocalDateTime.now().plusHours(3), 50.0, 10L, "SELLER");
+    LocalDateTime newStart = LocalDateTime.now().plusHours(4);
+    LocalDateTime newEnd = LocalDateTime.now().plusHours(5);
+
+    assertDoesNotThrow(() -> auctionService.updateAuction(auction.getId(), newStart, newEnd));
+
+    Auction updatedAuction = auctionService.getAuctionById(auction.getId());
+    assertEquals(newStart, updatedAuction.getStartTime());
+    assertEquals(newEnd, updatedAuction.getEndTime());
+  }
+
+  @Test
+  void testRemoveBidsByBidderSuccess() {
+    Auction auction = auctionService.getAuctionById(ID1);
+    assertEquals(1, auction.getBids().size());
+
+    assertDoesNotThrow(() -> auctionService.removeBidsByBidder(BIDDER_ID));
+
+    Auction updated = auctionService.getAuctionById(ID1);
+    assertEquals(0, updated.getBids().size());
+  }
+
+  @Test
+  void testObserverExceptionInOnBidPlacedDoesNotBreakFlow() {
+    AuctionObserver brokenObserver = new RecordingObserver() {
+      @Override
+      public void onBidPlaced(Long auctionId, Long bidderId, double newPrice) {
+        throw new RuntimeException("observer crashed");
+      }
+    };
+    auctionService.addObserver(brokenObserver);
+    assertDoesNotThrow(() -> auctionService.placeBid(ID1, 99L, 1500.0));
+  }
+
+  @Test
+  void testObserverExceptionInOnAutoBidOutbidDoesNotBreakFlow() {
+    AuctionObserver brokenObserver = new RecordingObserver() {
+      @Override
+      public void onAutoBidOutbid(Long auctionId, Long userId, double currentPrice,
+                                  double nextBidAmount, double maxAmount, boolean isLeader) {
+        throw new RuntimeException("observer crashed");
+      }
+    };
+    auctionService.addObserver(brokenObserver);
+
+    AutoBidManager.getInstance().addAutoBids(new AutoBid(ID1, 200L, 2000.0));
+    AutoBidManager.getInstance().addAutoBids(new AutoBid(ID1, 300L, 2500.0));
+
+    assertDoesNotThrow(() -> auctionService.placeBid(ID1, 99L, 1200.0));
+  }
+
+  @Test
+  void testConstructorNullRepositoryAndNullItemService() {
+    AuctionServiceImpl service = new AuctionServiceImpl(null, null);
+    assertNotNull(service);
+  }
+
+  @Test
+  void testDeleteAuctionThrowsValidationExceptionWhenRoleNotSellerOrAdmin() {
+    assertThrows(ValidationException.class, () -> auctionService.deleteAuction(ID1, 10L, "BUYER"));
+  }
+
+  @Test
+  void testCancelAuctionThrowsValidationExceptionWhenFinished() {
+    assertThrows(ValidationException.class, () -> auctionService.cancelAuction(ID, 1L, "ADMIN"));
+  }
+
+  @Test
+  void testCancelAuctionsBySellerSuccess() {
+    Auction auction = auctionService.getAuctionById(ID1);
+    assertEquals(AuctionStatus.RUNNING, auction.getStatus());
+
+    assertDoesNotThrow(() -> auctionService.cancelAuctionsBySeller(10L));
+
+    Auction canceled = auctionService.getAuctionById(ID1);
+    assertEquals(AuctionStatus.CANCELED, canceled.getStatus());
+  }
+
+  @Test
+  void testTriggerAutoBidsWithNonExistentAuctionIdNoOp() {
+    assertDoesNotThrow(() -> auctionService.triggerAutoBids(9999L));
+  }
+
+  @Test
+  void testTriggerAutoBidsWithNonRunningAuctionIdNoOp() {
+    assertDoesNotThrow(() -> auctionService.triggerAutoBids(ID));
+  }
 }

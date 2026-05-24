@@ -9,16 +9,15 @@ import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.SuccessResponse;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.application.Platform;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -43,9 +42,8 @@ class RegisterControllerTest {
 
             controller.initialize();
 
-            ComboBox<String> roleComboBox = role(controller);
-            assertEquals(List.of("Seller", "Bidder"), roleComboBox.getItems());
-            assertEquals("Bidder", roleComboBox.getValue());
+            assertTrue(bidder(controller).isSelected());
+            assertTrue(!seller(controller).isSelected());
         });
     }
 
@@ -120,10 +118,12 @@ class RegisterControllerTest {
             setField(controller, "usernameField", new TextField());
             setField(controller, "passwordField", new PasswordField());
             setField(controller, "confirmPasswordField", new PasswordField());
-            setField(controller, "roleComboBox", new ComboBox<String>());
+            setField(controller, "bidderToggle", new ToggleButton("Bidder"));
+            setField(controller, "sellerToggle", new ToggleButton("Seller"));
             setField(controller, "messageLabel", new Label());
             setField(controller, "registerButton", new Button());
             setField(controller, "backButton", new Button());
+            controller.initialize();
             return controller;
         } catch (Exception e) {
             throw new IllegalStateException(e);
@@ -140,12 +140,19 @@ class RegisterControllerTest {
         ((TextField) getField(controller, "usernameField")).setText(username);
         ((PasswordField) getField(controller, "passwordField")).setText(password);
         ((PasswordField) getField(controller, "confirmPasswordField")).setText(confirmPassword);
-        role(controller).setValue(role);
+        if ("Seller".equals(role) || "SELLER".equals(role)) {
+            seller(controller).setSelected(true);
+        } else if ("Bidder".equals(role) || "BIDDER".equals(role)) {
+            bidder(controller).setSelected(true);
+        }
     }
 
-    @SuppressWarnings("unchecked")
-    private static ComboBox<String> role(RegisterController controller) {
-        return (ComboBox<String>) getField(controller, "roleComboBox");
+    private static ToggleButton bidder(RegisterController controller) {
+        return (ToggleButton) getField(controller, "bidderToggle");
+    }
+
+    private static ToggleButton seller(RegisterController controller) {
+        return (ToggleButton) getField(controller, "sellerToggle");
     }
 
     private static Label message(RegisterController controller) {

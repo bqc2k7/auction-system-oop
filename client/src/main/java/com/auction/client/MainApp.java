@@ -37,7 +37,9 @@ public class MainApp extends Application {
         FXMLLoader fxmlLoader = new FXMLLoader(MainApp.class.getResource("/com/auction/client/view/login-view.fxml"));
         Scene scene = new Scene(fxmlLoader.load(), WIDTH, HEIGHT);
         stage.setTitle("Auction System - Login");
+        com.auction.client.ui.DialogStyleUtil.enableWindowsDarkMode(stage);
         stage.setScene(scene);
+        stage.setMaximized(true);
         stage.show();
     }
 

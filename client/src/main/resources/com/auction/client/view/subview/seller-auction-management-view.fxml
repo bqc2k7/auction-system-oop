@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="12.0" styleClass="subview-root" xmlns="http://javafx.com/javafx/17.0.6" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.subview.SellerAuctionManagementViewController">
+    <children>
+        <HBox alignment="CENTER_LEFT" spacing="12.0">
+            <styleClass>
+                <String fx:value="dashboard-panel" />
+                <String fx:value="subview-toolbar" />
+            </styleClass>
+            <padding>
+                <Insets bottom="14.0" left="16.0" right="16.0" top="14.0" />
+            </padding>
+            <children>
+                <Label styleClass="subview-title" text="Quản lý Auction" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Button fx:id="editAuctionButton" minWidth="108.0" mnemonicParsing="false" onAction="#handleEditAuction" styleClass="button-secondary" text="Chỉnh sửa" />
+                <Button minWidth="108.0" mnemonicParsing="false" onAction="#handleCreateAuction" styleClass="button-primary" text="Tạo mới" />
+            </children>
+        </HBox>
+        <VBox spacing="10.0" styleClass="dashboard-panel" VBox.vgrow="ALWAYS">
+            <padding>
+                <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
+            </padding>
+            <children>
+                <TableView fx:id="auctionTable" styleClass="dashboard-table" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="idColumn" prefWidth="70.0" styleClass="column-id-center" text="ID" />
+                        <TableColumn fx:id="itemColumn" prefWidth="220.0" styleClass="column-name-left" text="Sản phẩm" />
+                        <TableColumn fx:id="priceColumn" prefWidth="150.0" styleClass="column-money-right" text="Giá hiện tại" />
+                        <TableColumn fx:id="timeColumn" prefWidth="175.0" styleClass="column-time-center" text="Thời gian kết thúc" />
+                        <TableColumn fx:id="statusColumn" prefWidth="160.0" styleClass="column-status-center" text="Trạng thái" />
+                    </columns>
+                </TableView>
+            </children>
+        </VBox>
+    </children>
+</VBox>

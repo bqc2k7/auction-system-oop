@@ -5,6 +5,7 @@ import com.auction.model.Item;
 import com.auction.model.User;
 import com.auction.model.Admin;
 import com.auction.model.Art;
+import com.auction.model.AutoBid;
 import com.auction.model.Bid;
 import com.auction.network.dto.AuctionUpdateResponse;
 import com.auction.network.dto.AutoBidOutbidResponse;
@@ -26,11 +27,14 @@ import com.auction.network.dto.GetUsersResponse;
 import com.auction.network.dto.LoginRequest;
 import com.auction.network.dto.LoginResponse;
 import com.auction.network.dto.NotificationResponse;
+import com.auction.network.dto.PlaceBidRequest;
 import com.auction.network.dto.RegisterRequest;
+import com.auction.network.dto.SetAutoBidRequest;
 import com.auction.network.dto.SuccessResponse;
 import com.auction.network.dto.UpdateAuctionRequest;
 import com.auction.network.dto.UpdateItemRequest;
 import com.auction.network.dto.WatchAuctionRequest;
+import com.auction.server.manager.AutoBidManager;
 import com.auction.server.service.AuctionObserver;
 import com.auction.server.service.AuctionService;
 import com.auction.server.service.ItemService;
@@ -491,6 +495,47 @@ class ConnectedClientTest {
   }
 
   @Test
+  void testBidderCanPlaceBidThroughRequestFlow() throws Exception {
+    FakeAuctionService auctionService = new FakeAuctionService();
+    Harness harness = newHarness(auctionService, new FakeUserService(), new FakeItemService());
+
+    harness.clientOut.writeObject(new LoginRequest("bidder", "secret"));
+    harness.clientOut.flush();
+    Object loginResponse = harness.clientIn.readObject();
+    assertInstanceOf(LoginResponse.class, loginResponse);
+
+    harness.clientOut.writeObject(new PlaceBidRequest(321L, 1750.0));
+    harness.clientOut.flush();
+    Object response = harness.clientIn.readObject();
+
+    assertInstanceOf(SuccessResponse.class, response);
+    assertEquals(321L, auctionService.lastPlacedBidAuctionId);
+    assertEquals(1L, auctionService.lastPlacedBidUserId);
+    assertEquals(1750.0, auctionService.lastPlacedBidPrice, 0.001);
+  }
+
+  @Test
+  void testSetAutoBidWithZeroAmountRemovesExistingAutoBid() throws Exception {
+    FakeAuctionService auctionService = new FakeAuctionService();
+    Harness harness = newHarness(auctionService, new FakeUserService(), new FakeItemService());
+    AutoBidManager.getInstance().reset();
+    AutoBidManager.getInstance().addAutoBids(new AutoBid(1L, 222L, 2500.0));
+
+    harness.clientOut.writeObject(new LoginRequest("bidder", "secret"));
+    harness.clientOut.flush();
+    Object loginResponse = harness.clientIn.readObject();
+    assertInstanceOf(LoginResponse.class, loginResponse);
+
+    harness.clientOut.writeObject(new SetAutoBidRequest(222L, 0.0));
+    harness.clientOut.flush();
+    Object response = harness.clientIn.readObject();
+
+    assertInstanceOf(SuccessResponse.class, response);
+    assertEquals(0, AutoBidManager.getInstance().getAutoBidsForAuction(222L).size());
+    assertEquals(null, auctionService.lastTriggeredAutoBidAuctionId);
+  }
+
+  @Test
   void testAuthenticatedMatchingUserReceivesAutoBidOutbidNotification() throws Exception {
     Harness harness = newHarness(new FakeAuctionService(), new FakeUserService(), new FakeItemService());
 
@@ -597,6 +642,10 @@ class ConnectedClientTest {
     private Long lastDeletedAuctionId;
     private Long lastDeleteActorUserId;
     private String lastDeleteActorRole;
+    private Long lastPlacedBidAuctionId;
+    private Long lastPlacedBidUserId;
+    private double lastPlacedBidPrice;
+    private Long lastTriggeredAutoBidAuctionId;
 
     @Override
     public Auction createAuction(Long itemId, LocalDateTime startTime, LocalDateTime endTime,
@@ -609,7 +658,9 @@ class ConnectedClientTest {
 
     @Override
     public void placeBid(Long auctionId, Long userId, double bidPrice) {
-      throw new UnsupportedOperationException();
+      lastPlacedBidAuctionId = auctionId;
+      lastPlacedBidUserId = userId;
+      lastPlacedBidPrice = bidPrice;
     }
 
     @Override
@@ -624,7 +675,7 @@ class ConnectedClientTest {
 
     @Override
     public void triggerAutoBids(Long auctionId) {
-      // not used in these tests
+      lastTriggeredAutoBidAuctionId = auctionId;
     }
 
     @Override

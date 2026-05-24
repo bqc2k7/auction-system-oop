@@ -35,4 +35,15 @@ class BidIncrementUtilTest {
         assertEquals(200000.0, BidIncrementUtil.calculateIncrement(5000000.0));
         assertEquals(200000.0, BidIncrementUtil.calculateIncrement(7000000.0));
     }
+
+    @Test
+    void shouldReturnSmallScaleIncrementForTestingBands() {
+        assertEquals(0.5, BidIncrementUtil.calculateIncrement(5.0));
+        assertEquals(1.0, BidIncrementUtil.calculateIncrement(10.0));
+        assertEquals(5.0, BidIncrementUtil.calculateIncrement(50.0));
+        assertEquals(10.0, BidIncrementUtil.calculateIncrement(100.0));
+        assertEquals(20.0, BidIncrementUtil.calculateIncrement(200.0));
+        assertEquals(30.0, BidIncrementUtil.calculateIncrement(500.0));
+        assertEquals(30.0, BidIncrementUtil.calculateIncrement(999.0));
+    }
 }

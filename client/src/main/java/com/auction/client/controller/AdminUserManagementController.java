@@ -2,6 +2,7 @@ package com.auction.client.controller;
 
 import com.auction.client.Client;
 import com.auction.client.MainApp;
+import com.auction.client.ui.DialogStyleUtil;
 import com.auction.network.dto.BanUserRequest;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.GetUsersRequest;
@@ -14,11 +15,15 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
 
 import java.util.List;
@@ -26,6 +31,7 @@ import java.util.List;
 public class AdminUserManagementController {
 
     private static final int TIMEOUT_SECONDS = 10;
+    private static final int STATUS_BADGE_SPACING = 6;
 
     @FXML private TableView<UserRow> userTable;
     @FXML private TableColumn<UserRow, String> idColumn;
@@ -46,6 +52,7 @@ public class AdminUserManagementController {
         emailColumn.setCellValueFactory(cellData -> cellData.getValue().emailProperty());
         roleColumn.setCellValueFactory(cellData -> cellData.getValue().roleProperty());
         statusColumn.setCellValueFactory(cellData -> cellData.getValue().statusProperty());
+        statusColumn.setCellFactory(column -> createStatusCell());
 
         userTable.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
@@ -103,6 +110,7 @@ public class AdminUserManagementController {
             Platform.runLater(() -> {
                 if (response instanceof SuccessResponse) {
                     Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                    DialogStyleUtil.styleAlert(alert);
                     alert.setTitle("Thành công");
                     alert.setHeaderText(null);
                     alert.setContentText("Đã cập nhật trạng thái người dùng thành công!");
@@ -125,10 +133,44 @@ public class AdminUserManagementController {
 
     private void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
+        DialogStyleUtil.styleAlert(alert);
         alert.setTitle("Lỗi");
         alert.setHeaderText(null);
         alert.setContentText(message);
         alert.showAndWait();
+    }
+
+    private TableCell<UserRow, String> createStatusCell() {
+        return new TableCell<>() {
+            @Override
+            protected void updateItem(String status, boolean empty) {
+                super.updateItem(status, empty);
+                if (empty || status == null) {
+                    setText(null);
+                    setGraphic(null);
+                    return;
+                }
+                Label dot = new Label("●");
+                dot.getStyleClass().add("status-dot");
+                Label text = new Label(status);
+                text.getStyleClass().add("status-text");
+                HBox badge = new HBox(STATUS_BADGE_SPACING, dot, text);
+                badge.setAlignment(Pos.CENTER_LEFT);
+                badge.setMaxWidth(HBox.USE_PREF_SIZE);
+                badge.getStyleClass().add("status-badge");
+                badge.getStyleClass().add(statusStyleClass(status));
+                setText(null);
+                setGraphic(badge);
+            }
+        };
+    }
+
+    private String statusStyleClass(String status) {
+        return switch (status) {
+            case "Hoạt động" -> "status-running";
+            case "Bị khóa" -> "status-canceled";
+            default -> "status-unknown";
+        };
     }
 
     public static class UserRow {

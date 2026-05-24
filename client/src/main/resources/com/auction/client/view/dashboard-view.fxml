@@ -1,191 +1,91 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import java.lang.String?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
-<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.ListView?>
-<?import javafx.scene.control.ScrollPane?>
-<?import javafx.scene.control.Separator?>
-<?import javafx.scene.control.TableColumn?>
-<?import javafx.scene.control.TableView?>
-<?import javafx.scene.control.TextField?>
-<?import javafx.scene.layout.BorderPane?>
-<?import javafx.scene.layout.ColumnConstraints?>
-<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
-<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.text.Font?>
+<?import org.kordamp.ikonli.javafx.FontIcon?>
 
-<BorderPane prefHeight="700.0" prefWidth="1100.0" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.DashboardController">
+<AnchorPane prefHeight="760.0" prefWidth="1320.0" stylesheets="@styles/dashboard.css" xmlns="http://javafx.com/javafx/17.0.6" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.DashboardController">
+    <styleClass>
+        <String fx:value="dashboard-root" />
+    </styleClass>
+    <children>
+        <HBox AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0" spacing="14.0">
+            <padding>
+                <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
+            </padding>
+            <children>
+                <VBox prefWidth="300.0" minWidth="280.0" maxWidth="320.0" spacing="16.0" styleClass="sidebar-shell">
+                    <padding>
+                        <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
+                    </padding>
+                    <children>
+                        <Label text="⚖" styleClass="sidebar-logo-icon" />
+                        <Label text="HỆ THỐNG ĐẤU GIÁ" styleClass="sidebar-logo-text" />
 
-   <top>
-      <VBox spacing="10.0" style="-fx-background-color: #f4f4f4;">
-         <padding>
-            <Insets bottom="10.0" left="15.0" right="15.0" top="10.0" />
-         </padding>
-         <children>
-            <HBox alignment="CENTER_RIGHT" spacing="15.0">
-               <children>
-                  <Label fx:id="userRoleLabel" style="-fx-background-color: #ffd700; -fx-background-radius: 5;" text="Vai trò: Đang tải...">
-                     <padding>
-                        <Insets bottom="3.0" left="8.0" right="8.0" top="3.0" />
-                     </padding>
-                     <font>
-                        <Font name="System Bold" size="12.0" />
-                     </font>
-                  </Label>
-                  <Label fx:id="userInfoLabel" text="Xin chào, User!">
-                     <font>
-                        <Font name="System Bold" size="14.0" />
-                     </font>
-                  </Label>
-                  <Button fx:id="logoutButton" mnemonicParsing="false" onAction="#handleLogout" style="-fx-background-color: #ffcccb; -fx-cursor: hand;" text="Đăng xuất" />
-               </children>
-            </HBox>
-            <Separator prefWidth="200.0" />
-            <HBox alignment="CENTER_LEFT" spacing="15.0">
-               <children>
-                  <Label text="HỆ THỐNG ĐẤU GIÁ" textFill="#1a00ff">
-                     <font>
-                        <Font name="System Bold" size="20.0" />
-                     </font>
-                  </Label>
-                  <Region HBox.hgrow="ALWAYS" />
-                  <TextField fx:id="searchField" onAction="#handleSearch" prefWidth="250.0" promptText="Tìm kiếm sản phẩm..." />
-                  <ComboBox fx:id="statusFilterComboBox" prefWidth="150.0" promptText="Trạng thái" />
-                  <Button mnemonicParsing="false" onAction="#handleSearch" text="Tìm kiếm" />
-                  <Button mnemonicParsing="false" onAction="#handleRefreshAuctions" text="Làm mới" />
-               </children>
-            </HBox>
-         </children>
-      </VBox>
-   </top>
+                        <VBox spacing="8.0" styleClass="sidebar-menu-wrap">
+                            <children>
+                                <HBox fx:id="menuDashboardLabel" alignment="CENTER_LEFT" spacing="10.0" styleClass="sidebar-menu-item" onMouseClicked="#handleDashboardMenuClick">
+                                    <children>
+                                        <FontIcon iconLiteral="fas-tachometer-alt" styleClass="sidebar-menu-icon" />
+                                        <Label text="Dashboard" styleClass="sidebar-menu-text" />
+                                    </children>
+                                </HBox>
+                                <HBox fx:id="menuSellerItemsLabel" alignment="CENTER_LEFT" spacing="10.0" styleClass="sidebar-menu-item" onMouseClicked="#handleSellerItemsMenuClick">
+                                    <children>
+                                        <FontIcon iconLiteral="fas-box-open" styleClass="sidebar-menu-icon" />
+                                        <Label text="Quản lý sản phẩm" styleClass="sidebar-menu-text" />
+                                    </children>
+                                </HBox>
+                                <HBox fx:id="menuSellerAuctionsLabel" alignment="CENTER_LEFT" spacing="10.0" styleClass="sidebar-menu-item" onMouseClicked="#handleSellerAuctionsMenuClick">
+                                    <children>
+                                        <FontIcon iconLiteral="fas-gavel" styleClass="sidebar-menu-icon" />
+                                        <Label text="Quản lý Auction" styleClass="sidebar-menu-text" />
+                                    </children>
+                                </HBox>
+                                <HBox fx:id="menuAdminUsersLabel" alignment="CENTER_LEFT" spacing="10.0" styleClass="sidebar-menu-item" onMouseClicked="#handleManageUsers">
+                                    <children>
+                                        <FontIcon iconLiteral="fas-users" styleClass="sidebar-menu-icon" />
+                                        <Label fx:id="menuAdminUsersTextLabel" text="Quản lý người dùng" styleClass="sidebar-menu-text" />
+                                    </children>
+                                </HBox>
+                                <HBox fx:id="menuBidderHistoryLabel" alignment="CENTER_LEFT" spacing="10.0" styleClass="sidebar-menu-item" onMouseClicked="#handleBidderHistoryMenuClick">
+                                    <children>
+                                        <FontIcon iconLiteral="fas-history" styleClass="sidebar-menu-icon" />
+                                        <Label text="Lịch sử đấu giá" styleClass="sidebar-menu-text" />
+                                    </children>
+                                </HBox>
+                            </children>
+                        </VBox>
 
-   <center>
-      <VBox spacing="10.0">
-         <padding>
-            <Insets bottom="10.0" left="15.0" right="10.0" top="10.0" />
-         </padding>
-         <children>
-            <Label text="Danh sách các phiên đấu giá">
-               <font>
-                  <Font name="System Bold" size="16.0" />
-               </font>
-            </Label>
-            <TableView fx:id="auctionTable" VBox.vgrow="ALWAYS">
-               <columns>
-                  <TableColumn fx:id="idColumn" prefWidth="60.0" text="ID" />
-                  <TableColumn fx:id="nameColumn" prefWidth="164.0" text="Tên sản phẩm" />
-                  <TableColumn fx:id="currentPriceColumn" prefWidth="113.6" text="Giá hiện tại" />
-                  <TableColumn fx:id="leaderColumn" prefWidth="120.0" text="Người dẫn đầu" />
-                  <TableColumn fx:id="minStepColumn" prefWidth="121.6" text="Bước nhảy tối thiểu" />
-                  <TableColumn fx:id="timeColumn" prefWidth="107.2" text="Thời gian" />
-                  <TableColumn fx:id="statusColumn" prefWidth="102.4" text="Trạng thái" />
-               </columns>
-            </TableView>
-         </children>
-      </VBox>
-   </center>
+                        <Region VBox.vgrow="ALWAYS" />
 
-   <right>
-      <ScrollPane fitToWidth="true" prefWidth="320.0">
-         <content>
-            <VBox spacing="15.0">
-               <padding>
-                  <Insets bottom="15.0" left="15.0" right="15.0" top="15.0" />
-               </padding>
-               <children>
-                  <Label text="Chi tiết sản phẩm">
-                     <font>
-                        <Font name="System Bold" size="16.0" />
-                     </font>
-                  </Label>
-                  <GridPane hgap="10.0" vgap="5.0">
-                     <columnConstraints>
-                        <ColumnConstraints minWidth="10.0" prefWidth="130.0" />
-                        <ColumnConstraints hgrow="ALWAYS" minWidth="10.0" prefWidth="140.0" />
-                     </columnConstraints>
-                     <rowConstraints>
-                        <RowConstraints minHeight="10.0" prefHeight="25.0" vgrow="SOMETIMES" />
-                        <RowConstraints minHeight="10.0" prefHeight="25.0" vgrow="SOMETIMES" />
-                        <RowConstraints minHeight="10.0" prefHeight="25.0" vgrow="SOMETIMES" />
-                        <RowConstraints minHeight="10.0" prefHeight="25.0" vgrow="SOMETIMES" />
-                        <RowConstraints minHeight="10.0" prefHeight="25.0" vgrow="SOMETIMES" />
-                     </rowConstraints>
-                     <children>
-                        <Label text="Tên sản phẩm:" />
-                        <Label fx:id="detailProductName" maxWidth="1.7976931348623157E308" text="Tên sản phẩm đầy đủ" wrapText="true" GridPane.columnIndex="1" />
-                        <Label text="Mô tả:" GridPane.rowIndex="1" />
-                        <Label fx:id="detailDescription" maxWidth="1.7976931348623157E308" text="Mô tả chi tiết sản phẩm sẽ hiển thị ở đây. Bạn có thể cập nhật độ dài tùy ý." textFill="#545454" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                        <Label text="Giá khởi điểm:" GridPane.rowIndex="2" />
-                        <Label fx:id="startPriceLabel" text="0 VNĐ" GridPane.columnIndex="1" GridPane.rowIndex="2">
-                           <font><Font name="System Bold" size="12.0" /></font>
-                        </Label>
-                        <Label text="Giá hiện tại:" GridPane.rowIndex="3" />
-                        <Label fx:id="currentPriceDetailLabel" text="0 VNĐ" textFill="RED" GridPane.columnIndex="1" GridPane.rowIndex="3">
-                           <font><Font name="System Bold" size="12.0" /></font>
-                        </Label>
-                        <Label text="Bước nhảy tối thiểu: " GridPane.rowIndex="4" />
-                        <Label fx:id="minStepDetailLabel" text="N/A" GridPane.columnIndex="1" GridPane.rowIndex="4" />
-                     </children>
-                  </GridPane>
+                        <VBox styleClass="sidebar-account-box" spacing="8.0">
+                            <padding>
+                                <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
+                            </padding>
+                            <children>
+                                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                    <children>
+                                        <Label fx:id="userRoleLabel" text="BÁN HÀNG: seller" styleClass="header-role-text" />
+                                        <Label text="◉" styleClass="profile-dot" />
+                                        <Label fx:id="userInfoLabel" text="user" styleClass="dashboard-subtitle" />
+                                    </children>
+                                </HBox>
+                                <Button fx:id="logoutButton" mnemonicParsing="false" onAction="#handleLogout" text="Đăng xuất" styleClass="button-logout" maxWidth="1.7976931348623157E308" />
+                            </children>
+                        </VBox>
+                    </children>
+                </VBox>
 
-                  <Separator prefWidth="200.0" />
-
-                  <Label text="Lịch sử đặt giá">
-                     <font><Font name="System Bold" size="12.0" /></font>
-                  </Label>
-                  <ListView fx:id="bidHistoryListView" prefHeight="120.0" />
-
-                  <VBox fx:id="bidderPanel" spacing="10.0">
-                     <children>
-                        <HBox spacing="10.0">
-                           <children>
-                              <TextField fx:id="bidAmountField" prefHeight="35.0" promptText="Nhập số tiền..." HBox.hgrow="ALWAYS" />
-                              <Button fx:id="bidButton" mnemonicParsing="false" onAction="#handlePlaceBid" prefHeight="35.0" style="-fx-background-color: #add8e6; -fx-cursor: hand;" text="Đặt giá" />
-                           </children>
-                        </HBox>
-                        <Separator prefWidth="200.0" />
-                        <Label text="Tự động đấu giá (Auto-bid)">
-                           <font><Font name="System Bold" size="12.0" /></font>
-                        </Label>
-                        <HBox spacing="10.0">
-                           <children>
-                              <TextField fx:id="maxPriceField" prefHeight="35.0" promptText="Nhập giá tối đa..." HBox.hgrow="ALWAYS" />
-                              <Button fx:id="autoBidToggleButton" mnemonicParsing="false" onAction="#onToggleAutoBidClicked" prefHeight="35.0" style="-fx-background-color: #ffd700; -fx-cursor: hand;" text="Bật Auto-bid" />
-                           </children>
-                        </HBox>
-                     </children>
-                  </VBox>
-
-                  <VBox fx:id="sellerPanel" spacing="10.0" style="-fx-background-color: #f9f9f9; -fx-padding: 10; -fx-border-color: #ddd; -fx-border-radius: 5;">
-                     <children>
-                        <Label text="Công cụ Người bán" textFill="#2e8b57">
-                           <font><Font name="System Bold" size="14.0" /></font>
-                        </Label>
-                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleManageItems" style="-fx-background-color: #e8f5e9; -fx-cursor: hand;" text="Quản lý sản phẩm đã tạo" />
-                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleManageAuctions" style="-fx-background-color: #e3f2fd; -fx-cursor: hand;" text="Quản lý Auction đã tạo" />
-                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleCreateItem" style="-fx-background-color: #90ee90; -fx-cursor: hand;" text="Thêm sản phẩm mới" />
-                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleCreateAuction" style="-fx-background-color: #87ceeb; -fx-cursor: hand;" text="Tạo phiên đấu giá" />
-                     </children>
-                  </VBox>
-
-                  <VBox fx:id="adminPanel" spacing="10.0" style="-fx-background-color: #fff0f5; -fx-padding: 10; -fx-border-color: #ffb6c1; -fx-border-radius: 5;">
-                     <children>
-                        <Label text="Công cụ Quản trị viên" textFill="#8b0000">
-                           <font><Font name="System Bold" size="14.0" /></font>
-                        </Label>
-                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleManageUsers" style="-fx-background-color: #ffb6c1; -fx-cursor: hand;" text="Quản lý người dùng" />
-                        <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleDeleteAuction" style="-fx-background-color: #ff6347; -fx-text-fill: white; -fx-cursor: hand;" text="Hủy/Xóa phiên đấu giá này" />
-                     </children>
-                  </VBox>
-
-               </children>
-            </VBox>
-         </content>
-      </ScrollPane>
-   </right>
-</BorderPane>
+                <StackPane fx:id="contentHost" styleClass="content-host" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS" />
+            </children>
+        </HBox>
+    </children>
+</AnchorPane>

@@ -3,6 +3,7 @@ package com.auction.client.controller;
 import com.auction.client.Client;
 import com.auction.client.MainApp;
 import com.auction.model.Item;
+import com.auction.client.ui.DialogStyleUtil;
 import com.auction.network.dto.CreateItemRequest;
 import com.auction.network.dto.CreateItemResponse;
 import com.auction.network.dto.ErrorResponse;
@@ -90,6 +91,7 @@ public class CreateItemDialogController {
             MainApp.cacheItem(item);
 
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
+            DialogStyleUtil.styleAlert(alert);
             alert.setTitle("Thành công");
             alert.setHeaderText(null);
             alert.setContentText("Sản phẩm đã được tạo thành công! ID: " + item.getId());

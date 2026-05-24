@@ -11,60 +11,55 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.text.Font?>
 
-<VBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="420.0" prefWidth="500.0" spacing="15.0" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.CreateAuctionDialogController">
+<VBox styleClass="dialog-pane" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefWidth="520.0" spacing="20.0" xmlns="http://javafx.com/javafx/17.0.6" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.CreateAuctionDialogController">
    <padding>
-      <Insets bottom="15.0" left="15.0" right="15.0" top="15.0" />
+      <Insets bottom="24.0" left="24.0" right="24.0" top="24.0" />
    </padding>
    <children>
-      <Label text="Tạo Phiên Đấu Giá Mới">
-         <font>
-            <Font name="System Bold" size="18.0" />
-         </font>
-      </Label>
-      <GridPane hgap="10.0" vgap="10.0">
+      <Label text="Tạo Phiên Đấu Giá Mới" styleClass="section-title" />
+      <GridPane hgap="12.0" vgap="14.0">
         <columnConstraints>
-          <ColumnConstraints halignment="RIGHT" minWidth="120.0" prefWidth="120.0" />
-          <ColumnConstraints hgrow="ALWAYS" minWidth="10.0" prefWidth="280.0" />
+          <ColumnConstraints halignment="RIGHT" minWidth="130.0" prefWidth="140.0" />
+          <ColumnConstraints hgrow="ALWAYS" minWidth="10.0" prefWidth="260.0" />
         </columnConstraints>
         <rowConstraints>
-          <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
-          <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
-          <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
-          <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
-          <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
-          <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
+          <RowConstraints minHeight="10.0" prefHeight="40.0" vgrow="SOMETIMES" />
+          <RowConstraints minHeight="10.0" prefHeight="40.0" vgrow="SOMETIMES" />
+          <RowConstraints minHeight="10.0" prefHeight="40.0" vgrow="SOMETIMES" />
+          <RowConstraints minHeight="10.0" prefHeight="40.0" vgrow="SOMETIMES" />
+          <RowConstraints minHeight="10.0" prefHeight="40.0" vgrow="SOMETIMES" />
+          <RowConstraints minHeight="10.0" prefHeight="20.0" vgrow="SOMETIMES" />
         </rowConstraints>
          <children>
-            <Label text="Chọn Sản Phẩm:" />
-            <ComboBox fx:id="itemComboBox" prefHeight="30.0" GridPane.columnIndex="1" />
+            <Label text="Chọn Sản Phẩm:" styleClass="detail-label" />
+            <ComboBox fx:id="itemComboBox" styleClass="dashboard-combo" prefHeight="40.0" prefWidth="260.0" GridPane.columnIndex="1" />
 
-            <Label text="Giá Khởi Điểm:" GridPane.rowIndex="1" />
-            <Label fx:id="startPriceLabel" prefHeight="30.0" text="Chọn sản phẩm để xem giá khởi điểm" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+            <Label text="Giá Khởi Điểm:" styleClass="detail-label" GridPane.rowIndex="1" />
+            <Label fx:id="startPriceLabel" styleClass="detail-value" prefHeight="40.0" text="Chọn sản phẩm để xem giá khởi điểm" GridPane.columnIndex="1" GridPane.rowIndex="1" />
 
-            <Label text="Bước Nhảy tối thiểu:" GridPane.rowIndex="2" />
-            <TextField fx:id="minStepField" prefHeight="30.0" promptText="Bước nhảy tối thiểu (VNĐ)" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+            <Label text="Bước Nhảy tối thiểu:" styleClass="detail-label" GridPane.rowIndex="2" />
+            <TextField fx:id="minStepField" styleClass="dashboard-input" prefHeight="40.0" promptText="Bước nhảy tối thiểu (VNĐ)" GridPane.columnIndex="1" GridPane.rowIndex="2" />
 
-            <Label text="Thời Gian (phút):" GridPane.rowIndex="3" />
-            <Spinner fx:id="durationSpinner" prefHeight="30.0" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+            <Label text="Thời Gian (phút):" styleClass="detail-label" GridPane.rowIndex="3" />
+            <Spinner fx:id="durationSpinner" prefHeight="40.0" prefWidth="150.0" GridPane.columnIndex="1" GridPane.rowIndex="3" />
 
-            <Label text="Thời gian Bắt Đầu:" GridPane.rowIndex="4" />
+            <Label text="Thời gian Bắt Đầu:" styleClass="detail-label" GridPane.rowIndex="4" />
             <HBox alignment="CENTER_LEFT" spacing="8.0" GridPane.columnIndex="1" GridPane.rowIndex="4">
                <children>
-                  <Spinner fx:id="startHourSpinner" prefHeight="30.0" prefWidth="90.0" />
-                  <Label text=":" />
-                  <Spinner fx:id="startMinuteSpinner" prefHeight="30.0" prefWidth="90.0" />
+                  <Spinner fx:id="startHourSpinner" prefHeight="40.0" prefWidth="90.0" />
+                  <Label text=":" styleClass="detail-value" />
+                  <Spinner fx:id="startMinuteSpinner" prefHeight="40.0" prefWidth="90.0" />
                </children>
             </HBox>
 
-            <Label fx:id="errorLabel" text="" textFill="#ff0000" GridPane.columnIndex="1" GridPane.rowIndex="5" />
+            <Label fx:id="errorLabel" text="" textFill="#ff6b6b" styleClass="detail-label" GridPane.columnIndex="1" GridPane.rowIndex="5" />
          </children>
       </GridPane>
-      <HBox alignment="CENTER_RIGHT" spacing="10.0">
+      <HBox alignment="CENTER_RIGHT" spacing="12.0">
          <children>
-            <Button mnemonicParsing="false" onAction="#handleCancel" style="-fx-background-color: #ffcccc; -fx-cursor: hand;" text="Hủy" />
-            <Button mnemonicParsing="false" onAction="#handleSubmit" style="-fx-background-color: #ccffcc; -fx-cursor: hand;" text="Tạo Phiên Đấu Giá" />
+            <Button mnemonicParsing="false" onAction="#handleCancel" styleClass="button-secondary" text="Hủy" />
+            <Button mnemonicParsing="false" onAction="#handleSubmit" styleClass="button-primary" text="Tạo Phiên Đấu Giá" />
          </children>
       </HBox>
    </children>

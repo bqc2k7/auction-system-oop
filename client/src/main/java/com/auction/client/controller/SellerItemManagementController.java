@@ -7,6 +7,7 @@ import com.auction.model.Art;
 import com.auction.model.Electronics;
 import com.auction.model.Item;
 import com.auction.model.Vehicle;
+import com.auction.client.ui.DialogStyleUtil;
 import com.auction.network.dto.DeleteItemRequest;
 import com.auction.network.dto.ErrorResponse;
 import com.auction.network.dto.SuccessResponse;
@@ -14,6 +15,7 @@ import com.auction.network.dto.UpdateItemRequest;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -27,6 +29,7 @@ import javafx.scene.control.TextField;
 
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 public class SellerItemManagementController {
@@ -47,6 +50,8 @@ public class SellerItemManagementController {
     @FXML private Button deleteButton;
 
     private final Set<Long> assignedItemIds = new HashSet<>();
+    private List<ItemRow> itemRows = List.of();
+    private ItemRow selectedRow;
     private Client client;
     private Runnable onChangedCallback;
 
@@ -54,6 +59,9 @@ public class SellerItemManagementController {
     public void initialize() {
         client = MainApp.getGlobalClient();
         typeComboBox.getItems().setAll("ELECTRONICS", "VEHICLE", "ART");
+        if (itemTable == null) {
+            return;
+        }
         idColumn.setCellValueFactory(cellData -> cellData.getValue().idProperty());
         nameColumn.setCellValueFactory(cellData -> cellData.getValue().nameProperty());
         typeColumn.setCellValueFactory(cellData -> cellData.getValue().typeProperty());
@@ -70,15 +78,42 @@ public class SellerItemManagementController {
         if (assignedIds != null) {
             assignedItemIds.addAll(assignedIds);
         }
-        itemTable.setItems(FXCollections.observableArrayList(
-                items.stream().map(item -> new ItemRow(item, assignedItemIds.contains(item.getId()))).toList()
-        ));
+        itemRows = items.stream()
+                .map(item -> new ItemRow(item, assignedItemIds.contains(item.getId())))
+                .toList();
+        if (itemTable == null) {
+            if (!itemRows.isEmpty()) {
+                showItem(itemRows.get(0));
+            } else {
+                clearForm();
+            }
+            return;
+        }
+        itemTable.setItems(FXCollections.observableArrayList(itemRows));
         if (!itemTable.getItems().isEmpty()) {
             itemTable.getSelectionModel().selectFirst();
         }
     }
 
+    public void selectItem(Long itemId) {
+        if (itemId == null) {
+            return;
+        }
+        Collection<ItemRow> rows = itemTable == null ? itemRows : itemTable.getItems();
+        for (ItemRow row : rows) {
+            if (itemId.equals(row.item().getId())) {
+                if (itemTable == null) {
+                    showItem(row);
+                } else {
+                    itemTable.getSelectionModel().select(row);
+                }
+                return;
+            }
+        }
+    }
+
     private void showItem(ItemRow row) {
+        selectedRow = row;
         if (row == null) {
             clearForm();
             return;
@@ -95,7 +130,7 @@ public class SellerItemManagementController {
 
     @FXML
     private void handleSave() {
-        ItemRow row = itemTable.getSelectionModel().getSelectedItem();
+        ItemRow row = getSelectedRow();
         if (row == null || row.locked()) {
             return;
         }
@@ -118,11 +153,12 @@ public class SellerItemManagementController {
 
     @FXML
     private void handleDelete() {
-        ItemRow row = itemTable.getSelectionModel().getSelectedItem();
+        ItemRow row = getSelectedRow();
         if (row == null || row.locked()) {
             return;
         }
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        DialogStyleUtil.styleAlert(confirm);
         confirm.setTitle("Xóa Item");
         confirm.setHeaderText(null);
         confirm.setContentText("Xóa Item #" + row.item().getId() + "?");
@@ -130,6 +166,11 @@ public class SellerItemManagementController {
             return;
         }
         sendRequest(new DeleteItemRequest(row.item().getId()), "Xóa Item thành công.");
+    }
+
+    @FXML
+    private void handleClose(ActionEvent event) {
+        closeDialog();
     }
 
     private void sendRequest(Object request, String successMessage) {
@@ -156,17 +197,30 @@ public class SellerItemManagementController {
 
     private void applySuccessfulChange(Object request) {
         if (request instanceof DeleteItemRequest) {
-            ItemRow selected = itemTable.getSelectionModel().getSelectedItem();
-            itemTable.getItems().remove(selected);
+            ItemRow selected = getSelectedRow();
+            if (itemTable != null) {
+                itemTable.getItems().remove(selected);
+            }
+            itemRows = itemRows.stream()
+                    .filter(row -> selected == null || !selected.item().getId().equals(row.item().getId()))
+                    .toList();
             clearForm();
             return;
         }
 
         if (request instanceof UpdateItemRequest updateRequest) {
             Item updatedItem = buildItem(updateRequest);
-            int selectedIndex = itemTable.getSelectionModel().getSelectedIndex();
-            itemTable.getItems().set(selectedIndex, new ItemRow(updatedItem, false));
-            itemTable.getSelectionModel().select(selectedIndex);
+            ItemRow updatedRow = new ItemRow(updatedItem, false);
+            if (itemTable != null) {
+                int selectedIndex = itemTable.getSelectionModel().getSelectedIndex();
+                itemTable.getItems().set(selectedIndex, updatedRow);
+                itemTable.getSelectionModel().select(selectedIndex);
+            } else {
+                showItem(updatedRow);
+            }
+            itemRows = itemRows.stream()
+                    .map(row -> updatedItem.getId().equals(row.item().getId()) ? updatedRow : row)
+                    .toList();
             MainApp.cacheItem(updatedItem);
         }
     }
@@ -190,8 +244,19 @@ public class SellerItemManagementController {
     }
 
     private void setBusy(boolean busy) {
-        ItemRow selected = itemTable.getSelectionModel().getSelectedItem();
+        ItemRow selected = getSelectedRow();
         setFormDisabled(busy || (selected != null && selected.locked()));
+    }
+
+    private ItemRow getSelectedRow() {
+        return itemTable == null ? selectedRow : itemTable.getSelectionModel().getSelectedItem();
+    }
+
+    private void closeDialog() {
+        if (saveButton != null && saveButton.getScene() != null) {
+            javafx.stage.Stage stage = (javafx.stage.Stage) saveButton.getScene().getWindow();
+            stage.close();
+        }
     }
 
     private void setFormDisabled(boolean disabled) {
@@ -205,11 +270,21 @@ public class SellerItemManagementController {
 
     private Double parsePrice() {
         try {
-            double price = Double.parseDouble(priceField.getText().trim());
+            double price = parseMoney(priceField.getText());
             return price > 0 ? price : null;
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    private double parseMoney(String text) {
+        String normalized = text == null ? "" : text.trim().replace("VND", "").trim();
+        if (normalized.indexOf('.') != normalized.lastIndexOf('.')) {
+            normalized = normalized.replace(".", "");
+        } else if (normalized.matches("\\d{1,3}\\.\\d{3}")) {
+            normalized = normalized.replace(".", "");
+        }
+        return Double.parseDouble(normalized);
     }
 
     private void clearForm() {
