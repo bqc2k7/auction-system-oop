@@ -70,7 +70,6 @@ auction-system/
 │   │   ├── SceneNavigator.java  # Quản lý chuyển đổi màn hình giao diện
 │   │   ├── MoneyFormatter.java  # Hỗ trợ định dạng hiển thị tiền tệ
 │   │   ├── AuctionDisplayIds.java # Định nghĩa các ID hiển thị bảng
-│   │   ├── TableAligner.java    # Căn lề cột dữ liệu trong bảng TableView
 │   │   ├── controller/      # Các Controller điều khiển giao diện chính
 │   │   │   ├── LoginController.java, RegisterController.java, DashboardController.java...
 │   │   │   ├── dashboard/   # Gói bổ trợ cho màn hình Dashboard chính (Tab, Context, Capabilities)
