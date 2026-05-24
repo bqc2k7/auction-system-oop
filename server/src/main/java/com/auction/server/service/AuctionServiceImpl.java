@@ -184,6 +184,10 @@ public class AuctionServiceImpl implements AuctionService {
 
     AuctionValidator.validateAuctionExists(auction, auctionId);
 
+    if (auction.getWinnerId() == null) {
+      throw new ValidationException("No winner for this auction");
+    }
+
     auction.markAsPaid(bidderId);
 
     auctionRepository.save(manager.getAllAuctions());
@@ -431,7 +435,7 @@ public class AuctionServiceImpl implements AuctionService {
 
   @Override
   public void cancelAuctionsBySeller(Long sellerId) {
-    if (itemService == null) {
+    if (itemService == null || sellerId == null) {
       return;
     }
 
@@ -461,6 +465,9 @@ public class AuctionServiceImpl implements AuctionService {
 
   @Override
   public void removeBidsByBidder(Long bidderId) {
+    if (bidderId == null) {
+      throw new ValidationException("Bidder id cannot be null");
+    }
     boolean changed = false;
     for (Auction auction : manager.getAllAuctions()) {
       synchronized (auction) {

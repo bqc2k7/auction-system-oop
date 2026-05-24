@@ -17,9 +17,9 @@ public final class ItemValidator {
         validateName(name);
         validateStartingPrice(startingPrice);
 
-        if (description == null) {
+        if (description == null || description.isBlank()) {
             throw new ValidationException(
-                "Description must not be null"
+                "Description must not be blank"
             );
         }
     }

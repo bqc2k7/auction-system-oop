@@ -193,5 +193,36 @@ public class UserServiceTest {
     User secondSessionUser = userService.login(username, PASSWORD);
     assertEquals(firstSessionUser.getId(), secondSessionUser.getId());
   }
+
+  @Test
+  void testSetBannedPreventsLoginUntilUnbanned() {
+    String username = uniqueUsername();
+    userService.register(new Bidder(username, PASSWORD, EMAIL, ADDRESS));
+
+    User createdUser = userService.login(username, PASSWORD);
+    userService.releaseSession(createdUser.getId());
+    userService.setBanned(createdUser.getId(), true);
+
+    assertThrows(AuthenticationException.class,
+        () -> userService.login(username, PASSWORD),
+        "User bị ban không được đăng nhập");
+
+    userService.setBanned(createdUser.getId(), false);
+
+    User unbannedUser = userService.login(username, PASSWORD);
+    assertEquals(createdUser.getId(), unbannedUser.getId());
+  }
+
+  @Test
+  void testSetBannedNullUserIdThrowsValidationException() {
+    assertThrows(ValidationException.class,
+        () -> userService.setBanned(null, true));
+  }
+
+  @Test
+  void testSetBannedUnknownUserThrowsValidationException() {
+    assertThrows(ValidationException.class,
+        () -> userService.setBanned(999L, true));
+  }
 }
 
