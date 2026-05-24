@@ -39,11 +39,8 @@
 }
 
 .sidebar-menu-icon {
-    -fx-text-fill: #94a3b8;
-    -fx-font-size: 16px;
-    -fx-font-weight: 700;
-    -fx-min-width: 18px;
-    -fx-alignment: center;
+    -fx-icon-size: 16;
+    -fx-icon-color: #94a3b8;
 }
 
 .sidebar-menu-text {
@@ -60,7 +57,7 @@
 
 .sidebar-menu-item:hover .sidebar-menu-icon,
 .sidebar-menu-item.active .sidebar-menu-icon {
-    -fx-text-fill: #7dd3fc;
+    -fx-icon-color: #7dd3fc;
 }
 
 .sidebar-menu-item:hover .sidebar-menu-text,

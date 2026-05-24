@@ -223,6 +223,17 @@ class DashboardControllerTest {
     }
 
     @Test
+    void dashboardViewFxmlUsesFontIconsForSidebarMenuEntries() {
+        String fxml = readResource("/com/auction/client/view/dashboard-view.fxml");
+
+        assertTrue(fxml.contains("iconLiteral=\"fas-tachometer-alt\""));
+        assertTrue(fxml.contains("iconLiteral=\"fas-box-open\""));
+        assertTrue(fxml.contains("iconLiteral=\"fas-gavel\""));
+        assertTrue(fxml.contains("iconLiteral=\"fas-users\""));
+        assertTrue(fxml.contains("iconLiteral=\"fas-history\""));
+    }
+
+    @Test
     void dashboardFxmlContainsContentHostOnlyForMainContent() {
         String fxml = readResource("/com/auction/client/view/dashboard-view.fxml");
 
