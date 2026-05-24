@@ -101,28 +101,49 @@ mvn package -DskipTests
 ```
 *(Nếu muốn chạy đầy đủ checkstyle và test, chỉ cần chạy lệnh `mvn package`)*
 
+### Kiểm thử và Xem độ bao phủ trực tiếp trên Terminal (Test Coverage với JaCoCo)
+
+*   **Bước 1: Chạy test để thu thập dữ liệu độ bao phủ**
+    ```bash
+    mvn verify
+    ```
+    *(Lưu ý: Nếu gặp lỗi thư mục target bị khóa bởi các ứng dụng hoặc tiến trình khác trên Windows khi dùng `mvn clean verify`, chỉ cần sử dụng lệnh `mvn verify` ở trên).*
+
+*   **Bước 2: Hiển thị kết quả độ bao phủ**
+    > [!IMPORTANT]
+    > Lệnh thống kê dưới đây sử dụng cú pháp đặc thù của PowerShell để đọc và phân tích dữ liệu CSV. Do đó,  **bắt buộc phải sử dụng cửa sổ terminal PowerShell** (không chạy được trên Command Prompt - cmd hay Git Bash):
+    ```powershell
+    $globalMiss = 0; $globalCov = 0; Get-ChildItem -Filter jacoco.csv -Recurse | Where-Object { $_.Directory.Name -eq 'jacoco' } | ForEach-Object { $lines = Import-Csv $_.FullName; $miss = ($lines | Measure-Object -Property LINE_MISSED -Sum).Sum; $cov = ($lines | Measure-Object -Property LINE_COVERED -Sum).Sum; $tot = $miss + $cov; if ($tot -gt 0) { $pct = [math]::Round(($cov / $tot) * 100, 2); Write-Output "$($_.Directory.Parent.Parent.Parent.Name) Module Coverage: $pct% ($cov/$tot lines)"; $globalMiss += $miss; $globalCov += $cov } }; $globalTot = $globalMiss + $globalCov; if ($globalTot -gt 0) { $globalPct = [math]::Round(($globalCov / $globalTot) * 100, 2); Write-Output "----------------------------------------"; Write-Output "TOTAL PROJECT COVERAGE: $globalPct% ($globalCov/$globalTot lines)" }
+    ```
+
+    **Kết quả hiển thị trên Terminal sẽ tương tự như sau:**
+    ```text
+    client Module Coverage: 44.63% (1080/2420 lines)
+    server Module Coverage: 84.00% (1003/1194 lines)
+    shared Module Coverage: 88.58% (411/464 lines)
+    ----------------------------------------
+    TOTAL PROJECT COVERAGE: 61.16% (2494/4078 lines)
+    ```
+
 ### Bước 2: Khởi động Server (Bắt buộc chạy trước)
 Để khởi chạy Server nhận kết nối:
-*   **Cách 1 (Dùng dòng lệnh):**
-    ```bash
-    java -jar server/target/server.jar
-    ```
-*   **Cách 2 (Trực tiếp từ IDE):** Chạy phương thức `main` trong file `AuctionServer.java`.
+```bash
+java -jar server/target/server.jar
+```
 
 ### Bước 3: Khởi động Client
 > [!NOTE]
-> Khi Server khởi động, tiến trình của nó sẽ chạy liên tục để lắng nghe kết nối và chiếm dụng (block) cửa sổ terminal hiện tại. Do đó, bạn **phải mở một cửa sổ Terminal (Command Prompt / PowerShell) mới**, cd tới thư mục root chứa pom.xml, rồi mới thực hiện lệnh chạy Client.
+> Khi Server khởi động, tiến trình của nó sẽ chạy liên tục để lắng nghe kết nối và chiếm dụng (block) cửa sổ terminal hiện tại. Do đó, **phải mở một cửa sổ Terminal (Command Prompt / PowerShell) mới**, cd tới thư mục root chứa pom.xml, rồi mới thực hiện lệnh chạy Client.
 
 Sau khi Server đã khởi động thành công và hiển thị thông báo `Auction Server Is Ready At Port: 3080`:
-*   **Cách 1 (Dùng dòng lệnh):** Khởi chạy client bằng lệnh:
-    ```bash
-    java -jar client/target/client.jar
-    ```
-*   **Cách 2 (Trực tiếp từ IDE):** Khởi chạy phương thức `main` trong file `com.auction.client.Launcher.java`.
+Khởi chạy client bằng lệnh:
+```bash
+java -jar client/target/client.jar
+```
 
 > [!TIP]
 > **Cách chạy nhiều Client đồng thời (để test concurrency/bidding):**
-> Bạn chỉ cần mở các cửa sổ Terminal mới (cmd/powershell/bash) độc lập, sau đó di chuyển đến thư mục dự án và chạy lại lệnh khởi động client ở trên cho mỗi cửa sổ:
+> Mở các cửa sổ Terminal mới (cmd/powershell/bash) độc lập, sau đó di chuyển đến thư mục dự án và chạy lại lệnh khởi động client ở trên cho mỗi cửa sổ:
 > ```bash
 > java -jar client/target/client.jar
 > ```
