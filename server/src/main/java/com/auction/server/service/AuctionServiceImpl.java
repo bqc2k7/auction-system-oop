@@ -75,7 +75,11 @@ public class AuctionServiceImpl implements AuctionService {
   private void notifyOutbid(Long auctionId, Long userId, double currentPrice,
                            double nextBidAmount, double maxAmount, boolean isLeader) {
     for (AuctionObserver observer : observers) {
-      observer.onAutoBidOutbid(auctionId, userId, currentPrice, nextBidAmount, maxAmount, isLeader);
+      try {
+        observer.onAutoBidOutbid(auctionId, userId, currentPrice, nextBidAmount, maxAmount, isLeader);
+      } catch (Exception e) {
+        System.out.println("[Cảnh báo] Lỗi khi gửi thông báo outbid: " + e.getMessage());
+      }
     }
   }
 

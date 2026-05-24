@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -104,6 +105,23 @@ class AuctionServiceAutoBidTest {
 
     assertTrue(observer.bidEvents.isEmpty());
     assertTrue(observer.outbidEvents.isEmpty());
+  }
+
+  @Test
+  void triggerAutoBidsObserverExceptionStillRemovesExhaustedBid() {
+    AutoBidManager.getInstance().addAutoBids(new AutoBid(AUTO_BIDDER_ID, EXHAUSTED_AUCTION_ID, 105.0));
+
+    service.removeObserver(observer);
+    service.addObserver(new RecordingObserver() {
+      @Override
+      public void onAutoBidOutbid(Long auctionId, Long userId, double currentPrice,
+                                  double nextBidAmount, double maxAmount, boolean isLeader) {
+        throw new RuntimeException("observer crashed");
+      }
+    });
+
+    assertDoesNotThrow(() -> service.triggerAutoBids(EXHAUSTED_AUCTION_ID));
+    assertTrue(AutoBidManager.getInstance().getAutoBidsForAuction(EXHAUSTED_AUCTION_ID).isEmpty());
   }
 
   private static Auction runningAuction(long auctionId) {

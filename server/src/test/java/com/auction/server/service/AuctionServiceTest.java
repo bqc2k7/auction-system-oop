@@ -1129,4 +1129,23 @@ public class AuctionServiceTest {
         )
     );
   }
+
+  @Test
+  void testNotifyAuctionUpdatedObserverExceptionDoesNotBreakCreateAuctionFlow() {
+    LocalDateTime startTime = LocalDateTime.now().plusHours(2);
+    LocalDateTime endTime = LocalDateTime.now().plusHours(3);
+
+    AuctionObserver brokenObserver = new RecordingObserver() {
+      @Override
+      public void onAuctionUpdated(Long auctionId, String eventType) {
+        throw new RuntimeException("observer crashed");
+      }
+    };
+
+    assertDoesNotThrow(() -> {
+      auctionService.addObserver(brokenObserver);
+      auctionService.createAuction(NEW_ITEM_ID, startTime, endTime, 50.0, 10L, "SELLER");
+    });
+  }
+
 }
