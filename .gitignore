@@ -53,6 +53,8 @@ CONTEXT.md
 docs/superpowers/
 tmp/
 .codegraph
+graphify-out
+.understand-anything
 # Ignore specific report files
 checkstyle-result.xml
 fix_report.md
