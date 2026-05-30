@@ -100,9 +100,9 @@ Hệ thống hỗ trợ khởi chạy theo một trong hai cách dưới đây t
 
 ### CÁCH 1: CHẠY TRỰC TIẾP TỪ FILE JAR ĐÓNG GÓI SẴN (Không cần clone code)
 
-Nếu bạn chỉ muốn chạy thử ứng dụng mà không cần clone toàn bộ mã nguồn và biên dịch thủ công, hãy tải các file chạy đã được đóng gói sẵn từ mục **Releases**:
+Nếu chỉ muốn chạy thử ứng dụng mà không cần clone toàn bộ mã nguồn và biên dịch thủ công, hãy tải các file chạy đã được đóng gói sẵn từ mục **Releases**:
 
-1.  **Chuẩn bị:** Tải 2 file `server.jar` và `client.jar` từ [GitHub Releases](https://github.com/bqc2k7/auction-system-oop/releases) và lưu vào cùng một thư mục trên máy tính của bạn.
+1.  **Chuẩn bị:** Tải 2 file `server.jar` và `client.jar` từ [GitHub Releases](https://github.com/bqc2k7/auction-system-oop/releases) và lưu vào cùng một thư mục.
 2.  **Khởi động Server:** Mở một cửa sổ Terminal (cmd/PowerShell) tại thư mục chứa 2 file `.jar` đó và chạy lệnh:
     ```bash
     java -jar server.jar
@@ -111,7 +111,7 @@ Nếu bạn chỉ muốn chạy thử ứng dụng mà không cần clone toàn 
     ```bash
     java -jar client.jar
     ```
-    *(Nếu muốn chạy giả lập nhiều Client tham gia đấu giá cùng lúc, bạn chỉ cần mở thêm các terminal mới tại cùng thư mục và lặp lại lệnh khởi chạy client ở trên).*
+    *(Nếu muốn chạy giả lập nhiều Client tham gia đấu giá cùng lúc, chỉ cần mở thêm các terminal mới tại cùng thư mục và lặp lại lệnh khởi chạy client ở trên).*
 
 ---
 
@@ -209,5 +209,5 @@ java -jar client/target/client.jar
 
 ## 🔗 7. Tài liệu báo cáo & Demo
 
-*   **Báo cáo dự án (PDF):** [Đang cập nhật - Nhấp để xem báo cáo]() *(Nhóm tự bổ sung link sau)*
-*   **Video chạy thử nghiệm Demo:** [Đang cập nhật - Nhấp để xem video]() *(Nhóm tự bổ sung link sau)*
+*   **Báo cáo dự án (PDF):** [https://drive.google.com/drive/folders/1Jeri-kqYZsk1HLjEArjg-Utk3WbLQWFd?usp=sharing]() 
+*   **Video chạy thử nghiệm Demo:** [https://www.youtube.com/watch?v=SUDHw22KdhY]() 
