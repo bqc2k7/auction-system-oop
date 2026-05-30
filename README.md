@@ -209,5 +209,5 @@ java -jar client/target/client.jar
 
 ## 🔗 7. Tài liệu báo cáo & Demo
 
-*   **Báo cáo dự án (PDF):** [https://drive.google.com/drive/folders/1Jeri-kqYZsk1HLjEArjg-Utk3WbLQWFd?usp=sharing]() 
-*   **Video chạy thử nghiệm Demo:** [https://www.youtube.com/watch?v=SUDHw22KdhY]() 
+*   **Báo cáo dự án (PDF): https://drive.google.com/drive/folders/1Jeri-kqYZsk1HLjEArjg-Utk3WbLQWFd?usp=sharing 
+*   **Video chạy thử nghiệm Demo: https://www.youtube.com/watch?v=SUDHw22KdhY
