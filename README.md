@@ -94,14 +94,37 @@ Sau khi tiến hành đóng gói dự án thông qua Maven, các file `.jar` ch�
 
 ## 🚀 5. Hướng dẫn xây dựng và Chạy hệ thống
 
-### Bước 1: Biên dịch và Đóng gói dự án
-Mở terminal tại thư mục root của repo (nơi chứa file `pom.xml`) và chạy lệnh sau để build ra các file executable fat JAR:
+Hệ thống hỗ trợ khởi chạy theo một trong hai cách dưới đây tùy thuộc vào nhu cầu kiểm thử:
+
+---
+
+### CÁCH 1: CHẠY TRỰC TIẾP TỪ FILE JAR ĐÓNG GÓI SẴN (Không cần clone code)
+
+Nếu bạn chỉ muốn chạy thử ứng dụng mà không cần clone toàn bộ mã nguồn và biên dịch thủ công, hãy tải các file chạy đã được đóng gói sẵn từ mục **Releases**:
+
+1.  **Chuẩn bị:** Tải 2 file `server.jar` và `client.jar` từ [GitHub Releases](https://github.com/bqc2k7/auction-system-oop/releases) và lưu vào cùng một thư mục trên máy tính của bạn.
+2.  **Khởi động Server:** Mở một cửa sổ Terminal (cmd/PowerShell) tại thư mục chứa 2 file `.jar` đó và chạy lệnh:
+    ```bash
+    java -jar server.jar
+    ```
+3.  **Khởi động Client:** **Mở thêm một cửa sổ Terminal mới** tại thư mục đó và chạy lệnh:
+    ```bash
+    java -jar client.jar
+    ```
+    *(Nếu muốn chạy giả lập nhiều Client tham gia đấu giá cùng lúc, bạn chỉ cần mở thêm các terminal mới tại cùng thư mục và lặp lại lệnh khởi chạy client ở trên).*
+
+---
+
+### CÁCH 2: CHẠY TỪ MÃ NGUỒN (Clone & Tự biên dịch)
+
+#### Bước 1: Biên dịch và Đóng gói dự án
+Mở terminal tại thư mục root của dự án (nơi chứa file `pom.xml`) và chạy lệnh sau để build ra các file executable fat JAR:
 ```bash
 mvn package -DskipTests
 ```
 *(Nếu muốn chạy đầy đủ checkstyle và test, chỉ cần chạy lệnh `mvn package`)*
 
-### Kiểm thử và Xem độ bao phủ trực tiếp trên Terminal (Test Coverage với JaCoCo)
+#### Kiểm thử và Xem độ bao phủ trực tiếp trên Terminal (Test Coverage với JaCoCo)
 
 *   **Bước 1: Chạy test để thu thập dữ liệu độ bao phủ**
     ```bash
@@ -125,15 +148,15 @@ mvn package -DskipTests
     TOTAL PROJECT COVERAGE: 61.16% (2494/4078 lines)
     ```
 
-### Bước 2: Khởi động Server (Bắt buộc chạy trước)
+#### Bước 2: Khởi động Server (Bắt buộc chạy trước)
 Để khởi chạy Server nhận kết nối:
 ```bash
 java -jar server/target/server.jar
 ```
 
-### Bước 3: Khởi động Client
+#### Bước 3: Khởi động Client
 > [!NOTE]
-> Khi Server khởi động, tiến trình của nó sẽ chạy liên tục để lắng nghe kết nối và chiếm dụng (block) cửa sổ terminal hiện tại. Do đó, **phải mở một cửa sổ Terminal (Command Prompt / PowerShell) mới**, cd tới thư mục root chứa pom.xml, rồi mới thực hiện lệnh chạy Client.
+> Khi Server khởi động, tiến trình của nó sẽ chạy liên tục để lắng nghe kết nối và chiếm dụng (block) cửa sổ terminal hiện tại. Do đó, bạn **phải mở một cửa sổ Terminal (Command Prompt / PowerShell) mới**, cd tới thư mục root chứa pom.xml, rồi mới thực hiện lệnh chạy Client.
 
 Sau khi Server đã khởi động thành công và hiển thị thông báo `Auction Server Is Ready At Port: 3080`:
 Khởi chạy client bằng lệnh:
@@ -143,7 +166,7 @@ java -jar client/target/client.jar
 
 > [!TIP]
 > **Cách chạy nhiều Client đồng thời (để test concurrency/bidding):**
-> Mở các cửa sổ Terminal mới (cmd/powershell/bash) độc lập, sau đó di chuyển đến thư mục dự án và chạy lại lệnh khởi động client ở trên cho mỗi cửa sổ:
+> Bạn chỉ cần mở các cửa sổ Terminal mới (cmd/powershell/bash) độc lập, sau đó di chuyển đến thư mục dự án và chạy lại lệnh khởi động client ở trên cho mỗi cửa sổ:
 > ```bash
 > java -jar client/target/client.jar
 > ```
