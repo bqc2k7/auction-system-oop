@@ -1,7 +1,7 @@
 [![Java CI — Build, Test & Checkstyle](https://github.com/bqc2k7/auction-system-oop/actions/workflows/build.yml/badge.svg)](https://github.com/bqc2k7/auction-system-oop/actions/workflows/build.yml)
 
 # Hệ thống Đấu giá trực tuyến (Online Auction System)
-> Dự án bài tập lớn môn Lập trình nâng cao (IT3100) - Nhóm 4. Hệ thống đấu giá thời gian thực sử dụng kiến trúc Client-Server với giao diện JavaFX.
+> Dự án bài tập lớn môn Lập trình nâng cao (Lớp 2526II_UET.CS2043_9) - Nhóm 4. Hệ thống đấu giá thời gian thực sử dụng kiến trúc Client-Server với giao diện JavaFX.
 
 ## 📝 1. Mô tả bài toán và Phạm vi hệ thống
 
@@ -47,27 +47,38 @@ Dự án được cấu trúc thành 3 module Maven độc lập:
 auction-system/
 ├── shared/                  # Code dùng chung cho cả Client và Server
 │   ├── src/main/java/com/auction/
-│   │   ├── model/           # User (Admin, Bidder, Seller), Item (Art, Electronics, Vehicle), Auction, Bid
+│   │   ├── model/           # User (Admin, Bidder, Seller), Item (Art, Electronics, Vehicle), Auction, Bid, AutoBid
 │   │   ├── network/dto/     # Các đối tượng DTO truyền nhận dữ liệu qua Socket
 │   │   ├── exception/       # Các ngoại lệ nghiệp vụ (InvalidBidException, AuctionClosedException...)
-│   │   └── util/            # AppConstant (Hằng số hệ thống, cổng kết nối, đường dẫn lưu trữ)
+│   │   └── util/            # AppConstant (Hằng số hệ thống), BidIncrementUtil (Xử lý bước giá)
 ├── server/                  # Logic xử lý và quản trị phía Server
 │   ├── src/main/java/
 │   │   ├── AuctionServer.java     # Entry point khởi động Server
 │   │   ├── ConnectedClient.java   # Tiếp nhận và xử lý kết nối cho từng client (Luồng riêng)
 │   │   └── com/auction/server/
 │   │       ├── service/     # Lớp nghiệp vụ (AuctionServiceImpl, UserServiceImpl, ItemServiceImpl)
-│   │       ├── manager/     # AuctionManager (Quản lý in-memory RAM - Singleton Pattern)
+│   │       ├── manager/     # Quản lý dữ liệu trong bộ nhớ (AuctionManager, AutoBidManager)
 │   │       ├── repository/  # Đọc/ghi dữ liệu bền vững (.dat) qua Object Serialization
-│   │       ├── factory/     # ItemCreator (Khởi tạo các loại Item - Factory Method Pattern)
-│   │       └── validator/   # Kiểm tra tính hợp lệ dữ liệu đầu vào
+│   │       ├── factory/     # Khởi tạo các loại Item (Art, Electronics, Vehicle) dùng Factory Method
+│   │       ├── util/        # PasswordUtil (Mã hóa mật khẩu SHA-256)
+│   │       └── validator/   # Kiểm tra tính hợp lệ dữ liệu đầu vào (Auction, Item, User Validator)
 ├── client/                  # Giao diện người dùng JavaFX (Client)
 │   ├── src/main/java/com/auction/client/
 │   │   ├── Launcher.java    # Khởi chạy ứng dụng (tránh các xung đột đồ họa JavaFX)
 │   │   ├── MainApp.java     # Cấu hình JavaFX Application & Client Socket Global
 │   │   ├── Client.java      # Thành phần client chính xử lý kết nối/giao tiếp với server
-│   │   └── controller/      # Các Controller điều hướng giao diện (Login, Register, Dashboard, Dialogs...)
-│   └── src/main/resources/com/auction/client/view/  # Các file giao diện FXML và CSS styling
+│   │   ├── SceneNavigator.java  # Quản lý chuyển đổi màn hình giao diện
+│   │   ├── MoneyFormatter.java  # Hỗ trợ định dạng hiển thị tiền tệ
+│   │   ├── AuctionDisplayIds.java # Định nghĩa các ID hiển thị bảng
+│   │   ├── controller/      # Các Controller điều khiển giao diện chính
+│   │   │   ├── LoginController.java, RegisterController.java, DashboardController.java...
+│   │   │   ├── dashboard/   # Gói bổ trợ cho màn hình Dashboard chính (Tab, Context, Capabilities)
+│   │   │   │   └── viewmodel/ # Các lớp ViewModel hỗ trợ hiển thị dữ liệu bảng và chi tiết
+│   │   │   └── subview/     # Các Controller cho các màn hình con (Tab View quản lý, danh sách)
+│   │   └── ui/              # Tiện ích giao diện (DialogStyleUtil thiết lập phong cách cửa sổ)
+│   └── src/main/resources/com/auction/client/view/  # Các file tài nguyên FXML và CSS styling
+│       ├── styles/          # File CSS định dạng giao diện (auth.css, dashboard.css)
+│       └── subview/         # File FXML của các màn hình con (quản lý, đấu giá, lịch sử)
 ```
 
 ---
@@ -83,31 +94,75 @@ Sau khi tiến hành đóng gói dự án thông qua Maven, các file `.jar` ch�
 
 ## 🚀 5. Hướng dẫn xây dựng và Chạy hệ thống
 
-### Bước 1: Biên dịch và Đóng gói dự án
-Mở terminal tại thư mục root của repo (nơi chứa file `pom.xml`) và chạy lệnh sau để build ra các file executable fat JAR:
+Hệ thống hỗ trợ khởi chạy theo một trong hai cách dưới đây tùy thuộc vào nhu cầu kiểm thử:
+
+---
+
+### CÁCH 1: CHẠY TRỰC TIẾP TỪ FILE JAR ĐÓNG GÓI SẴN (Không cần clone code)
+
+Nếu chỉ muốn chạy thử ứng dụng mà không cần clone toàn bộ mã nguồn và biên dịch thủ công, hãy tải các file chạy đã được đóng gói sẵn từ mục **Releases**:
+
+1.  **Chuẩn bị:** Tải 2 file `server.jar` và `client.jar` từ [GitHub Releases](https://github.com/bqc2k7/auction-system-oop/releases) và lưu vào cùng một thư mục.
+2.  **Khởi động Server:** Mở một cửa sổ Terminal (cmd/PowerShell) tại thư mục chứa 2 file `.jar` đó và chạy lệnh:
+    ```bash
+    java -jar server.jar
+    ```
+3.  **Khởi động Client:** **Mở thêm một cửa sổ Terminal mới** tại thư mục đó và chạy lệnh:
+    ```bash
+    java -jar client.jar
+    ```
+    *(Nếu muốn chạy giả lập nhiều Client tham gia đấu giá cùng lúc, chỉ cần mở thêm các terminal mới tại cùng thư mục và lặp lại lệnh khởi chạy client ở trên).*
+
+---
+
+### CÁCH 2: CHẠY TỪ MÃ NGUỒN (Clone & Tự biên dịch)
+
+#### Bước 1: Biên dịch và Đóng gói dự án
+Mở terminal tại thư mục root của dự án (nơi chứa file `pom.xml`) và chạy lệnh sau để build ra các file executable fat JAR:
 ```bash
 mvn package -DskipTests
 ```
 *(Nếu muốn chạy đầy đủ checkstyle và test, chỉ cần chạy lệnh `mvn package`)*
 
-### Bước 2: Khởi động Server (Bắt buộc chạy trước)
-Để khởi chạy Server nhận kết nối:
-*   **Cách 1 (Dùng dòng lệnh):**
-    ```bash
-    java -jar server/target/server.jar
-    ```
-*   **Cách 2 (Trực tiếp từ IDE):** Chạy phương thức `main` trong file `AuctionServer.java`.
+#### Kiểm thử và Xem độ bao phủ trực tiếp trên Terminal (Test Coverage với JaCoCo)
 
-### Bước 3: Khởi động Client
+*   **Bước 1: Chạy test để thu thập dữ liệu độ bao phủ**
+    ```bash
+    mvn verify
+    ```
+    *(Lưu ý: Nếu gặp lỗi thư mục target bị khóa bởi các ứng dụng hoặc tiến trình khác trên Windows khi dùng `mvn clean verify`, chỉ cần sử dụng lệnh `mvn verify` ở trên).*
+
+*   **Bước 2: Hiển thị kết quả độ bao phủ**
+    > [!IMPORTANT]
+    > Lệnh thống kê dưới đây sử dụng cú pháp đặc thù của PowerShell để đọc và phân tích dữ liệu CSV. Do đó,  **bắt buộc phải sử dụng cửa sổ terminal PowerShell** (không chạy được trên Command Prompt - cmd hay Git Bash):
+    ```powershell
+    $globalMiss = 0; $globalCov = 0; Get-ChildItem -Filter jacoco.csv -Recurse | Where-Object { $_.Directory.Name -eq 'jacoco' } | ForEach-Object { $lines = Import-Csv $_.FullName; $miss = ($lines | Measure-Object -Property LINE_MISSED -Sum).Sum; $cov = ($lines | Measure-Object -Property LINE_COVERED -Sum).Sum; $tot = $miss + $cov; if ($tot -gt 0) { $pct = [math]::Round(($cov / $tot) * 100, 2); Write-Output "$($_.Directory.Parent.Parent.Parent.Name) Module Coverage: $pct% ($cov/$tot lines)"; $globalMiss += $miss; $globalCov += $cov } }; $globalTot = $globalMiss + $globalCov; if ($globalTot -gt 0) { $globalPct = [math]::Round(($globalCov / $globalTot) * 100, 2); Write-Output "----------------------------------------"; Write-Output "TOTAL PROJECT COVERAGE: $globalPct% ($globalCov/$globalTot lines)" }
+    ```
+
+    **Kết quả hiển thị trên Terminal sẽ tương tự như sau:**
+    ```text
+    client Module Coverage: 44.63% (1080/2420 lines)
+    server Module Coverage: 84.00% (1003/1194 lines)
+    shared Module Coverage: 88.58% (411/464 lines)
+    ----------------------------------------
+    TOTAL PROJECT COVERAGE: 61.16% (2494/4078 lines)
+    ```
+
+#### Bước 2: Khởi động Server (Bắt buộc chạy trước)
+Để khởi chạy Server nhận kết nối:
+```bash
+java -jar server/target/server.jar
+```
+
+#### Bước 3: Khởi động Client
 > [!NOTE]
 > Khi Server khởi động, tiến trình của nó sẽ chạy liên tục để lắng nghe kết nối và chiếm dụng (block) cửa sổ terminal hiện tại. Do đó, bạn **phải mở một cửa sổ Terminal (Command Prompt / PowerShell) mới**, cd tới thư mục root chứa pom.xml, rồi mới thực hiện lệnh chạy Client.
 
 Sau khi Server đã khởi động thành công và hiển thị thông báo `Auction Server Is Ready At Port: 3080`:
-*   **Cách 1 (Dùng dòng lệnh):** Khởi chạy client bằng lệnh:
-    ```bash
-    java -jar client/target/client.jar
-    ```
-*   **Cách 2 (Trực tiếp từ IDE):** Khởi chạy phương thức `main` trong file `com.auction.client.Launcher.java`.
+Khởi chạy client bằng lệnh:
+```bash
+java -jar client/target/client.jar
+```
 
 > [!TIP]
 > **Cách chạy nhiều Client đồng thời (để test concurrency/bidding):**
@@ -154,5 +209,5 @@ Sau khi Server đã khởi động thành công và hiển thị thông báo `Au
 
 ## 🔗 7. Tài liệu báo cáo & Demo
 
-*   **Báo cáo dự án (PDF):** [Đang cập nhật - Nhấp để xem báo cáo]() *(Nhóm tự bổ sung link sau)*
-*   **Video chạy thử nghiệm Demo:** [Đang cập nhật - Nhấp để xem video]() *(Nhóm tự bổ sung link sau)*
+*   **Báo cáo dự án (PDF)**: https://drive.google.com/drive/folders/1Jeri-kqYZsk1HLjEArjg-Utk3WbLQWFd?usp=sharing 
+*   **Video chạy thử nghiệm Demo**: https://www.youtube.com/watch?v=SUDHw22KdhY
