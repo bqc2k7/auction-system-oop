@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.chart.LineChart?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="12.0" styleClass="subview-root" xmlns="http://javafx.com/javafx/17.0.6" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.controller.subview.BidderAuctionDetailViewController">
+    <children>
+        <HBox alignment="CENTER_LEFT" spacing="12.0">
+            <styleClass>
+                <String fx:value="dashboard-panel" />
+                <String fx:value="subview-toolbar" />
+            </styleClass>
+            <padding>
+                <Insets bottom="14.0" left="16.0" right="16.0" top="14.0" />
+            </padding>
+            <children>
+                <Button minWidth="96.0" mnemonicParsing="false" onAction="#handleBack" styleClass="button-secondary" text="Quay lại" />
+                <Label fx:id="titleLabel" styleClass="subview-title" text="Chi tiết phòng đấu giá" />
+                <HBox fx:id="statusBadgeContainer" alignment="CENTER_LEFT" />
+                <Region HBox.hgrow="ALWAYS" />
+            </children>
+        </HBox>
+
+        <VBox spacing="12.0" VBox.vgrow="ALWAYS">
+            <children>
+                <HBox alignment="TOP_LEFT" spacing="16.0" VBox.vgrow="ALWAYS">
+                    <children>
+                        <VBox spacing="8.0" styleClass="chart-card" HBox.hgrow="ALWAYS" VBox.vgrow="ALWAYS">
+                            <padding>
+                                <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
+                            </padding>
+                            <children>
+                                <Label styleClass="section-title" text="Biểu đồ giá" />
+                                <LineChart fx:id="priceBidLineChart" animated="false" createSymbols="true" legendVisible="false" styleClass="price-bid-line-chart" VBox.vgrow="ALWAYS">
+                                    <xAxis>
+                                        <NumberAxis fx:id="bidCountAxis" autoRanging="true" forceZeroInRange="true" label="Lượt đấu giá" />
+                                    </xAxis>
+                                    <yAxis>
+                                        <NumberAxis fx:id="priceAxis" autoRanging="true" forceZeroInRange="false" label="Giá (VND)" />
+                                    </yAxis>
+                                </LineChart>
+                            </children>
+                        </VBox>
+
+                        <VBox fx:id="bidPanel" maxWidth="460.0" minWidth="380.0" prefWidth="420.0" spacing="8.0" styleClass="dashboard-panel" HBox.hgrow="NEVER">
+                            <padding>
+                                <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
+                            </padding>
+                            <children>
+                                <Label styleClass="section-title" text="Đặt giá" />
+                                <Label fx:id="minStepLabel" styleClass="detail-label" text="" />
+                                <TextField fx:id="bidAmountField" promptText="Nhập số tiền..." styleClass="dashboard-input" />
+                                <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handlePlaceBid" styleClass="button-primary" text="Đặt giá" />
+                                <Separator />
+                                <Label styleClass="section-title" text="Auto-bid" />
+                                <TextField fx:id="maxPriceField" promptText="Giá tối đa..." styleClass="dashboard-input" />
+                                <Button fx:id="autoBidToggleButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#handleToggleAutoBid" styleClass="button-secondary" text="Bật Auto-bid" />
+                            </children>
+                        </VBox>
+                    </children>
+                </HBox>
+
+                <HBox alignment="TOP_LEFT" spacing="16.0">
+                    <children>
+                        <VBox minWidth="320.0" prefWidth="320.0" maxWidth="320.0" minHeight="340.0" prefHeight="340.0" maxHeight="340.0" spacing="4.0" HBox.hgrow="NEVER">
+                            <styleClass>
+                                <String fx:value="dashboard-panel" />
+                                <String fx:value="product-info-card" />
+                            </styleClass>
+                            <padding>
+                                <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+                            </padding>
+                            <children>
+                                <Label styleClass="section-title" text="Thông tin sản phẩm" />
+                                <Label styleClass="detail-label" text="Giá khởi điểm" />
+                            <Label fx:id="startingPriceLabel" text="">
+                                <styleClass>
+                                    <String fx:value="detail-price-value" />
+                                    <String fx:value="product-info-price-value" />
+                                </styleClass>
+                            </Label>
+                                <Label fx:id="currentPriceCaptionLabel" styleClass="detail-label" text="Giá hiện tại:" />
+                            <Label fx:id="currentPriceLabel" text="">
+                                <styleClass>
+                                    <String fx:value="detail-price-value" />
+                                    <String fx:value="product-info-price-value" />
+                                </styleClass>
+                            </Label>
+                                <Label styleClass="detail-label" text="Danh mục" />
+                            <Label fx:id="categoryLabel" text="" wrapText="false">
+                                <styleClass>
+                                    <String fx:value="detail-price-value" />
+                                    <String fx:value="detail-category-value" />
+                                </styleClass>
+                            </Label>
+                            </children>
+                        </VBox>
+                        <VBox spacing="10.0" minHeight="340.0" prefHeight="340.0" maxHeight="340.0" HBox.hgrow="ALWAYS">
+                            <styleClass>
+                                <String fx:value="dashboard-panel" />
+                                <String fx:value="product-description-card" />
+                            </styleClass>
+                            <padding>
+                                <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+                            </padding>
+                            <children>
+                            <Label text="Mô tả">
+                                <styleClass>
+                                    <String fx:value="section-title" />
+                                    <String fx:value="product-description-title" />
+                                </styleClass>
+                            </Label>
+                                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="product-description-scroll" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS">
+                                    <content>
+                                    <Label fx:id="productDescriptionLabel" maxWidth="1.7976931348623157E308" text="" wrapText="true">
+                                        <styleClass>
+                                            <String fx:value="detail-description-label" />
+                                            <String fx:value="product-description-body" />
+                                        </styleClass>
+                                    </Label>
+                                    </content>
+                                </ScrollPane>
+                            </children>
+                        </VBox>
+                        <VBox maxWidth="460.0" minWidth="380.0" prefWidth="420.0" minHeight="340.0" prefHeight="340.0" maxHeight="340.0" spacing="8.0" styleClass="dashboard-panel" HBox.hgrow="NEVER">
+                            <padding>
+                                <Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
+                            </padding>
+                            <children>
+                                <Label styleClass="section-title" text="Lịch sử đặt giá" />
+                                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="bid-history-scroll" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS">
+                                    <content>
+                                        <VBox fx:id="bidHistoryContainer" fillWidth="true" spacing="0.0" styleClass="bid-history-container" />
+                                    </content>
+                                </ScrollPane>
+                            </children>
+                        </VBox>
+                    </children>
+                </HBox>
+            </children>
+        </VBox>
+    </children>
+</VBox>

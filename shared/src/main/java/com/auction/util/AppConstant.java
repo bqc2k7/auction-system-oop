@@ -1,11 +1,17 @@
 package com.auction.util;
 
+import java.nio.file.Path;
+
 public final class AppConstant {
 
     // ================= FILE PATH =================
-    public static final String USER_FILE = "shared/data/users.dat";
-    public static final String ITEM_FILE = "shared/data/items.dat";
-    public static final String AUCTION_FILE = "shared/data/auctions.dat";
+    public static final Path USER_FILE =
+        Path.of(System.getProperty("user.home"), "data", "users.dat");
+    public static final Path ITEM_FILE =
+        Path.of(System.getProperty("user.home"), "data", "items.dat");
+
+    public static final Path AUCTION_FILE =
+        Path.of(System.getProperty("user.home"), "data", "auctions.dat");
 
     // ================= VALIDATION =================
     public static final int USERNAME_MIN_LENGTH = 3;
@@ -34,8 +40,15 @@ public final class AppConstant {
     public static final boolean AUCTION_ACTIVE = true;
     public static final boolean AUCTION_INACTIVE = false;
 
+    // ================= SERVER =================
+    public static final int SERVER_PORT = 3080;
+
     // ================= PRIVATE CONSTRUCTOR =================
     private AppConstant() {
         // tránh tạo object
     }
+
+    // ================= ANTI_SNIPING =================
+    public static final long ANTI_SNIPING_THRESHOLD_SECONDS = 120;
+    public static final long ANTI_SNIPING_EXTENSION_SECONDS = 120;
 }

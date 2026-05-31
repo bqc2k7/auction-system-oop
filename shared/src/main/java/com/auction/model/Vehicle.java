@@ -1,18 +1,22 @@
 package com.auction.model;
 
 public class Vehicle extends Item {
-    private static final long serialVersionUID = 1L;
+  private static final long serialVersionUID = 1L;
 
-    public Vehicle(Long id, String name, String description, double startingPrice) {
-        super(id, name, description, startingPrice);
-    }
+  public Vehicle(Long id, String name, String description, double startingPrice) {
+    this(id, name, description, startingPrice, null);
+  }
 
-    public Vehicle(Vehicle other) {
-        super(other);
-    }
+  public Vehicle(Long id, String name, String description, double startingPrice, Long ownerId) {
+    super(id, name, description, startingPrice, ownerId);
+  }
 
-    @Override
-    public String getItemType() {
-        return "VEHICLE";
-    }
+  public Vehicle(Vehicle other) {
+    super(other);
+  }
+
+  @Override
+  public String getItemType() {
+    return "VEHICLE";
+  }
 }

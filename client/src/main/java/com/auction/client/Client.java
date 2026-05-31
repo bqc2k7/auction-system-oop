@@ -1,83 +1,186 @@
 package com.auction.client;
 
-import java.io.DataInputStream;
-import java.io.DataOutputStream;
+import com.auction.network.dto.AuctionUpdateResponse;
+import com.auction.network.dto.AutoBidOutbidResponse;
+import com.auction.network.dto.BidUpdateResponse;
+import com.auction.network.dto.ErrorResponse;
+import com.auction.network.dto.SuccessResponse;
+import com.auction.util.AppConstant;
+
 import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.net.Socket;
-import java.util.Scanner;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 public class Client {
-    private Socket socket;
-    private DataInputStream in;
-    private DataOutputStream out;
-    private Scanner scanner;
+    private static final int SERVER_PORT = AppConstant.SERVER_PORT;
+    private static final String SERVER_HOST = "localhost";
 
-    public Client(){
+    private Socket socket;
+    private ObjectInputStream in;
+    private ObjectOutputStream out;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+    private final Queue<PendingRequest> pendingRequests = new ConcurrentLinkedQueue<>();
+    private final Object writeLock = new Object();
+
+    private ResponseListener responseListener;
+
+    public interface ResponseListener {
+        void onResponseReceived(Object response);
+    }
+
+    private static class PendingRequest {
+        private final Consumer<Object> callback;
+        private final AtomicBoolean completed = new AtomicBoolean(false);
+
+        PendingRequest(Consumer<Object> callback) {
+            this.callback = callback;
+        }
+    }
+
+    public Client() {
         try {
-            socket = new Socket("localhost", 3080);
-            in = new DataInputStream(socket.getInputStream());
-            out = new DataOutputStream(socket.getOutputStream());
-            scanner = new Scanner(System.in);
+            socket = new Socket(SERVER_HOST, SERVER_PORT);
+            out = new ObjectOutputStream(socket.getOutputStream());
+            out.flush();
+            in = new ObjectInputStream(socket.getInputStream());
 
             System.out.println("=== CONNECTED TO AUCTION SERVER ===");
-            System.out.println("Pricing Syntax: BID|<Auction ID>|<User ID>|<Price>");
-            System.out.println("Example: BID|1|2|500.0");
-            System.out.println("Enter EXIT to quit\n");
 
             startListeningThread();
-            writeMessages();
         } catch (Exception e) {
-            System.out.println("Couldn't connect to Server. Please check if the Server is running or not!");
+            System.err.println("Couldn't connect to Server. Please check if the Server is running!");
         }
+    }
+
+    public boolean isConnected() {
+        return socket != null && socket.isConnected() && !socket.isClosed() && out != null && in != null;
+    }
+
+    public void setResponseListener(ResponseListener listener) {
+        this.responseListener = listener;
     }
 
     private void startListeningThread() {
-        new Thread(() -> {
-           try {
-               while (true) {
-                   String serverMsg = in.readUTF();
-
-                   if (serverMsg.startsWith("UPDATE|")) {
-                       String[] parts = serverMsg.split("\\|");
-                       System.out.println("\n[NOTIFICATION FROM SERVER] Session " + parts[1] +
-                       " has been placed by User " + parts[2] + " with new price: $" + parts[3]);
-                   }
-
-                   else  {
-                       System.out.println("\n[SERVER]: " + serverMsg);
-                   }
-
-                   System.out.print("Enter command: ");
-               }
-           } catch (IOException e) {
-               System.out.println("\n[SYSTEM] DISCONNECTED FROM SERVER");
-           }
-        }).start();
-    }
-
-    private void writeMessages() throws IOException {
-        String line = "";
-        System.out.printf("Enter command: ");
-        while (true) {
-            line = scanner.nextLine();
-            if (line.equals("EXIT")) {
-                break;
+        executor.submit(() -> {
+            try {
+                while (!Thread.currentThread().isInterrupted()) {
+                    Object obj = in.readObject();
+                    handleResponse(obj);
+                }
+            } catch (IOException | ClassNotFoundException e) {
+                System.out.println("\n[SYSTEM] DISCONNECTED FROM SERVER");
             }
+        });
+    }
 
-            out.writeUTF(line);
+    private void handleResponse(Object response) {
+        if (response instanceof BidUpdateResponse
+            || response instanceof AuctionUpdateResponse
+            || response instanceof AutoBidOutbidResponse) {
+            notifyListener(response);
+            return;
         }
-        close();
+
+        PendingRequest pending = nextActivePendingRequest();
+        if (pending != null && pending.completed.compareAndSet(false, true)) {
+            pending.callback.accept(response);
+            return;
+        }
+
+        notifyListener(response);
     }
 
-    private void close() throws IOException {
-        socket.close();
-        in.close();
-        out.close();
-        scanner.close();
-        System.exit(0);
+    private PendingRequest nextActivePendingRequest() {
+        PendingRequest pending;
+        while ((pending = pendingRequests.poll()) != null) {
+            if (!pending.completed.get()) {
+                return pending;
+            }
+        }
+        return null;
     }
 
-    public static void main(String[] args) {
-        new Client();
+    private void notifyListener(Object response) {
+        if (responseListener != null) {
+            responseListener.onResponseReceived(response);
+        } else {
+            printResponse(response);
+        }
+    }
+
+    private void printResponse(Object response) {
+        if (response instanceof BidUpdateResponse update) {
+            System.out.println("\n[NOTIFICATION] Auction " + update.getAuctionId()
+                    + " bid by User " + update.getBidderId() + " at price: $" + update.getNewPrice());
+        } else if (response instanceof SuccessResponse success) {
+            System.out.println("\n[SERVER]: " + success.message());
+        } else if (response instanceof ErrorResponse error) {
+            System.out.println("\n[SERVER ERROR]: " + error.message());
+        } else if (response != null) {
+            System.out.println("\n[SERVER]: Received " + response.getClass().getSimpleName());
+        }
+    }
+
+    public void sendRequest(Object request) {
+        if (!isConnected()) {
+            System.err.println("Failed to send request: not connected to server");
+            return;
+        }
+
+        try {
+            synchronized (writeLock) {
+                out.writeObject(request);
+                out.flush();
+            }
+        } catch (IOException e) {
+            System.err.println("Failed to send request: " + e.getMessage());
+        }
+    }
+
+    public void sendRequestWithTimeout(Object request, Consumer<Object> callback, int timeoutSeconds) {
+        if (!isConnected()) {
+            callback.accept(new ErrorResponse("Không thể kết nối đến Server"));
+            return;
+        }
+
+        PendingRequest pending = new PendingRequest(callback);
+        pendingRequests.add(pending);
+        sendRequest(request);
+
+        scheduler.schedule(() -> {
+            if (pending.completed.compareAndSet(false, true)) {
+                callback.accept(new ErrorResponse("Server không phản hồi sau " + timeoutSeconds + " giây"));
+            }
+        }, timeoutSeconds, TimeUnit.SECONDS);
+    }
+
+    public void close() {
+        try {
+            responseListener = null;
+            pendingRequests.clear();
+            executor.shutdownNow();
+            scheduler.shutdownNow();
+            if (socket != null) {
+                socket.close();
+            }
+            if (in != null) {
+                in.close();
+            }
+            if (out != null) {
+                out.close();
+            }
+        } catch (IOException e) {
+            // Silent close
+        }
     }
 }

@@ -55,20 +55,20 @@ jobs:
         run: mvn clean compile --no-transfer-progress
 
       # -------------------------------------------------------
-      # Bước 5: Kiểm tra Checkstyle
+      # Bước 5: Chạy tất cả Unit Test (JUnit 5)
+      #         --no-transfer-progress: ẩn log download thừa
+      #         -B: batch mode (non-interactive, phù hợp cho CI)
+      # -------------------------------------------------------
+      - name: 🧪 Run Unit Tests
+        run: xvfb-run -a mvn test -B --no-transfer-progress
+
+      # -------------------------------------------------------
+      # Bước 6: Kiểm tra Checkstyle
       #         Chạy riêng để report rõ ràng hơn
       #         checkstyle:check sẽ FAIL build nếu có vi phạm
       # -------------------------------------------------------
       - name: 🔍 Run Checkstyle
         run: mvn checkstyle:check -B --no-transfer-progress
-
-      # -------------------------------------------------------
-      # Bước 6: Chạy tất cả Unit Test (JUnit 5)
-      #         --no-transfer-progress: ẩn log download thừa
-      #         -B: batch mode (non-interactive, phù hợp cho CI)
-      # -------------------------------------------------------
-      - name: 🧪 Run Unit Tests
-        run: mvn test -B --no-transfer-progress
 
       # -------------------------------------------------------
       # Bước 7: Upload báo cáo test nếu test FAIL
@@ -81,3 +81,14 @@ jobs:
           name: surefire-test-reports
           path: '**/target/surefire-reports/'
           retention-days: 7
+
+      # -------------------------------------------------------
+      # Bước 8: Upload báo cáo Checkstyle (luôn upload)
+      # -------------------------------------------------------
+      - name: 🔍 Upload Checkstyle report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkstyle-reports
+          path: '**/target/checkstyle-result.xml'
+          retention-days: 7
